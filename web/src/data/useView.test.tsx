@@ -1,10 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadView } from "./load";
+import { loadView, onDataSourceChange } from "./load";
 import type { ViewName } from "./schemas";
 import { useView } from "./useView";
 
-vi.mock("./load", () => ({ loadView: vi.fn() }));
+vi.mock("./load", () => ({ loadView: vi.fn(), onDataSourceChange: vi.fn() }));
 
 interface Deferred {
   promise: Promise<unknown>;
@@ -34,11 +34,44 @@ function stubLoads(): Map<string, Deferred> {
   return pending;
 }
 
+const sourceListeners = new Set<(org: string) => void>();
+
+function announceSourceChange(org: string): void {
+  for (const listener of sourceListeners) listener(org);
+}
+
 beforeEach(() => {
   loadViewMock.mockReset();
+  sourceListeners.clear();
+  vi.mocked(onDataSourceChange).mockImplementation((listener) => {
+    sourceListeners.add(listener);
+    return () => sourceListeners.delete(listener);
+  });
 });
 
 describe("useView", () => {
+  it("reloads when its org switches data source, keeping the old view until the new one arrives", async () => {
+    const pending = stubLoads();
+    const { result } = renderHook(() => useView("meta", "openedx"));
+    await act(async () => pending.get("meta")?.resolve({ name: "bundled" }));
+
+    act(() => announceSourceChange("openedx"));
+
+    expect(loadViewMock).toHaveBeenCalledTimes(2);
+    expect(result.current.data).toEqual({ name: "bundled" });
+    await act(async () => pending.get("meta")?.resolve({ name: "live" }));
+    expect(result.current.data).toEqual({ name: "live" });
+  });
+
+  it("ignores a source change for another org", async () => {
+    stubLoads();
+    renderHook(() => useView("meta", "openedx"));
+
+    act(() => announceSourceChange("moneta"));
+
+    expect(loadViewMock).toHaveBeenCalledTimes(1);
+  });
+
   it("starts loading and then exposes the parsed view", async () => {
     const pending = stubLoads();
     const { result } = renderHook(() => useView("meta", "openedx"));

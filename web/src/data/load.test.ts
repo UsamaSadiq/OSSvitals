@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { metadata, metaFixture } from "./fixtures";
-import { clearViewCache, loadView, viewUrl } from "./load";
+import { clearViewCache, loadView, onDataSourceChange, viewUrl } from "./load";
 import { ViewDataError } from "./parse";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -138,6 +138,137 @@ describe("loadView", () => {
       ]);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("HTTP 503"));
       warn.mockRestore();
+    });
+
+    describe("after a fallback", () => {
+      beforeEach(() => {
+        vi.useFakeTimers();
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+      });
+
+      function hostDownFor(failures: number) {
+        let hostCalls = 0;
+        return vi.fn<typeof fetch>(async (input) => {
+          const fromHost = String(input).startsWith(HOST);
+          if (fromHost && ++hostCalls <= failures) return jsonResponse({}, 503);
+          return jsonResponse(fromHost ? metaFixture({ metadata: metadata("live") }) : metaFixture());
+        });
+      }
+
+      it("switches back to the host once it answers, drops the bundled views and tells listeners", async () => {
+        const fetchImpl = hostDownFor(1);
+        const changed = vi.fn();
+        const unsubscribe = onDataSourceChange(changed);
+        expect((await loadView("meta", "openedx", fetchImpl)).metadata.source).toBe("dashboard/config");
+
+        await vi.advanceTimersByTimeAsync(30_000);
+
+        expect(changed).toHaveBeenCalledWith("openedx");
+        expect((await loadView("meta", "openedx", fetchImpl)).metadata.source).toBe("live");
+        expect(urlsOf(fetchImpl).at(-1)).toBe(`${HOST}/openedx/views/meta.json`);
+        unsubscribe();
+      });
+
+      it("keeps retrying with a growing delay and warns only once", async () => {
+        const fetchImpl = hostDownFor(3);
+        const changed = vi.fn();
+        const unsubscribe = onDataSourceChange(changed);
+        await loadView("meta", "openedx", fetchImpl);
+        const hostProbes = () => urlsOf(fetchImpl).filter((url) => String(url).startsWith(HOST)).length;
+
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(hostProbes()).toBe(2);
+        await vi.advanceTimersByTimeAsync(59_000);
+        expect(hostProbes()).toBe(2);
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(hostProbes()).toBe(3);
+        expect(changed).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(120_000);
+
+        expect(changed).toHaveBeenCalledWith("openedx");
+        expect(console.warn).toHaveBeenCalledTimes(1);
+        unsubscribe();
+      });
+
+      it("does not retry a host whose meta.json this build cannot read", async () => {
+        const future = metaFixture({ metadata: metadata("live", { schema_version: 2 }) });
+        const fetchImpl = vi.fn<typeof fetch>(async (input) =>
+          jsonResponse(String(input).startsWith(HOST) ? future : metaFixture()),
+        );
+        await loadView("meta", "openedx", fetchImpl);
+        const callsBefore = fetchImpl.mock.calls.length;
+
+        await vi.advanceTimersByTimeAsync(600_000);
+
+        expect(fetchImpl.mock.calls.length).toBe(callsBefore);
+      });
+
+      it("keeps the live view cached when a bundled load started before the switch fails afterwards", async () => {
+        let rejectBundled: (error: Error) => void = () => undefined;
+        let hostCalls = 0;
+        const fetchImpl = vi.fn<typeof fetch>((input) => {
+          const url = String(input);
+          if (url === "/data/openedx/views/overview.json") {
+            return new Promise<Response>((_resolve, reject) => {
+              rejectBundled = reject;
+            });
+          }
+          if (url.startsWith(HOST)) return Promise.resolve(jsonResponse({}, ++hostCalls === 1 ? 503 : 200));
+          return Promise.resolve(jsonResponse(metaFixture()));
+        });
+        const bundled = loadView("overview", "openedx", fetchImpl);
+        bundled.catch(() => undefined);
+        await vi.advanceTimersByTimeAsync(0);
+        fetchImpl.mockImplementation((input) =>
+          String(input).endsWith("meta.json") ? Promise.resolve(jsonResponse(metaFixture())) : new Promise<Response>(() => undefined),
+        );
+
+        await vi.advanceTimersByTimeAsync(30_000);
+        const live = loadView("overview", "openedx", fetchImpl);
+        live.catch(() => undefined);
+        rejectBundled(new Error("offline"));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(loadView("overview", "openedx", fetchImpl)).toBe(live);
+      });
+
+      it("ignores a probe that finishes after the cache was cleared", async () => {
+        const changed = vi.fn();
+        const unsubscribe = onDataSourceChange(changed);
+        let answerProbe: (response: Response) => void = () => undefined;
+        let hostCalls = 0;
+        const fetchImpl = vi.fn<typeof fetch>((input) => {
+          if (!String(input).startsWith(HOST)) return Promise.resolve(jsonResponse(metaFixture()));
+          if (++hostCalls === 1) return Promise.resolve(jsonResponse({}, 503));
+          return new Promise<Response>((resolve) => {
+            answerProbe = resolve;
+          });
+        });
+        await loadView("meta", "openedx", fetchImpl);
+        await vi.advanceTimersByTimeAsync(30_000);
+
+        clearViewCache();
+        answerProbe(jsonResponse(metaFixture()));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(changed).not.toHaveBeenCalled();
+        unsubscribe();
+      });
+
+      it("stops retrying when the cache is cleared", async () => {
+        const fetchImpl = hostDownFor(1);
+        await loadView("meta", "openedx", fetchImpl);
+        const callsBefore = fetchImpl.mock.calls.length;
+
+        clearViewCache();
+        await vi.advanceTimersByTimeAsync(300_000);
+
+        expect(fetchImpl.mock.calls.length).toBe(callsBefore);
+      });
     });
 
     it("falls back when the host publishes a schema_version this build does not read", async () => {

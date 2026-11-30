@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { fetchDataJson } from "../../data/load";
+import { fetchDataJson, onDataSourceChange } from "../../data/load";
+import { useDataSourceVersion } from "../../data/useDataSourceVersion";
 import { useTenant } from "../../tenants/context";
 import { PINS_PATH } from "./paths";
 import {
@@ -31,6 +32,8 @@ export interface FleetViews {
 export type FleetState = { status: "loading" } | ({ status: "ready" } & FleetViews) | { status: "error"; message: string };
 
 const pending = new Map<string, Promise<FleetViews>>();
+
+onDataSourceChange((org) => pending.delete(org));
 
 async function fetchView<T>(org: string, view: ViewSpec<T, true>): Promise<T>;
 async function fetchView<T>(org: string, view: ViewSpec<T, false>): Promise<T | null>;
@@ -73,12 +76,15 @@ function cachedViews(org: string): Promise<FleetViews> {
   if (cached) return cached;
   const loading = loadViews(org);
   pending.set(org, loading);
-  loading.catch(() => pending.delete(org));
+  loading.catch(() => {
+    if (pending.get(org) === loading) pending.delete(org);
+  });
   return loading;
 }
 
 export function useFleetViews(): FleetState {
   const { org } = useTenant();
+  const version = useDataSourceVersion(org);
   const [state, setState] = useState<FleetState>({ status: "loading" });
   useEffect(() => {
     let active = true;
@@ -89,6 +95,6 @@ export function useFleetViews(): FleetState {
     return () => {
       active = false;
     };
-  }, [org]);
+  }, [org, version]);
   return state;
 }
