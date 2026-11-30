@@ -54,6 +54,12 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
     sortValue: ({ drift }) => drift.release_gap?.base ?? "",
   },
   {
+    key: "latest",
+    header: "Latest release",
+    cell: ({ drift }) => drift.release_gap?.latest ?? "–",
+    sortValue: ({ drift }) => drift.release_gap?.latest ?? "",
+  },
+  {
     key: "releases-behind",
     header: "Releases behind",
     cell: ({ drift }) => (drift.release_gap ? releasesBehindText(drift.release_gap) : "–"),
@@ -89,7 +95,7 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
   },
   {
     key: "upstream",
-    header: "Upstream latest",
+    header: "Upstream release",
     cell: ({ app, drift }) =>
       drift.upstream_release && app.upstream_url ? (
         <ExternalLink href={`${app.upstream_url}/releases`}>{drift.upstream_release.tag}</ExternalLink>
@@ -121,6 +127,7 @@ const PLATFORM_COLUMN: Column<ForkRow> = {
 
 const SIGNAL_OF_COLUMN: Readonly<Record<string, SignalKey>> = {
   base: "release_gap",
+  latest: "release_gap",
   "releases-behind": "release_gap",
   release: "fork_release",
   upstream: "upstream_release",

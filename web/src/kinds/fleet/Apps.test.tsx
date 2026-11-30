@@ -146,10 +146,26 @@ describe("Moneta apps page", () => {
   });
 
   it("keeps the table choice in the URL and splits the upstream release columns", async () => {
+    const gap = { base: "v1.2.0", base_ref: "v1.0.0", latest: "v1.5.0", releases_behind: 3, level: "minor", days_behind: 40 };
+    const files: Record<string, unknown> = {
+      ...FILES,
+      "drift.json": { metadata, records: [record("calm", "in-sync", 0, 0), { ...record("burning", "critical", 900, 2), status_basis: "release", release_gap: gap }] },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const body = files[url.split("/").pop() ?? ""];
+        return new Response(JSON.stringify(body), { status: body ? 200 : 404, headers: { "Content-Type": "application/json" } });
+      }),
+    );
     renderRoute("/apps?view=table", META, monetaTenant);
     const forks = await screen.findByRole("table", { name: /Forks and how far/ });
     expect(screen.getByRole("tab", { name: "Table" }).getAttribute("aria-selected")).toBe("true");
-    for (const header of [/Base release/, /Releases behind/, /Upstream latest/]) expect(within(forks).getByRole("columnheader", { name: header })).toBeTruthy();
+    for (const header of [/Base release/, /Latest release/, /Releases behind/]) expect(within(forks).getByRole("columnheader", { name: header })).toBeTruthy();
+    const burning = within(forks).getByRole("link", { name: "burning" }).closest("tr") as HTMLElement;
+    for (const text of ["v1.2.0", "v1.5.0", "3 (a minor version behind)"]) expect(within(burning).getByText(text)).toBeTruthy();
+    const calm = within(forks).getByRole("link", { name: "calm" }).closest("tr") as HTMLElement;
+    expect(within(calm).getByText("No upstream release found")).toBeTruthy();
     expect(within(forks).queryByRole("columnheader", { name: /Built on upstream/ })).toBeNull();
     expect(within(forks).queryByRole("columnheader", { name: /^Type/ })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Cards" }));
