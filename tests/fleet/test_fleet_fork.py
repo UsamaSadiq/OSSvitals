@@ -319,6 +319,27 @@ def test_an_advisory_is_matched_to_the_upstream_version_the_fork_release_is_base
     assert (result["base_release"], result["affecting_fork_release"], result["severe_affecting_fork_release"]) == ("v1.4.0", 1, 1)
 
 
+def test_the_advisory_list_puts_those_applying_to_our_base_first_and_keeps_the_total():
+    advisories = [
+        {"published_at": f"2026-09-{day:02d}T00:00:00Z", "severity": "low", "ghsa_id": f"FIXED-{day}", "vulnerabilities": [{"vulnerable_version_range": "< 1.4.0"}]}
+        for day in range(10, 22)
+    ] + [
+        {"published_at": "2026-08-01T00:00:00Z", "severity": "high", "ghsa_id": "OPEN-OLD", "vulnerabilities": [{"vulnerable_version_range": "< 1.5.0"}]},
+        {"published_at": "2026-08-02T00:00:00Z", "severity": "low", "ghsa_id": "UNKNOWN"},
+        {"published_at": "2026-08-03T00:00:00Z", "severity": "high", "ghsa_id": "OPEN-NEW", "vulnerabilities": [{"vulnerable_version_range": "< 1.5.0"}]},
+    ]
+    routes = {
+        **ROUTES,
+        "repos/up/demo/security-advisories?per_page=100": advisories,
+        f"{BASE}/compare/up:v1.5.0...v26.9.0": {"behind_by": 7},
+        f"{BASE}/compare/up:v1.4.0...v26.9.0": {"behind_by": 0},
+    }
+    result = collect(routes)["advisories"]
+    listed = [item["ghsa_id"] for item in result["items"]]
+    assert listed[:4] == ["OPEN-NEW", "OPEN-OLD", "UNKNOWN", "FIXED-21"]
+    assert (len(listed), result["published"]) == (fork.ADVISORY_ITEMS, 15)
+
+
 def test_advisories_are_unmatched_when_the_base_release_cannot_be_found():
     result = collect()["advisories"]
     assert result["base_release"] is None

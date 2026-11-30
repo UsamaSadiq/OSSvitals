@@ -284,6 +284,7 @@ def advisory_summary(
         }
         for advisory in sorted(published, key=lambda advisory: advisory["published_at"], reverse=True)
     ]
+    applying_first = sorted(items, key=_applies_rank)
     newer = [item for item in items if item["after_our_release"]]
     since_code = [item for item in items if code_since is not None and item["published_at"] > code_since]
     affecting = [item for item in items if item["affects_fork_release"]]
@@ -299,8 +300,12 @@ def advisory_summary(
         "undetermined_fork_release": len(undetermined),
         "base_release": base_release,
         "source": ADVISORY_SOURCE,
-        "items": items[:ADVISORY_ITEMS],
+        "items": applying_first[:ADVISORY_ITEMS],
     }
+
+
+def _applies_rank(item: dict[str, Any]) -> int:
+    return {True: 0, None: 1, False: 2}[item["affects_fork_release"]]
 
 
 def promotion(api: Api, base: str, production: str, staging: str | None) -> dict[str, Any] | None:
