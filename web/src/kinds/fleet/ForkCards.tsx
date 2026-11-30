@@ -1,7 +1,6 @@
-import { Link } from "react-router";
+import { AppLink } from "./AppLink";
 import { exploitedNotice } from "./exploited";
 import { licenceNotice } from "./licence";
-import { appPath } from "./paths";
 import { StatusPill } from "./StatusPill";
 import { advisoryNotice, driftHeadline, isStatus, sortedForks, type ForkRow } from "./rows";
 import { useSignalVisibility } from "./visibility";
@@ -22,7 +21,7 @@ function ForkCard({ row }: { row: ForkRow }) {
     <article className={`fork-card fork-card--${tone}`} aria-labelledby={headingId}>
       <header className="fork-card__header">
         <h3 id={headingId}>
-          <Link to={appPath(app.repo)}>{app.repo}</Link>
+          <AppLink repo={app.repo} />
         </h3>
         <StatusPill status={drift.status} />
       </header>

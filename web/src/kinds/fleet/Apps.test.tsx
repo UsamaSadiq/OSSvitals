@@ -158,10 +158,10 @@ describe("Moneta app detail", () => {
   it("shows every fact for a fork", async () => {
     renderRoute("/apps/burning", { ...META, githubOrg: "Org" }, monetaTenant);
     expect(await screen.findByRole("heading", { level: 1, name: /burning/ })).toBeTruthy();
-    for (const term of ["Behind upstream", "Our patches", "Last upstream sync", "Our latest release", "Upstream latest release", "Upstream advisories", "Not yet promoted", "Licence"]) {
+    for (const term of ["Our patches", "Last upstream sync", "Our latest release", "Upstream latest release", "Upstream advisories", "Licence"]) {
       expect(screen.getByText(term)).toBeTruthy();
     }
-    expect(screen.getByText("900 commits")).toBeTruthy();
+    expect(screen.getByText("900 commits behind upstream main")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Compare our branch with upstream" }).getAttribute("href")).toBe(
       "https://github.com/Org/burning/compare/up:main...foss-main",
     );

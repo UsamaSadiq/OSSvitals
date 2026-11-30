@@ -35,21 +35,6 @@ export function statusChanges(history: readonly HistoryRow[], limit: number): St
   return changes.sort((a, b) => b.date.localeCompare(a.date) || a.repo.localeCompare(b.repo)).slice(0, limit);
 }
 
-export function trendOf(history: readonly HistoryRow[], repo: string): TrendPoint[] {
-  return history
-    .filter((row) => row.repo === repo)
-    .sort(byDate)
-    .map((row) => ({ date: row.date, behind: row.behind_by }));
-}
-
-export function sparklinePoints(values: readonly number[], width: number, height: number): string {
-  if (values.length === 0) return "";
-  const low = Math.min(...values);
-  const span = Math.max(...values) - low || 1;
-  const step = values.length > 1 ? width / (values.length - 1) : 0;
-  return values.map((value, index) => `${(index * step).toFixed(1)},${(height - ((value - low) / span) * height).toFixed(1)}`).join(" ");
-}
-
 export function trendDirection(points: readonly TrendPoint[]): "falling-behind" | "catching-up" | "steady" | "unknown" {
   const first = points[0];
   const last = points[points.length - 1];

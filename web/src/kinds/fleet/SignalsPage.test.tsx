@@ -177,8 +177,8 @@ describe("fleet pages follow the signal manifest", () => {
     window.localStorage.setItem(storageKey("moneta"), JSON.stringify(["release_gap"]));
     serve(files());
     renderRoute("/apps/burning", META, tenant);
-    expect(await screen.findByText(/1 affecting the upstream release we are built on/)).toBeTruthy();
-    expect(screen.queryByText(/v1\.5\.0, the upstream version we are based on/)).toBeNull();
+    expect(await screen.findByText("Affecting the upstream release we are built on")).toBeTruthy();
+    expect(screen.queryByText(/v1\.5\.0, our base/)).toBeNull();
   });
 
   it("shows a licence change on the card, the app page and needs attention", async () => {
@@ -190,7 +190,7 @@ describe("fleet pages follow the signal manifest", () => {
     await router.navigate("/attention");
     expect(await screen.findByText(notice)).toBeTruthy();
     await router.navigate("/apps/burning");
-    const fact = (await screen.findByText("Upstream licence")).closest(".app-fact") as HTMLElement;
+    const fact = (await screen.findByText("Upstream licence")).closest(".kv-row") as HTMLElement;
     expect(within(fact).getByText(notice)).toBeTruthy();
     expect(within(fact).getByRole("link", { name: "LICENSE on main" }).getAttribute("href")).toBe("https://github.com/up/burning/commits/main/LICENSE");
   });
@@ -205,7 +205,7 @@ describe("fleet pages follow the signal manifest", () => {
     await router.navigate("/attention");
     expect(await screen.findByText(notice)).toBeTruthy();
     await router.navigate("/apps/burning");
-    const fact = (await screen.findByText("Known exploited", { selector: "dt" })).closest(".app-fact") as HTMLElement;
+    const fact = await screen.findByRole("region", { name: "Known exploited" });
     expect(within(fact).getByRole("link", { name: "CVE-2026-1" }).getAttribute("href")).toBe("https://github.com/up/burning/security/advisories/GHSA-1");
     expect(within(fact).getByText(/3 advisories affecting the upstream release we are built on, 1 without a CVE id/)).toBeTruthy();
   });

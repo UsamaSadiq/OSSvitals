@@ -58,7 +58,7 @@ export function pluralise(count: number, noun: string): string {
   return `${count.toLocaleString()} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-const GAP_TEXT: Record<ReleaseGap["level"], string> = {
+export const GAP_TEXT: Record<ReleaseGap["level"], string> = {
   none: "on the latest release",
   patch: "patch releases only",
   minor: "a minor version behind",

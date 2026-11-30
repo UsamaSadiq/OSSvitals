@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attentionReasons, sparklinePoints, statusChanges, trendDirection, trendOf } from "./insights";
+import { attentionReasons, statusChanges, trendDirection } from "./insights";
 import type { ForkRow } from "./rows";
 import type { HistoryRow } from "./schemas";
 
@@ -26,31 +26,12 @@ describe("statusChanges", () => {
   });
 });
 
-describe("trendOf and trendDirection", () => {
-  it("returns one repo's days in order", () => {
-    expect(trendOf(HISTORY, "a")).toEqual([
-      { date: "2026-08-01", behind: 100 },
-      { date: "2026-08-02", behind: 120 },
-      { date: "2026-08-03", behind: 130 },
-    ]);
-  });
-
+describe("trendDirection", () => {
   it("calls the direction from the first and last day", () => {
-    expect(trendDirection(trendOf(HISTORY, "a"))).toBe("falling-behind");
+    expect(trendDirection([{ date: "d1", behind: 3 }, { date: "d2", behind: 9 }])).toBe("falling-behind");
     expect(trendDirection([{ date: "d1", behind: 9 }, { date: "d2", behind: 3 }])).toBe("catching-up");
     expect(trendDirection([{ date: "d1", behind: 5 }, { date: "d2", behind: 5 }])).toBe("steady");
     expect(trendDirection([{ date: "d1", behind: 5 }])).toBe("unknown");
-  });
-});
-
-describe("sparklinePoints", () => {
-  it("scales values into the box with the lowest at the bottom", () => {
-    expect(sparklinePoints([0, 5, 10], 100, 20)).toBe("0.0,20.0 50.0,10.0 100.0,0.0");
-  });
-
-  it("draws a flat series without dividing by zero and handles no data", () => {
-    expect(sparklinePoints([4, 4], 10, 10)).toBe("0.0,10.0 10.0,10.0");
-    expect(sparklinePoints([], 10, 10)).toBe("");
   });
 });
 

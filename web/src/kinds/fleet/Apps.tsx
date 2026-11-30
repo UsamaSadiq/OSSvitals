@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { DataTable, type Column } from "../../components/DataTable";
 import { DownloadButton } from "../../components/DownloadButton";
 import { EmptyState } from "../../components/EmptyState";
@@ -7,13 +7,13 @@ import { Loading } from "../../components/Loading";
 import { Tabs, type TabItem } from "../../components/Tabs";
 import { usePageTitle } from "../../layout/pageTitle";
 import { useTenant } from "../../tenants/context";
+import { AppLink } from "./AppLink";
 import { CollectionFailures } from "./CollectionFailures";
 import { FilterBar } from "./FilterBar";
 import { ForkCards } from "./ForkCards";
 import { StatusPill } from "./StatusPill";
 import { forksCsv } from "./csv";
 import { applyFilters, parseFilters, withoutHiddenFilters, withoutUnofferedPlatform } from "./filters";
-import { appPath } from "./paths";
 import { applyingAdvisories, byDrift, forkRows, formatDay, releaseGapText, severity, sortedForks, type ForkRow } from "./rows";
 import type { AppRecord } from "./schemas";
 import type { SignalKey } from "./signals";
@@ -33,7 +33,7 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
   {
     key: "app",
     header: "App",
-    cell: ({ app }) => <Link to={appPath(app.repo)}>{app.repo}</Link>,
+    cell: ({ app }) => <AppLink repo={app.repo} />,
     sortValue: ({ app }) => app.repo.toLowerCase(),
   },
   {
