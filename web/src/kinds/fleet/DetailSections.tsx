@@ -17,6 +17,16 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
+export const NOT_CHECKED_TEXT = "Could not be checked in the last run";
+
+function NotChecked({ id, title }: { id: string; title: string }) {
+  return (
+    <Section id={id} title={title}>
+      <p>{NOT_CHECKED_TEXT}</p>
+    </Section>
+  );
+}
+
 function baseVerdict(affects: boolean | null | undefined): string {
   if (affects == null) return "undetermined for our base version";
   return affects ? "affects our base version" : "does not affect our base version";
@@ -69,7 +79,9 @@ function ForecastLine({ label, clean, total }: { label: string; clean: boolean; 
 }
 
 export function Conflicts({ record }: { record: ConflictRecord | undefined }) {
-  if (!record || record.error || !record.against_upstream_head) return null;
+  if (!record) return null;
+  if (record.error) return <NotChecked id="conflicts-heading" title="Sync forecast" />;
+  if (!record.against_upstream_head) return null;
   const head = record.against_upstream_head;
   const release = record.against_upstream_release;
   return (
@@ -118,7 +130,8 @@ function carriedSummary(record: CarriedRecord): string {
 }
 
 export function CarriedPatches({ record, repoUrl }: { record: CarriedRecord | undefined; repoUrl: string }) {
-  if (!record || record.error) return null;
+  if (!record) return null;
+  if (record.error) return <NotChecked id="carried-heading" title="Carried patches" />;
   const commitUrl = (sha: string) => `${repoUrl}/commit/${sha}`;
   return (
     <Section id="carried-heading" title="Carried patches">
@@ -131,7 +144,8 @@ export function CarriedPatches({ record, repoUrl }: { record: CarriedRecord | un
 }
 
 export function UpgradeRisk({ record }: { record: UpgradeRecord | undefined }) {
-  if (!record || record.error) return null;
+  if (!record) return null;
+  if (record.error) return <NotChecked id="upgrade-heading" title="Upgrade risk" />;
   const { migrations, release_notes: notes } = record;
   const notices = upgradeNotices(record);
   return (

@@ -86,6 +86,8 @@ const CONFLICTS = [
   },
 ];
 
+const weekly = (day: string) => ({ ...metadata, generated_at: `${day}T06:00:00Z` });
+
 function serve(files: Record<string, unknown>) {
   vi.stubGlobal(
     "fetch",
@@ -100,7 +102,7 @@ const FULL = {
   "apps.json": { metadata, records: [APP] },
   "drift.json": { metadata, records: [DRIFT] },
   "drift_history.json": { metadata, records: HISTORY },
-  "conflicts.json": { metadata, records: CONFLICTS },
+  "conflicts.json": { metadata: weekly("2026-10-10"), records: CONFLICTS },
 };
 
 beforeEach(() => clearFleetViews());
@@ -149,6 +151,63 @@ describe("Moneta app detail with the full data set", () => {
     renderRoute("/apps/burning", META, monetaTenant);
     const figure = await screen.findByRole("img", { name: /falling behind/ });
     expect(figure.getAttribute("aria-label")).toContain("from 800 on 2026-09-01 to 900 on 2026-09-02");
+  });
+});
+
+describe("Moneta app detail status explanation", () => {
+  it("says why the fork has its status, on what basis, and how old the data is", async () => {
+    serve(FULL);
+    renderRoute("/apps/burning", META, monetaTenant);
+    const why = await screen.findByRole("region", { name: "Why Critical" });
+    for (const reason of ["Built on v1.5.0 → v2.0.0, 6 releases behind (a major version behind)", "1 upstream advisory affects v1.5.0, our base", "Checks are failing on our release branch", "Syncing with upstream would conflict on 1 file"]) {
+      expect(within(why).getByText(reason)).toBeTruthy();
+    }
+    expect(within(why).getByText(/judged on upstream releases/)).toBeTruthy();
+    expect(within(why).getByText("Data as of daily status 2026-10-12, weekly sync forecast 2026-10-10.")).toBeTruthy();
+  });
+
+  it("explains an in-sync fork too", async () => {
+    const inSync = { ...DRIFT, status: "in-sync", status_basis: "commits", release_gap: null, behind_by: 0, advisories: null, ci: null };
+    serve({ ...FULL, "drift.json": { metadata, records: [inSync] }, "conflicts.json": undefined });
+    renderRoute("/apps/burning", META, monetaTenant);
+    const why = await screen.findByRole("region", { name: "Why In sync" });
+    expect(within(why).getByText("0 commits behind upstream, last synced 20 days ago")).toBeTruthy();
+    expect(within(why).getByText(/judged on commits behind the upstream branch/)).toBeTruthy();
+  });
+});
+
+describe("Moneta app detail failure states", () => {
+  const failed = { repo: "burning", error: "boom" };
+
+  it("shows a failed weekly check as not checked, with each view's own date", async () => {
+    serve({
+      ...FULL,
+      "conflicts.json": { metadata: weekly("2026-10-10"), records: [failed] },
+      "carried_patches.json": { metadata: weekly("2026-10-09"), records: [failed] },
+      "upgrade_risk.json": { metadata: weekly("2026-10-08"), records: [failed] },
+    });
+    renderRoute("/apps/burning", META, monetaTenant);
+    for (const name of ["Sync forecast", "Carried patches", "Upgrade risk"]) {
+      const section = await screen.findByRole("region", { name });
+      expect(within(section).getByText("Could not be checked in the last run")).toBeTruthy();
+    }
+    expect(screen.getByText("Data as of daily status 2026-10-12, weekly sync forecast 2026-10-10, weekly carried patches 2026-10-09, weekly upgrade risk 2026-10-08.")).toBeTruthy();
+  });
+
+  it("leaves out the promotion fact when there is no promotion data", async () => {
+    serve({ ...FULL, "drift.json": { metadata, records: [{ ...DRIFT, promotion: null }] } });
+    renderRoute("/apps/burning", META, monetaTenant);
+    await screen.findByRole("heading", { level: 1, name: /burning/ });
+    expect(screen.queryByText("Not yet promoted")).toBeNull();
+    expect(screen.queryByText("No staging branch")).toBeNull();
+  });
+
+  it("shows a fork whose daily collection failed instead of a missing page", async () => {
+    serve({ ...FULL, "drift.json": { metadata, records: [failed] } });
+    renderRoute("/apps/burning", META, monetaTenant);
+    await screen.findByRole("heading", { level: 1, name: "burning" });
+    expect(screen.getByText("Could not be checked in the last run")).toBeTruthy();
+    expect(screen.getByText("Data as of daily status 2026-10-12.")).toBeTruthy();
   });
 });
 

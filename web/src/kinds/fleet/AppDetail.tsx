@@ -5,7 +5,9 @@ import { Loading } from "../../components/Loading";
 import { usePageTitle } from "../../layout/pageTitle";
 import { useSiteMeta } from "../../layout/siteMeta";
 import { NotFound } from "../../pages/NotFound";
-import { Advisories, BadgeSnippet, CarriedPatches, Conflicts, UpgradeRisk } from "./DetailSections";
+import { Advisories, BadgeSnippet, CarriedPatches, Conflicts, NOT_CHECKED_TEXT, UpgradeRisk } from "./DetailSections";
+import { StatusExplanation } from "./StatusExplanation";
+import { dataDates, dataDatesText, type DataDate } from "./dataDates";
 import { Sparkline } from "./Sparkline";
 import { StatusPill } from "./StatusPill";
 import { trendOf } from "./insights";
@@ -14,7 +16,7 @@ import { contributorsText, healthNotes } from "./health";
 import { licenceHistoryUrl, licenceNotice } from "./licence";
 import { APPS_PATH, compareUrl, releaseUrl, repoFullName } from "./paths";
 import { formatDay, pluralise, releaseGapText, type ForkRow } from "./rows";
-import type { CarriedRecord, ConflictRecord, DriftRecord, HistoryRow, UpgradeRecord } from "./schemas";
+import type { AppRecord, CarriedRecord, ConflictRecord, DriftRecord, FailedRecord, HistoryRow, UpgradeRecord } from "./schemas";
 import type { SignalKey } from "./signals";
 import { useFleetViews, type FleetViews } from "./useFleetViews";
 import { useSignalVisibility } from "./visibility";
@@ -45,11 +47,6 @@ function releaseText(release: DriftRecord["fork_release"]): string {
 function ourRelease(release: DriftRecord["fork_release"], fullName: string | undefined): ReactNode {
   return release && fullName ? external(releaseUrl(fullName, release.tag), releaseText(release)) : releaseText(release);
 }
-
-const STATUS_BASIS_NOTE = {
-  release: "Status is judged on upstream releases and advisories affecting this base.",
-  commits: "Status is judged on commits behind the upstream branch, since no upstream release was found in our history.",
-} as const;
 
 const CI_TEXT = { passing: "Passing", failing: "Failing", pending: "Running", none: "No checks" } as const;
 
@@ -90,7 +87,6 @@ function ForkFacts({ row, fullName }: { row: ForkRow; fullName: string | undefin
         {drift.release_gap && drift.release_gap.releases_behind > 0 && (
           <span className="app-fact__note">{`The oldest upstream release we lack came out ${drift.release_gap.days_behind} days ago.`}</span>
         )}
-        <span className="app-fact__note">{STATUS_BASIS_NOTE[drift.status_basis ?? "commits"]}</span>
       </Fact>}
       <Fact term="Behind upstream">{pluralise(drift.behind_by, "commit")}</Fact>
       {shown("upstream_release") && drift.behind_release != null && drift.upstream_release && (
@@ -110,10 +106,8 @@ function ForkFacts({ row, fullName }: { row: ForkRow; fullName: string | undefin
           {advisories.base_release && Boolean(advisories.undetermined_fork_release) && `, ${advisories.undetermined_fork_release} undetermined`}
         </Fact>
       )}
-      {shown("promotion") && (
-        <Fact term="Not yet promoted">
-          {promotion ? `${pluralise(promotion.unpromoted_commits, "commit")} on staging not yet released` : "No staging branch"}
-        </Fact>
+      {shown("promotion") && promotion && (
+        <Fact term="Not yet promoted">{`${pluralise(promotion.unpromoted_commits, "commit")} on staging not yet released`}</Fact>
       )}
       {shown("ci") && ci && <Fact term="Checks on our release branch">{CI_TEXT[ci.state]}</Fact>}
       {shown("pull_requests") && pulls && (
@@ -263,9 +257,10 @@ interface DetailProps {
   conflict: ConflictRecord | undefined;
   carried: CarriedRecord | undefined;
   upgrade: UpgradeRecord | undefined;
+  dates: readonly DataDate[];
 }
 
-function Detail({ row, fullName, history, conflict, carried, upgrade }: DetailProps) {
+function Detail({ row, fullName, history, conflict, carried, upgrade, dates }: DetailProps) {
   const { app, drift } = row;
   const { isShown } = useSignalVisibility();
   usePageTitle(app.repo);
@@ -279,6 +274,7 @@ function Detail({ row, fullName, history, conflict, carried, upgrade }: DetailPr
       </h1>
       {app.description && <p className="caption">{app.description}</p>}
       {app.purpose && <p>{app.purpose}</p>}
+      <StatusExplanation row={row} conflict={conflict} upgrade={upgrade} dates={dates} />
       <Facts row={row} fullName={fullName} />
       <section className="overview-section" aria-labelledby="trend-heading">
         <h2 id="trend-heading">Trend</h2>
@@ -303,14 +299,33 @@ function Detail({ row, fullName, history, conflict, carried, upgrade }: DetailPr
   );
 }
 
+function FailedDetail({ app, failed, dates }: { app: AppRecord; failed: FailedRecord; dates: readonly DataDate[] }) {
+  usePageTitle(app.repo);
+  return (
+    <section className="page app-detail" aria-labelledby="page-title">
+      <p>
+        <Link to={APPS_PATH}>← All apps</Link>
+      </p>
+      <h1 id="page-title">{failed.repo}</h1>
+      {app.description && <p className="caption">{app.description}</p>}
+      <p>{NOT_CHECKED_TEXT}</p>
+      <p className="caption">{dataDatesText(dates.slice(0, 1))}</p>
+    </section>
+  );
+}
+
 function Resolved({ repo, views, githubOrg }: { repo: string; views: FleetViews; githubOrg: string | undefined }) {
+  const { isShown } = useSignalVisibility();
   const app = views.apps.records.find((record) => record.repo === repo && record.class === "fork");
   const drift = views.drift.records.find((record) => record.repo === repo);
+  const dates = dataDates(views, (key) => isShown(key, "detail"));
+  const failed = views.drift.failed.find((record) => record.repo === repo);
+  if (app && !drift && failed) return <FailedDetail app={app} failed={failed} dates={dates} />;
   if (!app || !drift) return <NotFound />;
   const conflict = views.conflicts?.records.find((record) => record.repo === repo);
   const carried = views.carried?.records.find((record) => record.repo === repo);
   const upgrade = views.upgrade?.records.find((record) => record.repo === repo);
-  return <Detail row={{ app, drift }} fullName={repoFullName(app, githubOrg)} history={views.history?.records ?? []} conflict={conflict} carried={carried} upgrade={upgrade} />;
+  return <Detail row={{ app, drift }} fullName={repoFullName(app, githubOrg)} history={views.history?.records ?? []} conflict={conflict} carried={carried} upgrade={upgrade} dates={dates} />;
 }
 
 export function AppDetail() {
