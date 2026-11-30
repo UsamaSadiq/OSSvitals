@@ -1,4 +1,5 @@
-import { useParams } from "react-router";
+import { useEffect } from "react";
+import { useLocation, useParams } from "react-router";
 import { ErrorState } from "../../components/ErrorState";
 import { Loading } from "../../components/Loading";
 import { usePageTitle } from "../../layout/pageTitle";
@@ -46,12 +47,22 @@ function pageSections(props: DetailProps, shown: Shown): PageSection[] {
   return sections.flatMap(([section, present]) => (present ? [section] : []));
 }
 
+/** Sections render only once the views load, so a link to one (/apps/x#security) is followed after that. */
+function useScrollToHash() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    target?.scrollIntoView?.({ block: "start" });
+  }, [hash]);
+}
+
 function Detail(props: DetailProps) {
   const { row, fullName, history, records, dates, showPlatform } = props;
   const { app, drift } = row;
   const { isShown } = useSignalVisibility();
   const shown: Shown = (key) => isShown(key, "detail");
   usePageTitle(app.repo);
+  useScrollToHash();
   return (
     <section className="page app-detail" aria-labelledby="page-title">
       <AppHeader row={row} fullName={fullName} shown={shown} showPlatform={showPlatform} />
@@ -84,7 +95,7 @@ function Resolved({ repo, views, githubOrg }: { repo: string; views: FleetViews;
   const { isShown } = useSignalVisibility();
   const app = views.apps.records.find((record) => record.repo === repo && record.class === "fork");
   const drift = views.drift.records.find((record) => record.repo === repo);
-  const dates = dataDates(views, (key) => isShown(key, "detail"));
+  const dates = dataDates(views, repo, (key) => isShown(key, "detail"));
   const failed = views.drift.failed.find((record) => record.repo === repo);
   if (app && !drift && failed) return <FailedDetail app={app} failed={failed} dates={dates} />;
   if (!app || !drift) return <NotFound />;

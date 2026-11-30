@@ -53,9 +53,17 @@ function CountsRow({ advisories, showGap }: { advisories: Advisories; showGap: b
   );
 }
 
+const APPLIES_RANK = new Map<boolean | null | undefined, number>([[true, 0], [null, 1], [undefined, 1], [false, 2]]);
+
+/** Views collected before the collector listed applying advisories first are newest first, so the order is read, not assumed. */
+function listsApplyingFirst(items: readonly AdvisoryItem[]): boolean {
+  const ranks = items.map((item) => APPLIES_RANK.get(item.affects_fork_release) ?? 1);
+  return ranks.every((rank, index) => index === 0 || ranks[index - 1]! <= rank);
+}
+
 function showingText(items: readonly AdvisoryItem[], advisories: Advisories): string | undefined {
   if (items.length === 0 || items.length >= advisories.published) return undefined;
-  const order = advisories.base_release ? ", those that apply to our base release first" : ", newest first";
+  const order = advisories.base_release && listsApplyingFirst(items) ? ", those that apply to our base release first" : ", newest first";
   return `Showing ${items.length} of ${advisories.published}${order}.`;
 }
 
@@ -69,7 +77,7 @@ function AdvisoryTable({ advisories }: { advisories: Advisories }) {
       columns={advisoryColumns(Boolean(advisories.base_release))}
       rows={rows}
       rowKey={(row) => String(row.position)}
-      emptyMessage="No upstream advisories published on GitHub."
+      emptyMessage={advisories.published === 0 ? "No upstream advisories published on GitHub." : "The advisory list is not available in this run."}
     />
   );
 }

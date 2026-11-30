@@ -120,6 +120,13 @@ describe("attentionEntries", () => {
     expect(attentionEntries([fork("calm", "in-sync")], { conflicts: [errored], upgrade: [errored] })).toEqual([]);
   });
 
+  it("lists an issue on the card but admits only actionable ones", () => {
+    const quiet = fork("quiet", "in-sync", { fork_release: null, upstream_activity: { quiet: true } as never });
+    expect(attentionEntries([quiet], none)).toEqual([]);
+    const both = fork("both", "lagging", { fork_release: null, ci: { state: "failing", total: 1 } });
+    expect(attentionEntries([both], none)[0]?.issues).toEqual(["Checks are failing on our release branch", "We have not cut a release of our own yet"]);
+  });
+
   it("separates issues from the distance line", () => {
     expect(issueReasons(fork("calm", "in-sync"), undefined)).toEqual([]);
   });

@@ -79,7 +79,7 @@ describe("Needs attention page", () => {
     const burning = screen.getByRole("article", { name: "burning" });
     expect(within(burning).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning");
     expect(within(burning).getByText("2 new upstream advisories since our latest release")).toBeTruthy();
-    expect(screen.getByText("2 of 3 forks need attention: stale or critical, or with an open issue such as failing checks or a sync conflict. Each card says why. Open one for the full picture.")).toBeTruthy();
+    expect(screen.getByText("2 of 3 forks need attention: stale or critical, or with failing checks, a sync conflict, a licence notice or a known exploited advisory. Each card says why. Open one for the full picture.")).toBeTruthy();
   });
 
   it("includes a lagging or in-sync fork that has an issue, grouped under its status", async () => {

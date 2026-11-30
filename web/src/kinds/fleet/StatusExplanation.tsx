@@ -31,7 +31,7 @@ export function StatusExplanation({ row, conflict, upgrade, dates }: StatusExpla
           <li key={reason}>{reason}</li>
         ))}
       </ul>
-      <p className="caption">{STATUS_BASIS_NOTE[row.drift.status_basis ?? "commits"]}</p>
+      <p className="caption">{STATUS_BASIS_NOTE[row.drift.status_basis ?? (row.drift.release_gap ? "release" : "commits")]}</p>
       <p className="caption">{dataDatesText(dates)}</p>
     </section>
   );

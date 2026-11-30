@@ -127,6 +127,24 @@ async function openBurning(files: Record<string, unknown> = FULL) {
   return rendered;
 }
 
+describe("Moneta app screen section links", () => {
+  it("scrolls to the section a link names once the page has loaded", async () => {
+    const scrolled: string[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    try {
+      serve(FULL);
+      renderRoute("/apps/burning#security", META, monetaTenant);
+      await screen.findByRole("heading", { level: 1, name: "burning" });
+      expect(scrolled).toEqual(["security"]);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+});
+
 describe("Moneta app screen header", () => {
   it("shows the status, licence and the actions for this fork", async () => {
     await openBurning();
@@ -253,6 +271,18 @@ describe("Moneta app screen security", () => {
     const security = region("Security");
     expect(within(security).getByText("No upstream advisories published on GitHub.")).toBeTruthy();
     expect(within(security).queryByText(/^Showing /)).toBeNull();
+  });
+
+  it("calls an older newest-first list newest first and an absent list unavailable", async () => {
+    const reversed = { ...DRIFT.advisories, items: [...(DRIFT.advisories.items ?? [])].reverse() };
+    await openBurning({ ...FULL, "drift.json": { metadata, records: [{ ...DRIFT, advisories: reversed }] } });
+    expect(within(region("Security")).getByText("Showing 2 of 4, newest first.")).toBeTruthy();
+  });
+
+  it("does not claim nothing was published when only the list is missing", async () => {
+    const { items: _items, ...withoutItems } = DRIFT.advisories;
+    await openBurning({ ...FULL, "drift.json": { metadata, records: [{ ...DRIFT, advisories: withoutItems }] } });
+    expect(within(region("Security")).getByText("The advisory list is not available in this run.")).toBeTruthy();
   });
 
   it("shows what is known exploited and how it was checked", async () => {

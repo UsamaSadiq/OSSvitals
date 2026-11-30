@@ -161,7 +161,7 @@ describe("Moneta apps page", () => {
     renderRoute("/apps?view=table", META, monetaTenant);
     const forks = await screen.findByRole("table", { name: /Forks and how far/ });
     expect(screen.getByRole("tab", { name: "Table" }).getAttribute("aria-selected")).toBe("true");
-    for (const header of [/Base release/, /Latest release/, /Releases behind/]) expect(within(forks).getByRole("columnheader", { name: header })).toBeTruthy();
+    for (const header of [/Base release/, /Upstream latest/, /Releases behind/]) expect(within(forks).getByRole("columnheader", { name: header })).toBeTruthy();
     const burning = within(forks).getByRole("link", { name: "burning" }).closest("tr") as HTMLElement;
     for (const text of ["v1.2.0", "v1.5.0", "3 (a minor version behind)"]) expect(within(burning).getByText(text)).toBeTruthy();
     const calm = within(forks).getByRole("link", { name: "calm" }).closest("tr") as HTMLElement;

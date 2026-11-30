@@ -68,7 +68,7 @@ function Content() {
   if (entries.length === 0) return <EmptyState kind="good" title="No fork needs attention." />;
   return (
     <>
-      <p className="caption">{`${entries.length} of ${forks.length} forks need attention: stale or critical, or with an open issue such as failing checks or a sync conflict. Each card says why. Open one for the full picture.`}</p>
+      <p className="caption">{`${entries.length} of ${forks.length} forks need attention: stale or critical, or with failing checks, a sync conflict, a licence notice or a known exploited advisory. Each card says why. Open one for the full picture.`}</p>
       {GROUPS.map((group) => {
         const members = entries.filter((entry) => groupOf(entry) === group);
         return members.length > 0 ? <GroupSection key={group} group={group} entries={members} /> : null;

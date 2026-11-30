@@ -54,7 +54,7 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
   },
   {
     key: "latest",
-    header: "Latest release",
+    header: "Upstream latest",
     cell: ({ drift }) => drift.release_gap?.latest ?? "–",
   },
   {
