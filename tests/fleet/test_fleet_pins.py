@@ -93,6 +93,13 @@ def test_an_app_owner_overrides_the_tenant_org_in_the_inventory():
     assert full_name("edly-io", {"repo": "x"}) == "edly-io/x"
 
 
+@pytest.mark.parametrize(("declared", "expected"), [({"platform": "desktop"}, "desktop"), ({}, None)])
+def test_the_inventory_carries_the_declared_platform(declared, expected):
+    api = api_for({"repos/Org/app": {"html_url": "https://github.com/Org/app", "default_branch": "main", "pushed_at": "2026-10-01T00:00:00Z"}})
+    record = inventory.collect_app(api, "Org", {"repo": "app", "class": "original", **declared}, "main")
+    assert record["platform"] == expected
+
+
 def test_repo_names_must_be_unique_across_owners():
     assert duplicate_repos([{"repo": "a"}, {"repo": "b", "owner": "o"}, {"repo": "a", "owner": "p"}]) == ["a"]
 
