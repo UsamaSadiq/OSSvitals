@@ -14,6 +14,9 @@ on:
       - scripts/data_branch_export.sh
       - dashboard/config/tenants.json
       - .github/workflows/deploy-web.yml
+  # Daily redeploy so the bundled fallback copy of the data never lags the data branch by more than a day.
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 concurrency:

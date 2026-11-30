@@ -64,18 +64,16 @@ jobs:
     name: Web accessibility gate
     needs: web-build
     runs-on: ubuntu-latest
+    # The Playwright image ships Chromium for the pinned Playwright, whatever Ubuntu ubuntu-latest moves to.
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.60.0-noble@sha256:8ff591d613b01c884cc488339ed4318b4513eaf0c57a164a878ba49e70e3f384
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: web-dist
           path: web/dist
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt -r requirements-dev.txt
-      - run: python -m playwright install --with-deps chromium
+      - run: pip install --break-system-packages -r requirements.txt -r requirements-dev.txt
       - name: Run axe-core over every route (no allowlist)
         run: python scripts/web_audit.py --mode a11y
 
@@ -135,18 +133,16 @@ jobs:
     name: Moneta accessibility gate
     needs: moneta-web-build
     runs-on: ubuntu-latest
+    # The Playwright image ships Chromium for the pinned Playwright, whatever Ubuntu ubuntu-latest moves to.
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.60.0-noble@sha256:8ff591d613b01c884cc488339ed4318b4513eaf0c57a164a878ba49e70e3f384
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: web-dist-moneta
           path: web/dist
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt -r requirements-dev.txt
-      - run: python -m playwright install --with-deps chromium
+      - run: pip install --break-system-packages -r requirements.txt -r requirements-dev.txt
       - name: Run axe-core over every Moneta route (no allowlist)
         run: python scripts/web_audit.py --mode a11y --org moneta
 

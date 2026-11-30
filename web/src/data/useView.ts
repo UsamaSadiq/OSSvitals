@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadView } from "./load";
+import { useDataSourceVersion } from "./useDataSourceVersion";
 import { useTenantOrg } from "../tenants/context";
 import type { View, ViewName } from "./schemas";
 
@@ -17,11 +18,13 @@ function toError(reason: unknown): Error {
 export function useView<Name extends ViewName>(name: Name, orgOverride?: string): ViewState<Name> {
   const tenantOrg = useTenantOrg();
   const org = orgOverride ?? tenantOrg;
+  const version = useDataSourceVersion(org);
   const [state, setState] = useState<ViewState<Name>>(LOADING);
+
+  useEffect(() => setState(LOADING), [name, org]);
 
   useEffect(() => {
     let active = true;
-    setState(LOADING);
     loadView(name, org).then(
       (data) => active && setState({ status: "ready", data, error: undefined }),
       (reason: unknown) => active && setState({ status: "error", data: undefined, error: toError(reason) }),
@@ -29,7 +32,7 @@ export function useView<Name extends ViewName>(name: Name, orgOverride?: string)
     return () => {
       active = false;
     };
-  }, [name, org]);
+  }, [name, org, version]);
 
   return state;
 }
