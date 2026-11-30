@@ -47,7 +47,10 @@ export function Advisories({ drift }: { drift: DriftRecord }) {
   if (items.length === 0) return null;
   return (
     <Section id="advisories-heading" title="Upstream advisories">
-      <p className="caption">Only advisories published on GitHub are counted. Showing the {items.length} most recent.</p>
+      <p className="caption">
+        Only advisories published on GitHub are counted. Showing {items.length} of {drift.advisories?.published ?? items.length}, those that apply to
+        our base release first.
+      </p>
       <ul className="detail-list">
         {items.map((item) => (
           <AdvisoryRow key={`${item.ghsa_id}-${item.published_at}`} item={item} baseKnown={Boolean(drift.advisories?.base_release)} />

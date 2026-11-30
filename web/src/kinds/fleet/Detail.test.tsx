@@ -127,6 +127,7 @@ describe("Moneta app detail with the full data set", () => {
     renderRoute("/apps/burning", META, monetaTenant);
     await screen.findByRole("heading", { level: 2, name: "Upstream advisories" });
     expect(screen.getByRole("link", { name: "GHSA-1" }).getAttribute("href")).toBe("https://x/GHSA-1");
+    expect(screen.getByText(/Showing 2 of 4, those that apply to our base release first/)).toBeTruthy();
     expect(screen.getByText("1 file would conflict")).toBeTruthy();
     expect(screen.getByText("no conflicts expected")).toBeTruthy();
     expect(screen.getByText("server/auth.py")).toBeTruthy();
