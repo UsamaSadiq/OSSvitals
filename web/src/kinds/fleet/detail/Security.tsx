@@ -32,22 +32,24 @@ function advisoryColumns(baseKnown: boolean): Column<AdvisoryRow>[] {
 
 function CountsRow({ advisories, showGap }: { advisories: Advisories; showGap: boolean }) {
   return (
-    <dl className="app-stats" role="group" aria-label="Advisory counts">
-      {advisoryCounts(advisories, showGap).map(({ label, value, severe }) => (
-        <div key={label} className="app-stat">
-          <dt>{label}</dt>
-          <dd>
-            <span className="app-stat__value">{value.toLocaleString()}</span>
-            {severe !== undefined && (
-              <>
-                <span className="visually-hidden">, </span>
-                <span className="app-stat__note">{`${severe} severe`}</span>
-              </>
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div role="group" aria-label="Advisory counts">
+      <dl className="app-stats">
+        {advisoryCounts(advisories, showGap).map(({ label, value, severe }) => (
+          <div key={label} className="app-stat">
+            <dt>{label}</dt>
+            <dd>
+              <span className="app-stat__value">{value.toLocaleString()}</span>
+              {severe !== undefined && (
+                <>
+                  <span className="visually-hidden">, </span>
+                  <span className="app-stat__note">{`${severe} severe`}</span>
+                </>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

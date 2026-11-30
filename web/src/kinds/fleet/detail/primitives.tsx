@@ -53,17 +53,19 @@ export interface KeyValueItem {
 
 export function KeyValueTable({ label, items }: { label: string; items: readonly KeyValueItem[] }) {
   return (
-    <dl className="kv-table" role="group" aria-label={label}>
-      {items.map(({ term, value, note }) => (
-        <div key={term} className="kv-row">
-          <dt>{term}</dt>
-          <dd>
-            {value}
-            {note && <span className="kv-row__note">{note}</span>}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div role="group" aria-label={label}>
+      <dl className="kv-table">
+        {items.map(({ term, value, note }) => (
+          <div key={term} className="kv-row">
+            <dt>{term}</dt>
+            <dd>
+              {value}
+              {note && <span className="kv-row__note">{note}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
