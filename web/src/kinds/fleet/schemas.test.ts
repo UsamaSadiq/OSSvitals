@@ -10,12 +10,8 @@ function fixture(file: string) {
 }
 
 describe("fleet view schemas", () => {
-  it("reads the status thresholds from meta.json", () => {
-    const statuses = fleetMetaSchema.parse(fixture("meta.json")).fleet?.statuses ?? [];
-    const lagging = statuses.find((status) => status.key === "lagging");
-    const critical = statuses.find((status) => status.key === "critical");
-    expect(lagging).toMatchObject({ min_version_gap: "minor", min_releases_behind: 3, min_behind: 50 });
-    expect(critical?.on_severe_advisory).toBe(true);
+  it("accepts the moneta meta fixture, status thresholds included", () => {
+    expect(fleetMetaSchema.safeParse(fixture("meta.json")).success).toBe(true);
   });
 
   it("accepts a status without thresholds, as older manifests publish", () => {

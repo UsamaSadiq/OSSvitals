@@ -254,18 +254,7 @@ const manifestSignal = z.object({
   thresholds: z.array(z.string()).default([]),
   settings: z.record(z.string(), z.unknown()).default({}),
 });
-const optionalCount = z.number().int().nullish();
-const manifestStatus = z.looseObject({
-  key: z.string(),
-  label: z.string(),
-  color: z.string().optional(),
-  min_behind: optionalCount,
-  min_days_since_upstream_merge: optionalCount,
-  min_releases_behind: optionalCount,
-  min_days_behind_release: optionalCount,
-  min_version_gap: releaseGap.shape.level.nullish(),
-  on_severe_advisory: z.boolean().nullish(),
-});
+const manifestStatus = z.looseObject({ key: z.string(), label: z.string(), color: z.string().optional() });
 
 export const fleetMetaSchema = z.looseObject({
   kind: z.string().optional(),

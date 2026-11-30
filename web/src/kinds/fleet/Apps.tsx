@@ -51,13 +51,11 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
     key: "base",
     header: "Base release",
     cell: ({ drift }) => drift.release_gap?.base ?? "No upstream release found",
-    sortValue: ({ drift }) => drift.release_gap?.base ?? "",
   },
   {
     key: "latest",
     header: "Latest release",
     cell: ({ drift }) => drift.release_gap?.latest ?? "–",
-    sortValue: ({ drift }) => drift.release_gap?.latest ?? "",
   },
   {
     key: "releases-behind",

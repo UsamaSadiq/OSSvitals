@@ -53,7 +53,7 @@ export interface KeyValueItem {
 
 export function KeyValueTable({ label, items }: { label: string; items: readonly KeyValueItem[] }) {
   return (
-    <dl className="kv-table" aria-label={label}>
+    <dl className="kv-table" role="group" aria-label={label}>
       {items.map(({ term, value, note }) => (
         <div key={term} className="kv-row">
           <dt>{term}</dt>
@@ -64,5 +64,24 @@ export function KeyValueTable({ label, items }: { label: string; items: readonly
         </div>
       ))}
     </dl>
+  );
+}
+
+export interface SwatchItem {
+  label: string;
+  color: string;
+}
+
+export function SwatchLegend({ items, label }: { items: readonly SwatchItem[]; label?: string }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="swatch-legend" aria-label={label}>
+      {items.map((item) => (
+        <li key={item.label}>
+          <span className="swatch-legend__swatch" style={{ background: item.color }} aria-hidden="true" />
+          {item.label}
+        </li>
+      ))}
+    </ul>
   );
 }

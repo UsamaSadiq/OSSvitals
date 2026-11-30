@@ -113,7 +113,7 @@ function tile(name: string): HTMLElement {
 }
 
 function factsOf(label: string): HTMLElement {
-  return screen.getByLabelText(label, { selector: "dl" });
+  return screen.getByRole("group", { name: label });
 }
 
 function factValue(table: HTMLElement, term: string): HTMLElement {
@@ -219,6 +219,8 @@ describe("Moneta app screen, where we are", () => {
         "Commits behind upstream from 800 on 2026-09-01 to 900 on 2026-09-02: falling behind. Status changed to Critical on 2026-09-02.",
       ),
     ).toBeTruthy();
+    const legend = within(region("Where we are")).getByRole("list", { name: "Status change markers" });
+    expect(within(legend).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Changed to Critical"]);
   });
 
   it("says when there is no upstream release in our history", async () => {
@@ -231,10 +233,10 @@ describe("Moneta app screen security", () => {
   it("counts the advisories and lists those that apply to our base first", async () => {
     await openBurning();
     const security = region("Security");
-    const counts = within(security).getByLabelText("Advisory counts", { selector: "dl" });
+    const counts = within(security).getByRole("group", { name: "Advisory counts" });
     expect(factValue(counts, "Affecting v1.5.0, our base").textContent).toBe("1");
     expect(factValue(counts, "Undetermined for our base").textContent).toBe("1");
-    expect(factValue(counts, "After our latest release").textContent).toBe("21 severe");
+    expect(factValue(counts, "After our latest release").textContent).toBe("2, 1 severe");
     expect(factValue(counts, "Published in total").textContent).toBe("4");
     const table = within(security).getByRole("table", { name: "Upstream advisories" });
     expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["ID", "Severity", "Published", "Applies to base", "After our release", "Summary"]);
@@ -243,6 +245,14 @@ describe("Moneta app screen security", () => {
     expect(within(rows[0] as HTMLElement).getByText("Applies")).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText("Undetermined")).toBeTruthy();
     expect(within(security).getByText("Showing 2 of 4, those that apply to our base release first.")).toBeTruthy();
+  });
+
+  it("captions the advisory list only when it is cut short", async () => {
+    const none = { ...DRIFT.advisories, published: 0, since_fork_release: 0, severe_since_fork_release: 0, affecting_fork_release: 0, undetermined_fork_release: 0, items: [] };
+    await openBurning({ ...FULL, "drift.json": { metadata, records: [{ ...DRIFT, advisories: none }] } });
+    const security = region("Security");
+    expect(within(security).getByText("No upstream advisories published on GitHub.")).toBeTruthy();
+    expect(within(security).queryByText(/^Showing /)).toBeNull();
   });
 
   it("shows what is known exploited and how it was checked", async () => {
@@ -262,6 +272,19 @@ describe("Moneta app screen next sync", () => {
     expect(within(table).getByRole("row", { name: "Upstream v2.0.0 no conflicts expected" })).toBeTruthy();
     expect(within(forecast).getByText("Files that would conflict with upstream's latest commit (1)")).toBeTruthy();
     expect(within(forecast).getByText("server/auth.py")).toBeTruthy();
+    expect((within(forecast).getByText("server/auth.py").closest("details") as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it("splits our patches into carried and already upstream, with the commit lists collapsed", async () => {
+    const patch = (sha: string, subject: string) => ({ sha, subject, date: "2026-10-01T00:00:00Z" });
+    const carried = { repo: "burning", compared: true, commits: 3, carried: 2, already_upstream: 1, carried_items: [patch("a1", "Patch sign-in"), patch("a2", "Brand")], already_upstream_items: [patch("b1", "Fix typo")] };
+    await openBurning({ ...FULL, "carried_patches.json": { metadata: weekly("2026-10-09"), records: [carried] } });
+    const section = await screen.findByRole("region", { name: "Carried patches" });
+    expect(within(section).getByRole("img", { name: "2 carried, 1 already in upstream" })).toBeTruthy();
+    for (const label of ["Carried", "Already in upstream"]) expect(within(section).getByText(label, { selector: "li" })).toBeTruthy();
+    for (const subject of ["Patch sign-in", "Fix typo"]) {
+      expect((within(section).getByRole("link", { name: subject }).closest("details") as HTMLDetailsElement).open).toBe(false);
+    }
   });
 });
 
@@ -364,7 +387,7 @@ describe("Moneta app screen failure states", () => {
     expect(within(region("Known exploited")).getByText("Could not be checked in the last run")).toBeTruthy();
     expect(factValue(factsOf("Our fork"), "Checks on our release branch").textContent).toBe("Could not be checked in the last run");
     expect(factValue(factsOf("Upstream"), "Upstream activity").textContent).toBe("Could not be checked in the last run");
-    expect(screen.queryByRole("group", { name: "Advisories that apply" })).toBeNull();
+    expect(within(tile("Advisories that apply")).getByText("Could not be checked in the last run")).toBeTruthy();
   });
 
   it("shows a fork whose daily collection failed instead of a missing page", async () => {

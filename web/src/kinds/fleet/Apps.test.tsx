@@ -172,6 +172,22 @@ describe("Moneta apps page", () => {
     expect(await screen.findAllByRole("article")).toHaveLength(2);
   });
 
+  it("writes the chosen view to the URL from a click or the keyboard and drops it for cards", async () => {
+    renderRoute("/apps?status=critical", META, monetaTenant);
+    const cards = await screen.findAllByRole("article");
+    expect(within(cards[0] as HTMLElement).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning?status=critical");
+    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
+    const forks = await screen.findByRole("table", { name: /Forks and how far/ });
+    expect(within(forks).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning?status=critical&view=table");
+    fireEvent.keyDown(screen.getByRole("tablist", { name: "Fork view" }), { key: "Home" });
+    const back = await screen.findAllByRole("article");
+    expect(screen.getByRole("tab", { name: "Cards" }).getAttribute("aria-selected")).toBe("true");
+    expect(within(back[0] as HTMLElement).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning?status=critical");
+    fireEvent.keyDown(screen.getByRole("tablist", { name: "Fork view" }), { key: "ArrowRight" });
+    const again = await screen.findByRole("table", { name: /Forks and how far/ });
+    expect(within(again).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning?status=critical&view=table");
+  });
+
   it("carries the filters and view onto each app link so the back link returns to them", async () => {
     renderRoute("/apps?status=critical&view=table", META, monetaTenant);
     const forks = await screen.findByRole("table", { name: /Forks and how far/ });

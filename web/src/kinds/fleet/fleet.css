@@ -644,18 +644,34 @@
   display: flex;
   max-width: 480px;
   height: 0.6rem;
-  margin: 0.25rem 0 0.75rem;
+  margin: 0.25rem 0 0.5rem;
   overflow: hidden;
   border-radius: 999px;
   background: var(--surface-alt);
 }
 
-.split-bar__part--carried {
-  background: var(--chart-bar);
+.swatch-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--fs-small);
 }
 
-.split-bar__part--already {
-  background: var(--grade-a);
+.swatch-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.swatch-legend__swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
 }
 
 .app-columns {

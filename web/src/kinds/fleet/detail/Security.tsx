@@ -32,13 +32,18 @@ function advisoryColumns(baseKnown: boolean): Column<AdvisoryRow>[] {
 
 function CountsRow({ advisories, showGap }: { advisories: Advisories; showGap: boolean }) {
   return (
-    <dl className="app-stats" aria-label="Advisory counts">
+    <dl className="app-stats" role="group" aria-label="Advisory counts">
       {advisoryCounts(advisories, showGap).map(({ label, value, severe }) => (
         <div key={label} className="app-stat">
           <dt>{label}</dt>
           <dd>
             <span className="app-stat__value">{value.toLocaleString()}</span>
-            {severe !== undefined && <span className="app-stat__note">{`${severe} severe`}</span>}
+            {severe !== undefined && (
+              <>
+                <span className="visually-hidden">, </span>
+                <span className="app-stat__note">{`${severe} severe`}</span>
+              </>
+            )}
           </dd>
         </div>
       ))}
@@ -46,7 +51,8 @@ function CountsRow({ advisories, showGap }: { advisories: Advisories; showGap: b
   );
 }
 
-function showingText(items: readonly AdvisoryItem[], advisories: Advisories): string {
+function showingText(items: readonly AdvisoryItem[], advisories: Advisories): string | undefined {
+  if (items.length === 0 || items.length >= advisories.published) return undefined;
   const order = advisories.base_release ? ", those that apply to our base release first" : ", newest first";
   return `Showing ${items.length} of ${advisories.published}${order}.`;
 }

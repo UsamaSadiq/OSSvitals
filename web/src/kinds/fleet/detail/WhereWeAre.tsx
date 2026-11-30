@@ -2,8 +2,8 @@ import { ChartFigure } from "../../../components/ChartFigure";
 import { formatDay, GAP_TEXT, pluralise, type ForkRow } from "../rows";
 import type { HistoryRow, ReleaseGap } from "../schemas";
 import type { SignalKey } from "../signals";
-import { driftChart, driftRows } from "./driftChart";
-import { DetailSection, SubSection } from "./primitives";
+import { driftChart, driftRows, statusLegend } from "./driftChart";
+import { DetailSection, SubSection, SwatchLegend } from "./primitives";
 
 export const WHERE_SECTION = { id: "where", label: "Where we are" } as const;
 
@@ -63,6 +63,7 @@ function DriftTrend({ rows }: { rows: readonly HistoryRow[] }) {
       {rows.length === 0 && <p className="caption">No history yet.</p>}
       {rows.length === 1 && <p className="caption">The trend appears once there are two days of history.</p>}
       {chart && <ChartFigure chart={chart} className="chart app-drift-chart" />}
+      {chart && <SwatchLegend label="Status change markers" items={statusLegend(rows)} />}
     </SubSection>
   );
 }

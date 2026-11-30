@@ -3,6 +3,7 @@ import type { MarkSpec } from "../../../components/chartSpec";
 import { trendDirection } from "../insights";
 import { isStatus, pluralise, STATUS_LABELS, STATUS_ORDER, type Status } from "../rows";
 import type { HistoryRow } from "../schemas";
+import type { SwatchItem } from "./primitives";
 
 const STATUS_FILL: Readonly<Record<Status, string>> = {
   "in-sync": "var(--grade-a)",
@@ -49,6 +50,11 @@ function changesText(marks: readonly HistoryRow[]): string {
   if (marks.length === 0) return "";
   if (marks.length <= NAMED_CHANGES) return ` Status changed to ${named}.`;
   return ` Status changed ${marks.length} times, most recently to ${named}.`;
+}
+
+export function statusLegend(rows: readonly HistoryRow[]): SwatchItem[] {
+  const changedTo = new Set(statusMarks(rows).map((row) => row.status));
+  return STATUS_ORDER.filter((status) => changedTo.has(status)).map((status) => ({ label: `Changed to ${STATUS_LABELS[status]}`, color: STATUS_FILL[status] }));
 }
 
 function chartPoint(row: HistoryRow) {

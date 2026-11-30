@@ -1,6 +1,6 @@
 import { useTenant } from "../../tenants/context";
 import { isPrivateTenant } from "../../tenants/visibility";
-import { Collapsed, NotChecked, SubSection } from "./detail/primitives";
+import { Collapsed, NotChecked, SubSection, SwatchLegend } from "./detail/primitives";
 import { migrationsNotice, releaseNotesNotice, upgradeNotices } from "./upgrade";
 import { badgeMarkdown } from "./paths";
 import { formatDay, pluralise } from "./rows";
@@ -53,6 +53,7 @@ export function Conflicts({ record }: { record: ConflictRecord | undefined }) {
         <>
           <p className="caption">Checked weekly by merging upstream into our branch in memory. Nothing is changed.</p>
           <table className="app-forecast">
+            <caption className="visually-hidden">Sync forecast</caption>
             <thead>
               <tr>
                 <th scope="col">Merging</th>
@@ -98,13 +99,24 @@ function carriedSummary(record: CarriedRecord): string {
   return `${commits} of our own: ${record.carried ?? 0} carried${drop}.`;
 }
 
+const CARRIED_FILL = "var(--chart-bar)";
+const ALREADY_FILL = "var(--border)";
+
 function SplitBar({ carried, already }: { carried: number; already: number }) {
   if (carried + already === 0) return null;
   return (
-    <div className="split-bar" role="img" aria-label={`${carried} carried, ${already} already in upstream`}>
-      <span className="split-bar__part split-bar__part--carried" style={{ flexGrow: carried }} />
-      <span className="split-bar__part split-bar__part--already" style={{ flexGrow: already }} />
-    </div>
+    <>
+      <div className="split-bar" role="img" aria-label={`${carried} carried, ${already} already in upstream`}>
+        <span className="split-bar__part" style={{ flexGrow: carried, background: CARRIED_FILL }} />
+        <span className="split-bar__part" style={{ flexGrow: already, background: ALREADY_FILL }} />
+      </div>
+      <SwatchLegend
+        items={[
+          { label: "Carried", color: CARRIED_FILL },
+          { label: "Already in upstream", color: ALREADY_FILL },
+        ]}
+      />
+    </>
   );
 }
 
