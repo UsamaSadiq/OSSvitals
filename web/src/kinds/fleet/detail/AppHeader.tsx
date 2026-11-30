@@ -29,10 +29,10 @@ function actionLinks(row: ForkRow, fullName: string | undefined, shown: (key: Si
 }
 
 export function BackToApps() {
-  const { state } = useLocation();
+  const { search } = useLocation();
   return (
     <p>
-      <Link to={appsBackPath(state)}>← All apps</Link>
+      <Link to={appsBackPath(search)}>← All apps</Link>
     </p>
   );
 }

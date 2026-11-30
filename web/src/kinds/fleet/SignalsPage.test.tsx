@@ -246,7 +246,7 @@ describe("fleet pages follow the signal manifest", () => {
     expect(screen.queryByRole("button", { name: "Advisories that apply" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Table" }));
     expect(screen.queryByRole("columnheader", { name: /Advisories that apply/ })).toBeNull();
-    expect(screen.getByRole("columnheader", { name: /Built on upstream/ })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: /Base release/ })).toBeTruthy();
   });
 
   it("shows everything when the published data has no manifest yet, even signals the viewer hid", async () => {

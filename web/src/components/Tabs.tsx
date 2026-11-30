@@ -14,9 +14,22 @@ const KEY_STEPS: Record<string, (index: number, count: number) => number> = {
   End: (_, count) => count - 1,
 };
 
-export function Tabs({ label, tabs }: { label: string; tabs: TabItem[] }) {
+interface TabsProps {
+  label: string;
+  tabs: TabItem[];
+  selectedId?: string;
+  onSelect?: (id: string) => void;
+}
+
+export function Tabs({ label, tabs, selectedId, onSelect }: TabsProps) {
   const baseId = useId();
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [ownId, setOwnId] = useState<string | null>(null);
+  const activeId = selectedId ?? ownId;
+  const setActiveId = (id: string | null) => {
+    if (id === null) return;
+    setOwnId(id);
+    onSelect?.(id);
+  };
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const found = tabs.findIndex((tab) => tab.id === activeId);
   const activeIndex = found >= 0 ? found : 0;

@@ -39,9 +39,14 @@ const ROW: ForkRow = {
 describe("forksCsv", () => {
   it("writes a header and one escaped row per fork", () => {
     expect(forksCsv([ROW]).split("\n")).toEqual([
-      "app,status,status_basis,upstream_base,upstream_latest,releases_behind,version_gap,behind_by,behind_release,ahead_by,last_upstream_sync,our_release,upstream_release,applying_advisories,licence",
-      'twenty,critical,release,twenty/v2.40.0,twenty/v2.45.0,5,minor,4849,4372,47,2026-04-30,,v2.45.0,2,"AGPL-3.0, ""quoted"""',
+      "app,platform,status,status_basis,upstream_base,upstream_latest,releases_behind,version_gap,behind_by,behind_release,ahead_by,last_upstream_sync,our_release,upstream_release,applying_advisories,licence",
+      'twenty,web,critical,release,twenty/v2.40.0,twenty/v2.45.0,5,minor,4849,4372,47,2026-04-30,,v2.45.0,2,"AGPL-3.0, ""quoted"""',
       "",
     ]);
+  });
+
+  it("names a desktop fork's platform", () => {
+    const desktop = { ...ROW, app: { ...ROW.app, platform: "desktop" as const } };
+    expect(forksCsv([desktop]).split("\n")[1]?.startsWith("twenty,desktop,")).toBe(true);
   });
 });

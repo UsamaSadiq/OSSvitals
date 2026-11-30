@@ -130,20 +130,38 @@
   font-size: var(--fs-small);
 }
 
-.fork-card__advisories {
+.fork-card__notice {
   align-self: flex-start;
   padding: 0 0.5rem;
-  border-radius: 999px;
-  background: var(--grade-f);
-  color: var(--grade-f-text);
+  border-radius: var(--radius-sm);
   font-size: var(--fs-small);
   font-weight: 600;
 }
 
+.fork-card__notice--security {
+  background: var(--grade-f);
+  color: var(--grade-f-text);
+}
+
+.fork-card__notice--licence {
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--surface));
+  color: var(--chip-text-warn);
+}
+
 .fork-card__licence {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
   margin-top: auto;
   padding-top: 0.5rem;
   border-top: 1px solid var(--border);
+}
+
+.fork-explainer {
+  margin: 0 0 1rem;
 }
 
 .fork-filters {
@@ -171,7 +189,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--primary);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -245,7 +263,7 @@
 }
 
 .bar-chart__bar--neutral {
-  background: var(--accent);
+  background: var(--chart-bar);
 }
 
 .bar-chart__bar--in-sync {
@@ -421,7 +439,7 @@
 
 .signal-row__proposal summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--primary);
 }
 
 @media (max-width: 520px) {
@@ -525,7 +543,7 @@
 }
 
 .version-track__stop--latest {
-  border-color: var(--accent);
+  border-color: var(--chart-bar);
 }
 
 .version-track__label {
@@ -599,7 +617,7 @@
 
 .app-collapsed summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--primary);
   font-size: var(--fs-small);
   font-weight: 600;
 }

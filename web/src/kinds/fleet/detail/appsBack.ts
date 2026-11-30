@@ -1,24 +1,20 @@
+import { VIEW_PARAM } from "../appsView";
 import { FILTER_PARAMS } from "../filters";
-import { appsPath } from "../paths";
+import { APPS_PATH } from "../paths";
 
-export interface AppsLinkState {
-  appsSearch: string;
-}
+const KEPT_PARAMS = [...FILTER_PARAMS, VIEW_PARAM];
 
-export function appsLinkState(search: string): AppsLinkState {
-  return { appsSearch: search };
-}
-
-function isAppsLinkState(state: unknown): state is AppsLinkState {
-  return typeof state === "object" && state !== null && typeof (state as Partial<AppsLinkState>).appsSearch === "string";
-}
-
-export function appsBackPath(state: unknown): string {
-  if (!isAppsLinkState(state)) return appsPath();
-  const params = new URLSearchParams(state.appsSearch);
-  const kept = FILTER_PARAMS.flatMap((key) => {
+/** The apps page's filters and view as a query string, so an app's URL can lead back to the same list. */
+export function appsQuery(search: string): string {
+  const params = new URLSearchParams(search);
+  const kept = KEPT_PARAMS.flatMap((key) => {
     const value = params.get(key);
-    return value ? [[key, value] as const] : [];
+    return value ? [[key, value]] : [];
   });
-  return appsPath(Object.fromEntries(kept));
+  const query = new URLSearchParams(kept).toString();
+  return query ? `?${query}` : "";
+}
+
+export function appsBackPath(search: string): string {
+  return `${APPS_PATH}${appsQuery(search)}`;
 }

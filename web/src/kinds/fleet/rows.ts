@@ -70,6 +70,14 @@ export function releaseGapText(gap: ReleaseGap): string {
   return `${gap.base} → ${gap.latest}, ${pluralise(gap.releases_behind, "release")} behind (${GAP_TEXT[gap.level]})`;
 }
 
+export function releasesBehindText(gap: ReleaseGap): string {
+  return gap.releases_behind === 0 ? "0" : `${gap.releases_behind.toLocaleString()} (${GAP_TEXT[gap.level]})`;
+}
+
+export function daysAgoText(days: number): string {
+  return days === 0 ? "today" : `${pluralise(days, "day")} ago`;
+}
+
 export interface DriftHeadline {
   count: number;
   text: string;

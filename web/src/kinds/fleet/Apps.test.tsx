@@ -82,6 +82,44 @@ describe("Moneta apps page", () => {
     expect(within(burning).queryByText(/patches/)).toBeNull();
   });
 
+  it("says how long ago each fork last synced with upstream", async () => {
+    renderRoute("/apps", META, monetaTenant);
+    const calm = await screen.findByRole("article", { name: "calm" });
+    expect(within(calm).getByText("Last upstream sync 20 days ago")).toBeTruthy();
+  });
+
+  it("styles security notices apart from licence notices", async () => {
+    const files: Record<string, unknown> = {
+      ...FILES,
+      "drift.json": {
+        metadata,
+        records: [
+          record("calm", "in-sync", 0, 0),
+          { ...record("burning", "critical", 900, 2), licence_watch: { present: false, path: null, sha: null, spdx: null, declared: "MIT", matches_declared: null, changed_on: null, previous_spdx: null } },
+        ],
+      },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const body = files[url.split("/").pop() ?? ""];
+        return new Response(JSON.stringify(body), { status: body ? 200 : 404, headers: { "Content-Type": "application/json" } });
+      }),
+    );
+    renderRoute("/apps", META, monetaTenant);
+    const burning = await screen.findByRole("article", { name: "burning" });
+    expect(within(burning).getByText("2 new upstream advisories since our latest release").className).toContain("fork-card__notice--security");
+    expect(within(burning).getByText("Upstream has no licence file").className).toContain("fork-card__notice--licence");
+  });
+
+  it("keeps how status is judged collapsed", async () => {
+    renderRoute("/apps", META, monetaTenant);
+    const summary = await screen.findByText("How status is judged");
+    expect(summary.closest("details")?.open).toBe(false);
+    expect(screen.getByText(/not what any particular server is running/)).toBeTruthy();
+    expect(screen.queryByText(/has installed/)).toBeNull();
+  });
+
   it("shows the advisory badge only on forks with new advisories", async () => {
     renderRoute("/apps", META, monetaTenant);
     const calm = await screen.findByRole("article", { name: "calm" });
@@ -107,6 +145,23 @@ describe("Moneta apps page", () => {
     await waitFor(() => expect(within(screen.getByRole("table", { name: /Forks and how far/ })).getByText("calm")).toBeTruthy());
   });
 
+  it("keeps the table choice in the URL and splits the upstream release columns", async () => {
+    renderRoute("/apps?view=table", META, monetaTenant);
+    const forks = await screen.findByRole("table", { name: /Forks and how far/ });
+    expect(screen.getByRole("tab", { name: "Table" }).getAttribute("aria-selected")).toBe("true");
+    for (const header of [/Base release/, /Releases behind/, /Upstream latest/]) expect(within(forks).getByRole("columnheader", { name: header })).toBeTruthy();
+    expect(within(forks).queryByRole("columnheader", { name: /Built on upstream/ })).toBeNull();
+    expect(within(forks).queryByRole("columnheader", { name: /^Type/ })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Cards" }));
+    expect(await screen.findAllByRole("article")).toHaveLength(2);
+  });
+
+  it("carries the filters and view onto each app link so the back link returns to them", async () => {
+    renderRoute("/apps?status=critical&view=table", META, monetaTenant);
+    const forks = await screen.findByRole("table", { name: /Forks and how far/ });
+    expect(within(forks).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning?status=critical&view=table");
+  });
+
   it("offers the filtered table as a CSV download", async () => {
     renderRoute("/apps", META, monetaTenant);
     await screen.findAllByRole("article");
@@ -125,7 +180,7 @@ describe("Moneta apps page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Table" }));
     const forks = await screen.findByRole("table", { name: /Forks and how far/ });
     const originals = await screen.findByRole("table", { name: /Original projects/ });
-    expect(within(forks).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning");
+    expect(within(forks).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning?view=table");
     expect(within(originals).getByText("tool")).toBeTruthy();
   });
 
@@ -173,6 +228,12 @@ describe("Moneta app detail", () => {
     expect(back.getAttribute("href")).toBe("/apps");
   });
 
+  it("links back to the filters in its own URL", async () => {
+    renderRoute("/apps/burning?status=critical&view=table", META, monetaTenant);
+    const back = await screen.findByRole("link", { name: "← All apps" });
+    expect(back.getAttribute("href")).toBe("/apps?status=critical&view=table");
+  });
+
   it("is not found for an unknown app or an original", async () => {
     renderRoute("/apps/nope", META, monetaTenant);
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
@@ -211,11 +272,24 @@ describe("Moneta apps page platform filter", () => {
     await waitFor(async () => expect(await cardNames()).toEqual(["burning", "calm"]));
   });
 
+  it("badges each card and table row with its platform when both types are tracked", async () => {
+    FILES["apps.json"] = { metadata, records: [app("calm", "fork"), { ...app("burning", "fork"), platform: "desktop" }] };
+    renderRoute("/apps", META, monetaTenant);
+    expect(within(await screen.findByRole("article", { name: "burning" })).getByText("Desktop app")).toBeTruthy();
+    expect(within(screen.getByRole("article", { name: "calm" })).getByText("Web app")).toBeTruthy();
+    expect(screen.getByText(/for desktop apps, the build people download/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Table" }));
+    const forks = await screen.findByRole("table", { name: /Forks and how far/ });
+    expect(within(forks).getByRole("columnheader", { name: /^Type/ })).toBeTruthy();
+    expect(within(forks).getByText("Desktop app")).toBeTruthy();
+  });
+
   it("offers no split and ignores a shared platform link when every fork is the same type", async () => {
     FILES["apps.json"] = { metadata, records: [app("calm", "fork"), app("burning", "fork")] };
     renderRoute("/apps?platform=desktop", META, monetaTenant);
     expect(await cardNames()).toEqual(["burning", "calm"]);
     expect(screen.queryByRole("group", { name: "App type" })).toBeNull();
+    expect(screen.queryByText("Web app")).toBeNull();
   });
 });
 

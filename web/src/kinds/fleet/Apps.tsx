@@ -4,6 +4,7 @@ import { DownloadButton } from "../../components/DownloadButton";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { Loading } from "../../components/Loading";
+import { useParamUpdater } from "../../components/queryParams";
 import { Tabs, type TabItem } from "../../components/Tabs";
 import { usePageTitle } from "../../layout/pageTitle";
 import { useTenant } from "../../tenants/context";
@@ -11,10 +12,13 @@ import { AppLink } from "./AppLink";
 import { CollectionFailures } from "./CollectionFailures";
 import { FilterBar } from "./FilterBar";
 import { ForkCards } from "./ForkCards";
+import { PlatformBadge } from "./PlatformBadge";
 import { StatusPill } from "./StatusPill";
+import { parseView, viewParam, VIEW_PARAM } from "./appsView";
 import { forksCsv } from "./csv";
-import { applyFilters, parseFilters, withoutHiddenFilters, withoutUnofferedPlatform } from "./filters";
-import { applyingAdvisories, byDrift, forkRows, formatDay, releaseGapText, severity, sortedForks, type ForkRow } from "./rows";
+import { applyFilters, hasSeveralPlatforms, parseFilters, platformOf, withoutHiddenFilters, withoutUnofferedPlatform, type Platform } from "./filters";
+import { releaseExplainer } from "./releaseWording";
+import { applyingAdvisories, byDrift, daysAgoText, forkRows, formatDay, releasesBehindText, severity, sortedForks, type ForkRow } from "./rows";
 import type { AppRecord } from "./schemas";
 import type { SignalKey } from "./signals";
 import { useFleetViews } from "./useFleetViews";
@@ -44,9 +48,15 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
     numeric: true,
   },
   {
-    key: "built-on",
-    header: "Built on upstream",
-    cell: ({ drift }) => (drift.release_gap ? releaseGapText(drift.release_gap) : "No upstream release found"),
+    key: "base",
+    header: "Base release",
+    cell: ({ drift }) => drift.release_gap?.base ?? "No upstream release found",
+    sortValue: ({ drift }) => drift.release_gap?.base ?? "",
+  },
+  {
+    key: "releases-behind",
+    header: "Releases behind",
+    cell: ({ drift }) => (drift.release_gap ? releasesBehindText(drift.release_gap) : "–"),
     sortValue: ({ drift }) => drift.release_gap?.releases_behind ?? -1,
     numeric: true,
   },
@@ -67,7 +77,7 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
   {
     key: "synced",
     header: "Last sync",
-    cell: ({ drift }) => `${formatDay(drift.last_upstream_merge)} (${drift.days_since_upstream_merge} days ago)`,
+    cell: ({ drift }) => `${formatDay(drift.last_upstream_merge)} (${daysAgoText(drift.days_since_upstream_merge)})`,
     sortValue: ({ drift }) => drift.days_since_upstream_merge,
     numeric: true,
   },
@@ -79,7 +89,7 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
   },
   {
     key: "upstream",
-    header: "Upstream release",
+    header: "Upstream latest",
     cell: ({ app, drift }) =>
       drift.upstream_release && app.upstream_url ? (
         <ExternalLink href={`${app.upstream_url}/releases`}>{drift.upstream_release.tag}</ExternalLink>
@@ -102,18 +112,28 @@ const FORK_COLUMNS: Column<ForkRow>[] = [
   },
 ];
 
+const PLATFORM_COLUMN: Column<ForkRow> = {
+  key: "platform",
+  header: "Type",
+  cell: (row) => <PlatformBadge platform={platformOf(row)} />,
+  sortValue: platformOf,
+};
+
 const SIGNAL_OF_COLUMN: Readonly<Record<string, SignalKey>> = {
-  "built-on": "release_gap",
+  base: "release_gap",
+  "releases-behind": "release_gap",
   release: "fork_release",
   upstream: "upstream_release",
   advisories: "advisories",
 };
 
-function forkColumns(isShown: SignalVisibility["isShown"]): Column<ForkRow>[] {
-  return FORK_COLUMNS.filter((column) => {
+function forkColumns(isShown: SignalVisibility["isShown"], showPlatform: boolean): Column<ForkRow>[] {
+  const [first, ...rest] = FORK_COLUMNS.filter((column) => {
     const signal = SIGNAL_OF_COLUMN[column.key];
     return !signal || isShown(signal, "table");
   });
+  if (!first) return [];
+  return showPlatform ? [first, PLATFORM_COLUMN, ...rest] : [first, ...rest];
 }
 
 const ORIGINAL_COLUMNS: Column<AppRecord>[] = [
@@ -125,22 +145,32 @@ const ORIGINAL_COLUMNS: Column<AppRecord>[] = [
   { key: "licence", header: "Licence", cell: (app) => app.licence ?? "–", sortValue: (app) => app.licence ?? "" },
 ];
 
-function Explainer() {
+function Explainer({ platforms }: { platforms: readonly Platform[] }) {
   return (
-    <p className="caption">
-      Each fork is judged by the upstream release it is built on: the highest upstream release in the history of our latest release (or of the
-      branch we release from, before our first release). Status follows how many upstream releases we lack, how big the version jump is, and
-      whether a high or critical advisory affects that base. When no upstream release is found in our history, the commit drift against the
-      upstream branch decides instead. Release means the newest stable tag we cut; it shows what source is published for each version, not what
-      any particular server is running. Advisories that apply are upstream advisories affecting our base release on the release basis, or, on the commits
-      basis, those published after the upstream code we ship (the earlier of our last upstream merge and our latest release).
-    </p>
+    <details className="app-collapsed fork-explainer">
+      <summary>How status is judged</summary>
+      <p className="caption">
+        Each fork is judged by the upstream release it is built on: the highest upstream release in the history of our latest release (or of the
+        branch we release from, before our first release). Status follows how many upstream releases we lack, how big the version jump is, and
+        whether a high or critical advisory affects that base. When no upstream release is found in our history, the commit drift against the
+        upstream branch decides instead. {releaseExplainer(platforms)} Advisories that apply are upstream advisories affecting our base release on
+        the release basis, or, on the commits basis, those published after the upstream code we ship (the earlier of our last upstream merge and
+        our latest release).
+      </p>
+    </details>
   );
 }
 
-function forkTabs(forks: readonly ForkRow[], org: string, isShown: SignalVisibility["isShown"]): TabItem[] {
+interface ForkTabsProps {
+  forks: readonly ForkRow[];
+  org: string;
+  isShown: SignalVisibility["isShown"];
+  showPlatform: boolean;
+}
+
+function forkTabs({ forks, org, isShown, showPlatform }: ForkTabsProps): TabItem[] {
   return [
-    { id: "cards", label: "Cards", content: () => <ForkCards rows={forks} /> },
+    { id: "cards", label: "Cards", content: () => <ForkCards rows={forks} showPlatform={showPlatform} /> },
     {
       id: "table",
       label: "Table",
@@ -152,7 +182,7 @@ function forkTabs(forks: readonly ForkRow[], org: string, isShown: SignalVisibil
           <DataTable
             caption="Forks and how far each has drifted from its upstream"
             captionHidden
-            columns={forkColumns(isShown)}
+            columns={forkColumns(isShown, showPlatform)}
             rows={sortedForks(forks, isShown("release_gap", "table"))}
             rowKey={({ app }) => app.repo}
             initialSort={{ key: "status", direction: "descending" }}
@@ -168,12 +198,18 @@ function Forks({ forks }: { forks: readonly ForkRow[] }) {
   const { org } = useTenant();
   const { isShown } = useSignalVisibility();
   const [params] = useSearchParams();
+  const update = useParamUpdater();
   const filters = withoutUnofferedPlatform(withoutHiddenFilters(parseFilters(params), (key) => isShown(key, "filter")), forks);
   const shown = applyFilters(forks, filters);
+  const tabs = forkTabs({ forks: shown, org, isShown, showPlatform: hasSeveralPlatforms(forks) });
   return (
     <>
       <FilterBar rows={forks} shown={shown.length} />
-      {shown.length === 0 ? <EmptyState kind="info" title="No forks match these filters." /> : <Tabs label="Fork view" tabs={forkTabs(shown, org, isShown)} />}
+      {shown.length === 0 ? (
+        <EmptyState kind="info" title="No forks match these filters." />
+      ) : (
+        <Tabs label="Fork view" tabs={tabs} selectedId={parseView(params)} onSelect={(view) => update({ [VIEW_PARAM]: viewParam(view) })} />
+      )}
     </>
   );
 }
@@ -186,7 +222,7 @@ function Content() {
   const originals = state.apps.records.filter((app) => app.class === "original");
   return (
     <>
-      <Explainer />
+      <Explainer platforms={forks.map(platformOf)} />
       <section className="overview-section" aria-labelledby="forks-heading">
         <h2 id="forks-heading">Forks tracked against upstream</h2>
         <CollectionFailures failed={state.drift.failed} />

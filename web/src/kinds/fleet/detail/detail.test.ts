@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderPlot } from "../../../components/renderPlot";
 import type { DriftRecord, HistoryRow } from "../schemas";
 import { advisoryCounts } from "./advisoryCounts";
-import { appsBackPath, appsLinkState } from "./appsBack";
+import { appsBackPath, appsQuery } from "./appsBack";
 import { driftChart, driftRows, driftSummary, statusMarks } from "./driftChart";
 import { nextSyncTile } from "./HeadlineKpis";
 
@@ -93,10 +93,14 @@ describe("next sync tile", () => {
 });
 
 describe("back link to the apps page", () => {
-  it("keeps only the apps filters from the page the reader came from", () => {
-    expect(appsBackPath(appsLinkState("?status=critical&platform=desktop&view=table"))).toBe("/apps?status=critical&platform=desktop");
-    expect(appsBackPath(appsLinkState(""))).toBe("/apps");
-    expect(appsBackPath(null)).toBe("/apps");
-    expect(appsBackPath({ appsSearch: 3 })).toBe("/apps");
+  it("keeps only the apps filters and view from the app's URL", () => {
+    expect(appsBackPath("?status=critical&platform=desktop&view=table&utm=x")).toBe("/apps?status=critical&platform=desktop&view=table");
+    expect(appsBackPath("")).toBe("/apps");
+    expect(appsBackPath("?status=")).toBe("/apps");
+  });
+
+  it("carries nothing onto an app link when the apps page has no filters", () => {
+    expect(appsQuery("")).toBe("");
+    expect(appsQuery("?app=calm")).toBe("?app=calm");
   });
 });

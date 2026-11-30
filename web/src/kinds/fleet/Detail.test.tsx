@@ -160,6 +160,12 @@ describe("Moneta app screen header", () => {
     const other = { ...APP, repo: "other", platform: "web" };
     await openBurning({ ...FULL, "apps.json": { metadata, records: [desktop, other] }, "drift.json": { metadata, records: [DRIFT, { ...DRIFT, repo: "other" }] } });
     expect(screen.getByText("Desktop app")).toBeTruthy();
+    expect(screen.getByText(/the build people download for that version, not what any particular user has installed/)).toBeTruthy();
+  });
+
+  it("describes a web app's release as published source", async () => {
+    await openBurning();
+    expect(screen.getByText(/the source published for that version, not what any particular server is running/)).toBeTruthy();
   });
 
   it("goes back to the apps page with the filters the reader came from", async () => {

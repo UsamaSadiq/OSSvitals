@@ -1,3 +1,4 @@
+import { platformOf } from "./filters";
 import { applyingAdvisories, formatDay, type ForkRow } from "./rows";
 import type { SignalKey } from "./signals";
 
@@ -9,6 +10,7 @@ interface CsvColumn {
 
 const COLUMNS: readonly CsvColumn[] = [
   { header: "app", value: ({ app }) => app.repo },
+  { header: "platform", value: platformOf },
   { header: "status", value: ({ drift }) => drift.status },
   { header: "status_basis", value: ({ drift }) => drift.status_basis },
   { header: "upstream_base", signal: "release_gap", value: ({ drift }) => drift.release_gap?.base },

@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { contributorsText, healthNotes } from "../health";
 import { licenceHistoryUrl, licenceNotice } from "../licence";
+import { platformOf } from "../filters";
 import { releaseUrl } from "../paths";
+import { releaseNote } from "../releaseWording";
 import { formatDay, pluralise, type ForkRow } from "../rows";
 import type { DriftRecord } from "../schemas";
 import type { SignalKey } from "../signals";
@@ -43,7 +45,7 @@ function pullsValue(pulls: NonNullable<DriftRecord["pull_requests"]>): ReactNode
 function ourForkItems(row: ForkRow, fullName: string | undefined, shown: Shown): KeyValueItem[] {
   const { drift } = row;
   const items: (KeyValueItem | null)[] = [
-    present(shown, "fork_release", drift.fork_release) ? { term: "Our latest release", value: ourRelease(drift.fork_release, fullName) } : null,
+    present(shown, "fork_release", drift.fork_release) ? { term: "Our latest release", value: ourRelease(drift.fork_release, fullName), note: releaseNote(platformOf(row)) } : null,
     shown("fork_release") && drift.release_candidate ? { term: "Release candidate pending", value: drift.release_candidate.tag } : null,
     shown("promotion") && drift.promotion ? { term: "Not yet promoted", value: `${pluralise(drift.promotion.unpromoted_commits, "commit")} on staging not yet released` } : null,
     present(shown, "ci", drift.ci) ? { term: "Checks on our release branch", value: drift.ci ? CI_TEXT[drift.ci.state] : NOT_CHECKED_TEXT } : null,
