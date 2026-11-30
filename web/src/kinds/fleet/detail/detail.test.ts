@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { renderPlot } from "../../../components/renderPlot";
 import type { DriftRecord, HistoryRow } from "../schemas";
 import { advisoryCounts } from "./advisoryCounts";
 import { appsBackPath, appsLinkState } from "./appsBack";
@@ -24,11 +25,25 @@ describe("drift chart", () => {
     );
   });
 
+  it("names only the latest status changes when there are many", () => {
+    const flapping = ["lagging", "stale", "lagging", "stale", "critical"].map((status, index) => day(`2026-08-0${index + 1}`, status, 10));
+    expect(driftSummary(flapping)).toContain("Status changed 4 times, most recently to Lagging on 2026-08-03, Stale on 2026-08-04, Critical on 2026-08-05.");
+  });
+
   it("starts the axis at zero and draws one dot mark per status that changed", () => {
     const chart = driftChart(driftRows(HISTORY, "a"));
     expect(chart?.spec.options.y).toMatchObject({ domain: [0, 130] });
     const dots = chart?.spec.marks.filter((mark) => mark.type === "dot") ?? [];
     expect(dots.map((mark) => (mark.type === "dot" ? mark.options.fill : null))).toEqual(["var(--grade-d)", "var(--grade-f)"]);
+  });
+
+  it("draws with the shared chart renderer, a line and a dot per status change", () => {
+    const chart = driftChart(driftRows(HISTORY, "a"));
+    if (!chart) throw new Error("expected a chart");
+    const svg = renderPlot(chart.spec, 640, chart.ariaLabel);
+    expect(svg.getAttribute("aria-label")).toBe(chart.ariaLabel);
+    expect(svg.querySelectorAll("path").length).toBeGreaterThan(0);
+    expect(svg.querySelectorAll("circle")).toHaveLength(2);
   });
 
   it("draws nothing with fewer than two days", () => {

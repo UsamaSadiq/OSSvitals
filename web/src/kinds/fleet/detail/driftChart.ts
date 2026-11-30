@@ -39,8 +39,16 @@ export function driftSummary(rows: readonly HistoryRow[]): string {
   if (!first || !last) return "No history yet.";
   const direction = trendDirection(rows.map((row) => ({ date: row.date, behind: row.behind_by })));
   const trend = `Commits behind upstream from ${first.behind_by.toLocaleString()} on ${first.date} to ${last.behind_by.toLocaleString()} on ${last.date}: ${DIRECTION_TEXT[direction]}.`;
-  const changes = statusMarks(rows).map((row) => `${statusName(row.status)} on ${row.date}`);
-  return changes.length > 0 ? `${trend} Status changed to ${changes.join(", ")}.` : trend;
+  return `${trend}${changesText(statusMarks(rows))}`;
+}
+
+const NAMED_CHANGES = 3;
+
+function changesText(marks: readonly HistoryRow[]): string {
+  const named = marks.slice(-NAMED_CHANGES).map((row) => `${statusName(row.status)} on ${row.date}`).join(", ");
+  if (marks.length === 0) return "";
+  if (marks.length <= NAMED_CHANGES) return ` Status changed to ${named}.`;
+  return ` Status changed ${marks.length} times, most recently to ${named}.`;
 }
 
 function chartPoint(row: HistoryRow) {

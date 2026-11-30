@@ -66,7 +66,7 @@ function AdvisoryTable({ advisories }: { advisories: Advisories }) {
   );
 }
 
-function AdvisoryBlock({ advisories, showGap }: { advisories: Advisories | null; showGap: boolean }) {
+function AdvisoryBlock({ advisories }: { advisories: Advisories | null }) {
   if (advisories === null) {
     return (
       <SubSection id="advisories-heading" title="Upstream advisories">
@@ -76,7 +76,6 @@ function AdvisoryBlock({ advisories, showGap }: { advisories: Advisories | null;
   }
   return (
     <>
-      <CountsRow advisories={advisories} showGap={showGap} />
       <AdvisoryTable advisories={advisories} />
       <Collapsed summary="How advisories are counted">
         <p className="caption">
@@ -137,8 +136,9 @@ export function Security({ drift, upstreamUrl, shown }: SecurityProps) {
   if (!hasSecurity(drift, shown)) return null;
   return (
     <DetailSection id={SECURITY_SECTION.id} title={SECURITY_SECTION.label}>
-      {shown("advisories") && drift.advisories !== undefined && <AdvisoryBlock advisories={drift.advisories} showGap={shown("release_gap")} />}
+      {shown("advisories") && drift.advisories && <CountsRow advisories={drift.advisories} showGap={shown("release_gap")} />}
       {shown("exploitability") && drift.exploitability !== undefined && <KnownExploited exploitability={drift.exploitability} upstreamUrl={upstreamUrl} />}
+      {shown("advisories") && drift.advisories !== undefined && <AdvisoryBlock advisories={drift.advisories} />}
     </DetailSection>
   );
 }
