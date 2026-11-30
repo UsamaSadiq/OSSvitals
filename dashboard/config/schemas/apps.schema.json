@@ -20,6 +20,7 @@
           "production_branch": {"type": "string"},
           "fork_release_tag": {"type": "string", "format": "regex"},
           "release_tag": {"type": "string", "format": "regex"},
+          "release_commit_off_branch": {"description": "Upstream commits each release only to its tag, one commit off upstream_branch; a fork one commit behind such a tag is based on it.", "type": "boolean"},
           "licence": {"type": "string"},
           "licence_note": {"type": "string"},
           "mcp_server": {"type": "string"},
@@ -42,7 +43,7 @@
             "if": {"properties": {"class": {"const": "dependency"}}},
             "then": {
               "required": ["owner", "pin"],
-              "not": {"anyOf": [{"required": ["upstream"]}, {"required": ["upstream_branch"]}, {"required": ["production_branch"]}, {"required": ["fork_release_tag"]}]}
+              "not": {"anyOf": [{"required": ["upstream"]}, {"required": ["upstream_branch"]}, {"required": ["production_branch"]}, {"required": ["fork_release_tag"]}, {"required": ["release_commit_off_branch"]}]}
             }
           }
         ],

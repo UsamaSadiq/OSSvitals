@@ -16,7 +16,7 @@ apps:
   - {repo: hrms, class: fork, upstream: frappe/hrms, upstream_branch: version-16, release_tag: '^v16\.\d+\.\d+$', licence: "GPL-3.0"}
   - {repo: crm, class: fork, upstream: frappe/crm, upstream_branch: version-16, release_tag: '^v16\.\d+\.\d+$', licence: "AGPL-3.0"}
   - {repo: raven, class: fork, upstream: frappe/raven, upstream_branch: main, licence: "AGPL-3.0"}
-  - {repo: buzz, class: fork, platform: desktop, upstream: block/buzz, upstream_branch: main, release_tag: '^desktop-v\d+\.\d+\.\d+$', licence: "Apache-2.0"}
+  - {repo: buzz, class: fork, platform: desktop, upstream: block/buzz, upstream_branch: main, release_tag: '^desktop-v\d+\.\d+\.\d+$', release_commit_off_branch: true, licence: "Apache-2.0"}
   - {repo: buzz-app, class: fork, platform: desktop, upstream: block/buzz-app, upstream_branch: main, release_tag: '^v\d+\.\d+\.\d+$', fork_release_tag: '^v0\.\d+\.\d+$', licence: "Apache-2.0"}
   - {repo: plane-mcp-server, class: fork, upstream: makeplane/plane-mcp-server, upstream_branch: main, licence: "MIT"}
   - {repo: outline-mcp-server, class: fork, upstream: arbisoft/outline-mcp-server, upstream_branch: main, licence: "MIT"}

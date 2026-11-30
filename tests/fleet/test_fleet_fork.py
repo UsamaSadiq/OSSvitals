@@ -345,6 +345,62 @@ def test_a_release_cut_from_a_side_branch_does_not_stop_the_search():
     assert fork.fork_base_release(api_for(routes), BASE, "up/demo", "v26.9.0", fork.upstream_releases(api_for(routes), "up/demo"), "2026-10-01T00:00:00Z") == "v1.9.0"
 
 
+def test_a_release_committed_only_to_its_tag_counts_once_everything_before_it_is_in_history():
+    releases = [release_pair("desktop-v0.5.30", "2026-09-30T00:00:00Z"), release_pair("desktop-v0.5.28", "2026-09-01T00:00:00Z")]
+    routes = {
+        "repos/up/demo/releases?per_page=100": releases,
+        f"{BASE}/compare/up:desktop-v0.5.30...foss-main": {"behind_by": 1},
+        "repos/up/demo/compare/desktop-v0.5.30...main": {"behind_by": 1},
+    }
+    kept = fork.upstream_releases(api_for(routes), "up/demo")
+    assert fork.fork_base_release(api_for(routes), BASE, "up/demo", "foss-main", kept, "2026-10-01T00:00:00Z", "main") == "desktop-v0.5.30"
+
+
+def test_one_commit_behind_a_release_on_the_branch_is_not_that_release():
+    releases = [release_pair("v1.9.0", "2026-09-30T00:00:00Z"), release_pair("v1.8.0", "2026-09-01T00:00:00Z")]
+    routes = {
+        "repos/up/demo/releases?per_page=100": releases,
+        f"{BASE}/compare/up:v1.9.0...foss-main": {"behind_by": 1},
+        "repos/up/demo/compare/v1.9.0...main": {"behind_by": 0},
+        f"{BASE}/compare/up:v1.8.0...foss-main": {"behind_by": 0},
+    }
+    kept = fork.upstream_releases(api_for(routes), "up/demo")
+    assert fork.fork_base_release(api_for(routes), BASE, "up/demo", "foss-main", kept, "2026-10-01T00:00:00Z", "main") == "v1.8.0"
+
+
+def test_an_off_branch_tag_needs_everything_else_in_history():
+    releases = [release_pair("desktop-v0.5.30", "2026-09-30T00:00:00Z")]
+    routes = {
+        "repos/up/demo/releases?per_page=100": releases,
+        f"{BASE}/compare/up:desktop-v0.5.30...foss-main": {"behind_by": 2},
+    }
+    kept = fork.upstream_releases(api_for(routes), "up/demo")
+    assert fork.fork_base_release(api_for(routes), BASE, "up/demo", "foss-main", kept, "2026-10-01T00:00:00Z", "main") is None
+
+
+OFF_BRANCH_ROUTES = {
+    f"{BASE}/compare/up:desktop-v0.5.30...foss-main": {"behind_by": 1},
+    "repos/up/demo/compare/desktop-v0.5.30...main": {"behind_by": 1},
+}
+
+
+def test_an_off_branch_release_is_only_matched_for_an_app_that_opts_in():
+    kept = [release_pair("desktop-v0.5.30", "2026-09-30T00:00:00Z")]
+    assert fork.fork_base_release(api_for(OFF_BRANCH_ROUTES), BASE, "up/demo", "foss-main", kept, "2026-10-01T00:00:00Z") is None
+
+
+def test_an_off_branch_release_is_not_matched_when_upstream_cannot_be_compared():
+    routes = {f"{BASE}/compare/up:desktop-v0.5.30...foss-main": {"behind_by": 1}}
+    kept = [release_pair("desktop-v0.5.30", "2026-09-30T00:00:00Z")]
+    assert fork.fork_base_release(api_for(routes), BASE, "up/demo", "foss-main", kept, "2026-10-01T00:00:00Z", "main") is None
+
+
+def test_a_tag_only_upstream_matches_an_off_branch_release_tag_for_an_app_that_opts_in():
+    tags = [{"name": "desktop-v0.5.30"}]
+    assert fork.fork_base_tag(api_for(OFF_BRANCH_ROUTES), BASE, "up/demo", "foss-main", tags, "main") == "desktop-v0.5.30"
+    assert fork.fork_base_tag(api_for(OFF_BRANCH_ROUTES), BASE, "up/demo", "foss-main", tags) is None
+
+
 def test_releases_published_well_after_our_last_merge_are_not_base_candidates():
     releases = [release_pair(f"v1.{minor}.0", f"2026-{month:02d}-01T00:00:00Z") for minor, month in [(9, 10), (8, 8), (7, 6)]]
     routes = {"repos/up/demo/releases?per_page=100": releases, f"{BASE}/compare/up:v1.7.0...foss-main": {"behind_by": 0}}

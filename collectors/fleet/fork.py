@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any, Callable, Iterable
 
 from urllib.parse import quote
@@ -162,18 +163,26 @@ def fork_base_release(
     ref: str | None,
     releases: list[dict[str, Any]],
     merged_at: str,
+    off_branch_from: str | None = None,
 ) -> str | None:
-    """The highest-versioned upstream release in the history of `ref`.
+    """The highest-versioned upstream release in the history of `ref` (see `_in_history` for `off_branch_from`).
 
     A release published well after our last upstream merge cannot be in that history, so it is not compared.
     """
     latest_possible = _parse(merged_at) + BASE_RELEASE_SLACK
     possible = [release for release in releases if _parse(release["published_at"]) <= latest_possible]
     newest_first = sorted((release["tag_name"] for release in possible), key=version_key, reverse=True)
-    return _newest_in_history(api, base, upstream, ref, newest_first)
+    return _newest_in_history(api, base, upstream, ref, newest_first, off_branch_from)
 
 
-def fork_base_tag(api: Api, base: str, upstream: str, ref: str | None, tags: list[dict[str, Any]]) -> str | None:
+def fork_base_tag(
+    api: Api,
+    base: str,
+    upstream: str,
+    ref: str | None,
+    tags: list[dict[str, Any]],
+    off_branch_from: str | None = None,
+) -> str | None:
     """The highest-versioned upstream release tag in the history of `ref`, for an upstream that publishes no releases.
 
     A fork that follows upstream's stable line contains its release tags even when it is far behind the
@@ -182,11 +191,11 @@ def fork_base_tag(api: Api, base: str, upstream: str, ref: str | None, tags: lis
     """
     if ref is None:
         return None
-    owner = upstream.split("/")[0]
+    in_history = partial(_in_history, api, base, upstream, ref=ref, off_branch_from=off_branch_from)
     for names in list(_by_line(tag["name"] for tag in tags).values())[:BASE_RELEASE_CANDIDATES]:
-        if not _in_history(api, base, owner, names[-1], ref):
+        if not in_history(names[-1]):
             continue
-        return next((name for name in names[:-1] if _in_history(api, base, owner, name, ref)), names[-1])
+        return next((name for name in names[:-1] if in_history(name)), names[-1])
     return None
 
 
@@ -197,16 +206,34 @@ def _by_line(names_newest_first: Iterable[str]) -> dict[Version, list[str]]:
     return lines
 
 
-def _in_history(api: Api, base: str, owner: str, tag: str, ref: str) -> bool:
+def _in_history(api: Api, base: str, upstream: str, tag: str, ref: str, off_branch_from: str | None) -> bool:
+    """Whether `ref` contains the release `tag`, or, with `off_branch_from`, everything but the tag's own commit.
+
+    Some upstreams commit each version bump only to the tag, one commit off the branch a fork syncs from, so no
+    fork ever contains it. Being exactly one commit behind such a tag means that commit is the only one missing.
+    Only apps that opt in pass the branch: the rule cannot tell a version bump from a fix committed to the tag.
+    """
+    owner = upstream.split("/")[0]
     comparison = api(f"{base}/compare/{owner}:{quote(tag, safe='')}...{quote(ref, safe='')}")
-    return bool(comparison) and comparison["behind_by"] == 0
+    if not comparison:
+        return False
+    if comparison["behind_by"] == 0:
+        return True
+    return comparison["behind_by"] == 1 and off_branch_from is not None and _tagged_off_branch(api, upstream, tag, off_branch_from)
 
 
-def _newest_in_history(api: Api, base: str, upstream: str, ref: str | None, newest_first: list[str]) -> str | None:
+def _tagged_off_branch(api: Api, upstream: str, tag: str, branch: str) -> bool:
+    comparison = api(f"repos/{upstream}/compare/{quote(tag, safe='')}...{quote(branch, safe='')}")
+    return bool(comparison) and comparison["behind_by"] == 1
+
+
+def _newest_in_history(
+    api: Api, base: str, upstream: str, ref: str | None, newest_first: list[str], off_branch_from: str | None
+) -> str | None:
     if ref is None:
         return None
-    owner = upstream.split("/")[0]
-    return next((tag for tag in newest_first[:BASE_RELEASE_CANDIDATES] if _in_history(api, base, owner, tag, ref)), None)
+    candidates = newest_first[:BASE_RELEASE_CANDIDATES]
+    return next((tag for tag in candidates if _in_history(api, base, upstream, tag, ref, off_branch_from)), None)
 
 
 def tag_date(api: Api, upstream: str, tag: dict[str, Any]) -> str | None:

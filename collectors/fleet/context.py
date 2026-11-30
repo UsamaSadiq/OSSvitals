@@ -175,8 +175,12 @@ class ForkContext:
 
     def _base_release_of(self, ref: str) -> str | None:
         if self.upstream_releases:
-            return fork.fork_base_release(self.api, self.base, self.upstream, ref, self.upstream_releases, self.merged_at)
-        return fork.fork_base_tag(self.api, self.base, self.upstream, ref, self.upstream_release_tags)
+            return fork.fork_base_release(self.api, self.base, self.upstream, ref, self.upstream_releases, self.merged_at, self._off_branch_from)
+        return fork.fork_base_tag(self.api, self.base, self.upstream, ref, self.upstream_release_tags, self._off_branch_from)
+
+    @property
+    def _off_branch_from(self) -> str | None:
+        return self.app["upstream_branch"] if self.app.get("release_commit_off_branch") else None
 
     @cached_property
     def release_gap(self) -> dict[str, Any] | None:
