@@ -27,7 +27,7 @@ export function BarChart({ label, items, tone }: BarChartProps) {
                 <span className="bar-chart__count">{item.count}</span>
                 <span
                   className={`bar-chart__bar bar-chart__bar--${tone(item)}`}
-                  style={{ height: `calc((100% - 2rem) * ${item.count / tallest})` }}
+                  style={{ height: `calc((100% - 1.5rem) * ${item.count / tallest})` }}
                 />
               </span>
               <span className="bar-chart__label" aria-hidden="true">

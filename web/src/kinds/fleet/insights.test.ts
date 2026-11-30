@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attentionReasons, statusChanges, trendDirection } from "./insights";
+import { attentionEntries, attentionReasons, issueReasons, statusChanges, trendDirection } from "./insights";
 import type { ForkRow } from "./rows";
 import type { HistoryRow } from "./schemas";
 
@@ -80,5 +80,47 @@ describe("attentionReasons", () => {
       "Syncing with upstream would conflict on 1 file",
       "Upstream has gone quiet",
     ]);
+  });
+});
+
+describe("attentionEntries", () => {
+  function fork(repo: string, status: string, overrides: Partial<ForkRow["drift"]> = {}): ForkRow {
+    return {
+      app: { repo, class: "fork", url: "", description: null, licence: null, upstream: `a/${repo}`, upstream_url: null, upstream_branch: "main", production_branch: "foss-main", purpose: null, what_we_changed: null, pushed_at: "", open_pull_requests: 0, latest_tag: null },
+      drift: {
+        repo,
+        status,
+        ahead_by: 1,
+        behind_by: 10,
+        last_upstream_merge: "",
+        days_since_upstream_merge: 5,
+        fork_release: { tag: "v1", date: null },
+        upstream_release: null,
+        advisories: { published: 0, since_fork_release: 0, source: "x" },
+        promotion: null,
+        ...overrides,
+      },
+    };
+  }
+
+  const none = { conflicts: [], upgrade: [] };
+
+  it("keeps stale and critical forks and any fork with an issue, worst first", () => {
+    const forks = [fork("calm", "in-sync"), fork("slow", "lagging", { ci: { state: "failing", total: 1 } }), fork("old", "stale"), fork("hot", "critical")];
+    const entries = attentionEntries(forks, none);
+    expect(entries.map((entry) => entry.row.app.repo)).toEqual(["hot", "old", "slow"]);
+    expect(entries[2]?.issues).toEqual(["Checks are failing on our release branch"]);
+    expect(entries[2]?.reasons[0]).toBe("10 commits behind upstream, last synced 5 days ago");
+  });
+
+  it("ignores an issue from a hidden signal and a weekly record that failed", () => {
+    const slow = fork("slow", "lagging", { ci: { state: "failing", total: 1 } });
+    expect(attentionEntries([slow], none, (key) => key !== "ci")).toEqual([]);
+    const errored = { repo: "calm", error: "clone failed" } as never;
+    expect(attentionEntries([fork("calm", "in-sync")], { conflicts: [errored], upgrade: [errored] })).toEqual([]);
+  });
+
+  it("separates issues from the distance line", () => {
+    expect(issueReasons(fork("calm", "in-sync"), undefined)).toEqual([]);
   });
 });

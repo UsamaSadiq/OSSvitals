@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPENEDX_SITE_META, renderRoute } from "../../test/renderRoute";
 import { fleetTenant } from "./index";
-import { SIGNAL_CATALOGUE, type SignalKey } from "./signals";
+import { SIGNAL_CATALOGUE, SIGNAL_GROUPS, type SignalKey } from "./signals";
 import { clearFleetViews } from "./useFleetViews";
 import { storageKey } from "./visibility";
 
@@ -264,14 +264,34 @@ describe("Signals panel", () => {
   it("lists every signal with its state, surfaces and the statuses it can decide", async () => {
     serve(files());
     renderRoute("/signals", META, tenant);
-    const list = await screen.findByRole("list", { name: "Signals" });
-    const rows = within(list).getAllByRole("listitem");
+    const groups = await screen.findAllByRole("list", { name: /^(Releases|Security|Our fork|Upstream|Next sync)$/ });
+    expect(groups.map((list) => list.getAttribute("aria-labelledby"))).toEqual(SIGNAL_GROUPS.map((group) => `signal-group-${group}`));
+    const rows = groups.flatMap((list) => within(list).getAllByRole("listitem"));
     expect(rows.map((row) => within(row).getByRole("heading").textContent)).toEqual(SIGNAL_CATALOGUE.map((info) => info.label));
+    const security = screen.getByRole("list", { name: "Security" });
+    expect(within(security).getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Security advisories", "Known exploited"]);
     const advisories = screen.getByRole("listitem", { name: "Security advisories" });
     expect(within(advisories).getByText("Shown")).toBeTruthy();
     expect(within(advisories).getByText(/fork cards, apps table, app pages/)).toBeTruthy();
     expect(within(advisories).getByText("severe: critical, high")).toBeTruthy();
     expect(within(advisories).getByText("Critical")).toBeTruthy();
+  });
+
+  it("names the forks a signal could not be checked for, linked to their app pages", async () => {
+    serve({ ...files(), "carried_patches.json": { metadata, records: [{ repo: "burning", error: "clone failed" }] } });
+    renderRoute("/signals", META, tenant);
+    const carried = await screen.findByRole("listitem", { name: "Carried patches" });
+    expect(within(carried).getByText(/Could not be checked in the last run for 1 fork/)).toBeTruthy();
+    expect(within(carried).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning");
+  });
+
+  it("names no failures for a signal the tenant turned off", async () => {
+    const off = structuredClone(MANIFEST_META);
+    off.fleet.signals.carried_patches = { ...off.fleet.signals.carried_patches, collect: false, show: [] };
+    serve({ ...files(off), "carried_patches.json": { metadata, records: [{ repo: "burning", error: "clone failed" }] } });
+    renderRoute("/signals", META, tenant);
+    const carried = await screen.findByRole("listitem", { name: "Carried patches" });
+    expect(within(carried).queryByText(/Could not be checked/)).toBeNull();
   });
 
   it("hides a signal across the dashboard from one switch and remembers it", async () => {

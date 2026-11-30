@@ -7,8 +7,9 @@ import { useSiteMeta } from "../../layout/siteMeta";
 import { BarChart, neutralTone } from "./BarChart";
 import { CollectionFailures } from "./CollectionFailures";
 import { appPath, appsPath, ATTENTION_PATH } from "./paths";
-import { statusChanges } from "./insights";
-import { STATUS_LABELS, forkRows, formatDay, isStatus, needingAttention, overviewStats, type OverviewStat } from "./rows";
+import { attentionEntries, attentionViews, statusChanges, type AttentionEntry } from "./insights";
+import { STATUS_LABELS, forkRows, formatDay, isStatus, overviewStats, type OverviewStat } from "./rows";
+import { StatusPill } from "./StatusPill";
 import type { HistoryRow, UpdateRecord } from "./schemas";
 import { useFleetViews } from "./useFleetViews";
 import "./fleet.css";
@@ -75,12 +76,31 @@ function Updates({ updates }: { updates: readonly UpdateRecord[] }) {
   );
 }
 
-function AttentionLink({ count }: { count: number }) {
-  if (count === 0) return null;
+const ATTENTION_SHOWN = 5;
+
+function headlineReason(entry: AttentionEntry): string | undefined {
+  return entry.issues[0] ?? entry.reasons[0];
+}
+
+function TopAttention({ entries }: { entries: readonly AttentionEntry[] }) {
+  if (entries.length === 0) return null;
+  const count = entries.length;
   return (
-    <p>
-      <Link to={ATTENTION_PATH}>{`${count} ${count === 1 ? "fork needs" : "forks need"} attention`}</Link>
-    </p>
+    <section className="overview-section" aria-labelledby="attention-heading">
+      <h2 id="attention-heading">Needs attention</h2>
+      <ul className="attention-list">
+        {entries.slice(0, ATTENTION_SHOWN).map((entry) => (
+          <li key={entry.row.app.repo} className="attention-row">
+            <Link to={appPath(entry.row.app.repo)}>{entry.row.app.repo}</Link>
+            <StatusPill status={entry.row.drift.status} />
+            <span>{headlineReason(entry)}</span>
+          </li>
+        ))}
+      </ul>
+      <p>
+        <Link to={ATTENTION_PATH}>{`${count} ${count === 1 ? "fork needs" : "forks need"} attention`}</Link>
+      </p>
+    </section>
   );
 }
 
@@ -100,18 +120,18 @@ function Rollup() {
       <section className="overview-section" aria-labelledby="mix-heading">
         <h2 id="mix-heading">{`Status of our forks (${stats.total.count} tracked)`}</h2>
         <BarChart label="Forks by status" items={stats.statuses} tone={statusTone} />
-        <AttentionLink count={needingAttention(forks).length} />
       </section>
+      <TopAttention entries={attentionEntries(forks, attentionViews(state), (key) => isShown(key, "attention"))} />
       <section className="overview-section" aria-labelledby="signals-heading">
         <h2 id="signals-heading">Release and advisory signals</h2>
         <BarChart label="Release and advisory signals" items={[...extras, stats.originals].filter(visibleStat)} tone={neutralTone} />
       </section>
+      <RecentChanges history={state.history?.records ?? []} />
+      <Updates updates={state.updates?.records ?? []} />
       <section className="overview-section" aria-labelledby="licences-heading">
         <h2 id="licences-heading">Licences</h2>
         <BarChart label="Forks by licence" items={stats.licences} tone={neutralTone} />
       </section>
-      <RecentChanges history={state.history?.records ?? []} />
-      <Updates updates={state.updates?.records ?? []} />
     </>
   );
 }

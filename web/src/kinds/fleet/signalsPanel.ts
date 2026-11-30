@@ -21,14 +21,14 @@ export function surfacesText(show: readonly string[]): string {
   return show.map((surface) => SURFACE_LABELS[surface as Surface] ?? surface).join(", ");
 }
 
-export type WeeklyViews = Readonly<Record<string, { records: readonly { error?: string }[] } | null>>;
+export type WeeklyViews = Readonly<Record<string, { records: readonly { repo: string; error?: string }[] } | null>>;
 
 /** Forks whose latest record has this signal's field as `null`, or whose weekly record carries an error. */
-export function failedCount(info: SignalInfo, records: readonly DriftRecord[], weekly: WeeklyViews): number {
+export function failedRepos(info: SignalInfo, records: readonly DriftRecord[], weekly: WeeklyViews): string[] {
   const view = weekly[info.key];
-  if (view !== undefined) return view?.records.filter((record) => record.error).length ?? 0;
+  if (view !== undefined) return view?.records.filter((record) => record.error).map((record) => record.repo) ?? [];
   const field = info.failureField;
-  return field ? records.filter((record) => field in record && record[field] === null).length : 0;
+  return field ? records.filter((record) => field in record && record[field] === null).map((record) => record.repo) : [];
 }
 
 function settingValue(value: unknown): string {

@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { Loading } from "../../components/Loading";
@@ -6,8 +7,10 @@ import { usePageTitle } from "../../layout/pageTitle";
 import { useSiteMeta } from "../../layout/siteMeta";
 import { useTenant } from "../../tenants/context";
 import type { FleetManifest } from "./schemas";
-import { SIGNAL_CATALOGUE, type SignalEntry } from "./signals";
-import { STATE_LABELS, createConfigUrl, editConfigUrl, failedCount, proposalYaml, settingsText, signalState, statusesUsing, surfacesText } from "./signalsPanel";
+import { NOT_CHECKED_TEXT } from "./detail/primitives";
+import { appPath } from "./paths";
+import { SIGNAL_CATALOGUE, SIGNAL_GROUPS, SIGNAL_GROUP_LABELS, type SignalEntry, type SignalGroup } from "./signals";
+import { STATE_LABELS, createConfigUrl, editConfigUrl, failedRepos, proposalYaml, settingsText, signalState, statusesUsing, surfacesText } from "./signalsPanel";
 import { useFleetViews, type FleetViews } from "./useFleetViews";
 import { useSignalVisibility } from "./visibility";
 import "./fleet.css";
@@ -47,12 +50,27 @@ function Proposal({ info, collect }: { info: SignalEntry; collect: boolean }) {
   );
 }
 
+function FailedForks({ repos }: { repos: readonly string[] }) {
+  return (
+    <>
+      {`${NOT_CHECKED_TEXT} for ${repos.length} ${repos.length === 1 ? "fork" : "forks"}: `}
+      {repos.map((repo, index) => (
+        <span key={repo}>
+          {index > 0 && ", "}
+          <Link to={appPath(repo)}>{repo}</Link>
+        </span>
+      ))}
+    </>
+  );
+}
+
 function SignalRow({ info, manifest, views }: { info: SignalEntry; manifest: FleetManifest; views: FleetViews }) {
   const { hiddenByViewer, setHiddenByViewer } = useSignalVisibility();
   const { key } = info;
   const signal = manifest.signals[key];
   const state = signalState(manifest, hiddenByViewer, key);
-  const failed = signal?.collect ? failedCount(info, views.drift.records, { conflicts: views.conflicts, carried_patches: views.carried, upgrade_risk: views.upgrade }) : 0;
+  const weekly = { conflicts: views.conflicts, carried_patches: views.carried, upgrade_risk: views.upgrade };
+  const failed = signal?.collect ? failedRepos(info, views.drift.records, weekly) : [];
   const settings = settingsText(signal?.settings ?? {});
   const statuses = statusesUsing(manifest.statuses, signal?.thresholds ?? []);
   const headingId = `signal-${key}`;
@@ -60,7 +78,7 @@ function SignalRow({ info, manifest, views }: { info: SignalEntry; manifest: Fle
   return (
     <li className="signal-row" aria-labelledby={headingId}>
       <div className="signal-row__header">
-        <h2 id={headingId}>{info.label}</h2>
+        <h3 id={headingId}>{info.label}</h3>
         <span className={`signal-row__state signal-row__state--${state}`}>{STATE_LABELS[state]}</span>
       </div>
       <p>{info.description}</p>
@@ -85,10 +103,12 @@ function SignalRow({ info, manifest, views }: { info: SignalEntry; manifest: Fle
             <dd>{statuses.join(", ")}</dd>
           </>
         )}
-        {failed > 0 && (
+        {failed.length > 0 && (
           <>
             <dt>Latest run</dt>
-            <dd>{`Collection failed for ${failed} ${failed === 1 ? "fork" : "forks"}`}</dd>
+            <dd>
+              <FailedForks repos={failed} />
+            </dd>
           </>
         )}
       </dl>
@@ -103,6 +123,20 @@ function SignalRow({ info, manifest, views }: { info: SignalEntry; manifest: Fle
   );
 }
 
+function SignalGroupSection({ group, manifest, views }: { group: SignalGroup; manifest: FleetManifest; views: FleetViews }) {
+  const headingId = `signal-group-${group}`;
+  return (
+    <section className="overview-section" aria-labelledby={headingId}>
+      <h2 id={headingId}>{SIGNAL_GROUP_LABELS[group]}</h2>
+      <ul className="signal-list" aria-labelledby={headingId}>
+        {SIGNAL_CATALOGUE.filter((info) => info.group === group).map((info) => (
+          <SignalRow key={info.key} info={info} manifest={manifest} views={views} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Panel({ manifest, views }: { manifest: FleetManifest; views: FleetViews }) {
   const { hiddenByViewer, resetViewer } = useSignalVisibility();
   return (
@@ -114,11 +148,9 @@ function Panel({ manifest, views }: { manifest: FleetManifest; views: FleetViews
           </button>
         </p>
       )}
-      <ul className="signal-list" aria-label="Signals">
-        {SIGNAL_CATALOGUE.map((info) => (
-          <SignalRow key={info.key} info={info} manifest={manifest} views={views} />
-        ))}
-      </ul>
+      {SIGNAL_GROUPS.map((group) => (
+        <SignalGroupSection key={group} group={group} manifest={manifest} views={views} />
+      ))}
     </>
   );
 }

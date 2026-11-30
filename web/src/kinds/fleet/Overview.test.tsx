@@ -83,12 +83,29 @@ describe("Moneta overview", () => {
     expect(screen.getByRole("link", { name: "MIT: 3" }).getAttribute("href")).toBe("/apps?licence=MIT");
   });
 
-  it("points to the needs-attention page instead of listing the forks", async () => {
+  it("names the forks that need attention, worst first, and links to the full list", async () => {
     renderRoute("/", META, monetaTenant);
-    const link = await screen.findByRole("link", { name: "2 forks need attention" });
-    expect(link.getAttribute("href")).toBe("/attention");
-    expect(screen.queryAllByRole("article")).toHaveLength(0);
-    expect(screen.queryByRole("heading", { name: "Needs attention" })).toBeNull();
+    const section = (await screen.findByRole("heading", { name: "Needs attention" })).closest("section") as HTMLElement;
+    const rows = within(section).getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getAllByRole("link")[0]?.textContent)).toEqual(["burning", "middling"]);
+    expect(within(rows[0] as HTMLElement).getByText("2 new upstream advisories since our latest release")).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByRole("link", { name: "burning" }).getAttribute("href")).toBe("/apps/burning");
+    expect(within(section).getByRole("link", { name: "2 forks need attention" }).getAttribute("href")).toBe("/attention");
+  });
+
+  it("counts a fork with an issue the same way the needs-attention page does", async () => {
+    const drift = FILES["drift.json"] as { metadata: unknown; records: Record<string, unknown>[] };
+    FILES["drift.json"] = { ...drift, records: drift.records.map((entry) => (entry.repo === "calm" ? { ...entry, ci: { state: "failing", total: 2 } } : entry)) };
+    renderRoute("/", META, monetaTenant);
+    expect(await screen.findByRole("link", { name: "3 forks need attention" })).toBeTruthy();
+    expect(screen.getByText("Checks are failing on our release branch")).toBeTruthy();
+  });
+
+  it("puts licences last", async () => {
+    renderRoute("/", META, monetaTenant);
+    await screen.findByRole("navigation", { name: "Forks by licence" });
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    expect(headings[headings.length - 1]).toBe("Licences");
   });
 
   it("shows status changes from the history and the org updates", async () => {

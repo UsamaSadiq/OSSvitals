@@ -1,4 +1,4 @@
-import { advisoryNotice, pluralise, releaseGapText, type ForkRow } from "./rows";
+import { advisoryNotice, pluralise, releaseGapText, sortedForks, type ForkRow, type Status } from "./rows";
 import type { ConflictRecord, HistoryRow, UpgradeRecord } from "./schemas";
 import type { SignalKey } from "./signals";
 import { exploitedNotice } from "./exploited";
@@ -44,17 +44,21 @@ export function trendDirection(points: readonly TrendPoint[]): "falling-behind" 
   return "steady";
 }
 
-export function attentionReasons(
-  row: ForkRow,
-  conflict: ConflictRecord | undefined,
-  isShown: (key: SignalKey) => boolean = () => true,
-  upgrade?: UpgradeRecord,
-): string[] {
+type ShownFilter = (key: SignalKey) => boolean;
+
+const SHOW_ALL: ShownFilter = () => true;
+
+function distanceReason(row: ForkRow, isShown: ShownFilter): string {
+  const { drift } = row;
+  const gap = isShown("release_gap") ? drift.release_gap : null;
+  return gap ? `Built on ${releaseGapText(gap)}` : `${pluralise(drift.behind_by, "commit")} behind upstream, last synced ${drift.days_since_upstream_merge} days ago`;
+}
+
+/** Everything wrong with a fork beyond how far behind it is; any of these puts a fork on Needs attention whatever its status. */
+export function issueReasons(row: ForkRow, conflict: ConflictRecord | undefined, isShown: ShownFilter = SHOW_ALL, upgrade?: UpgradeRecord): string[] {
   const { drift } = row;
   const conflicts = conflict?.against_upstream_head;
-  const gap = isShown("release_gap") ? drift.release_gap : null;
   const reasons = [
-    gap ? `Built on ${releaseGapText(gap)}` : `${pluralise(drift.behind_by, "commit")} behind upstream, last synced ${drift.days_since_upstream_merge} days ago`,
     isShown("advisories") ? advisoryNotice(drift, isShown("release_gap")) : null,
     isShown("ci") && drift.ci?.state === "failing" ? "Checks are failing on our release branch" : null,
     isShown("fork_release") && drift.fork_release === null ? "We have not cut a release of our own yet" : null,
@@ -65,4 +69,50 @@ export function attentionReasons(
     ...(isShown("upgrade_risk") ? upgradeNotices(upgrade) : []),
   ];
   return reasons.filter((reason): reason is string => reason !== null);
+}
+
+export function attentionReasons(row: ForkRow, conflict: ConflictRecord | undefined, isShown: ShownFilter = SHOW_ALL, upgrade?: UpgradeRecord): string[] {
+  return [distanceReason(row, isShown), ...issueReasons(row, conflict, isShown, upgrade)];
+}
+
+const URGENT_STATUSES: readonly string[] = ["critical", "stale"] satisfies readonly Status[];
+
+export interface AttentionViews {
+  conflicts: readonly ConflictRecord[];
+  upgrade: readonly UpgradeRecord[];
+}
+
+export interface AttentionEntry {
+  row: ForkRow;
+  reasons: string[];
+  issues: string[];
+}
+
+interface WeeklyViews {
+  conflicts: { records: readonly ConflictRecord[] } | null;
+  upgrade: { records: readonly UpgradeRecord[] } | null;
+}
+
+export function attentionViews(views: WeeklyViews): AttentionViews {
+  return { conflicts: views.conflicts?.records ?? [], upgrade: views.upgrade?.records ?? [] };
+}
+
+function byRepo<T extends { repo: string }>(records: readonly T[]): Map<string, T> {
+  return new Map(records.map((record) => [record.repo, record]));
+}
+
+function needsAttention(entry: AttentionEntry): boolean {
+  return URGENT_STATUSES.includes(entry.row.drift.status) || entry.issues.length > 0;
+}
+
+/** Stale and critical forks, plus any fork with an issue, worst first; the one list behind the page and every count of it. */
+export function attentionEntries(forks: readonly ForkRow[], views: AttentionViews, isShown: ShownFilter = SHOW_ALL): AttentionEntry[] {
+  const conflicts = byRepo(views.conflicts);
+  const upgrades = byRepo(views.upgrade);
+  return sortedForks(forks, isShown("release_gap"))
+    .map((row) => {
+      const issues = issueReasons(row, conflicts.get(row.app.repo), isShown, upgrades.get(row.app.repo));
+      return { row, issues, reasons: [distanceReason(row, isShown), ...issues] };
+    })
+    .filter(needsAttention);
 }

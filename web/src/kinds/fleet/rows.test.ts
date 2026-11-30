@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advisoryNotice, applyingAdvisories, driftHeadline, forkRows, needingAttention, overviewStats, releaseGapText, severity, sortedForks, statusCounts } from "./rows";
+import { advisoryNotice, applyingAdvisories, driftHeadline, forkRows, overviewStats, releaseGapText, severity, sortedForks, statusCounts } from "./rows";
 import type { AppRecord, DriftRecord } from "./schemas";
 
 function app(repo: string, kind: AppRecord["class"] = "fork"): AppRecord {
@@ -126,13 +126,6 @@ describe("overviewStats", () => {
 
   it("counts licences and encodes them in the link", () => {
     expect(overviewStats(rows, 0).licences).toEqual([{ key: "MIT", label: "MIT", count: 3, to: "/apps?licence=MIT" }]);
-  });
-});
-
-describe("needingAttention", () => {
-  it("keeps only stale and critical forks, worst first", () => {
-    const rows = forkRows([...APPS, app("calm")], [...DRIFT, drift("calm", "in-sync", 0)]);
-    expect(needingAttention(rows).map((row) => row.app.repo)).toEqual(["b", "c", "a"]);
   });
 });
 

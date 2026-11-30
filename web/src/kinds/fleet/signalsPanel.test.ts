@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FleetManifest } from "./schemas";
 import { SIGNAL_CATALOGUE } from "./signals";
-import { createConfigUrl, editConfigUrl, failedCount, proposalYaml, settingsText, signalState, statusesUsing, surfacesText } from "./signalsPanel";
+import { createConfigUrl, editConfigUrl, failedRepos, proposalYaml, settingsText, signalState, statusesUsing, surfacesText } from "./signalsPanel";
 import { isShownBy } from "./visibility";
 
 function manifest(signals: FleetManifest["signals"]): FleetManifest {
@@ -43,19 +43,19 @@ describe("signal panel helpers", () => {
     expect(statusesUsing(manifest({}).statuses, ["on_severe_advisory"])).toEqual(["Bad"]);
   });
 
-  it("counts failures from null fields, never from a promotion that does not apply", () => {
+  it("names the forks that failed from null fields, never from a promotion that does not apply", () => {
     const ci = SIGNAL_CATALOGUE.find((info) => info.key === "ci")!;
     const promotion = SIGNAL_CATALOGUE.find((info) => info.key === "promotion")!;
-    const records = [{ ci: null, promotion: null }, { ci: { state: "passing", total: 1 } }, {}] as never[];
-    expect(failedCount(ci, records, {})).toBe(1);
-    expect(failedCount(promotion, records, {})).toBe(0);
+    const records = [{ repo: "a", ci: null, promotion: null }, { repo: "b", ci: { state: "passing", total: 1 } }, { repo: "c" }] as never[];
+    expect(failedRepos(ci, records, {})).toEqual(["a"]);
+    expect(failedRepos(promotion, records, {})).toEqual([]);
   });
 
-  it("counts weekly failures from that signal's own view", () => {
+  it("names weekly failures from that signal's own view", () => {
     const carried = SIGNAL_CATALOGUE.find((info) => info.key === "carried_patches")!;
-    const weekly = { carried_patches: { records: [{ error: "clone failed" }, {}] } };
-    expect(failedCount(carried, [], weekly)).toBe(1);
-    expect(failedCount(carried, [], { carried_patches: null })).toBe(0);
+    const weekly = { carried_patches: { records: [{ repo: "a", error: "clone failed" }, { repo: "b" }] } };
+    expect(failedRepos(carried, [], weekly)).toEqual(["a"]);
+    expect(failedRepos(carried, [], { carried_patches: null })).toEqual([]);
   });
 
   it("proposes the opposite of the current setting as lines to merge under signals:", () => {

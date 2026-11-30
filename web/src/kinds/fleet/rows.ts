@@ -139,12 +139,6 @@ export function overviewStats(forks: readonly ForkRow[], originals: number, carr
   };
 }
 
-const ATTENTION_STATUSES: readonly Status[] = ["critical", "stale"];
-
-export function needingAttention(forks: readonly ForkRow[], showGap = true): ForkRow[] {
-  return sortedForks(forks, showGap).filter((row) => ATTENTION_STATUSES.some((status) => status === row.drift.status));
-}
-
 /** The advisories that decide status: affecting our base release, or published since the upstream code we ship. */
 export function applyingAdvisories(drift: DriftRecord): number | null {
   const advisories = drift.advisories;

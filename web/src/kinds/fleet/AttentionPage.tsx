@@ -4,19 +4,26 @@ import { ErrorState } from "../../components/ErrorState";
 import { Loading } from "../../components/Loading";
 import { usePageTitle } from "../../layout/pageTitle";
 import { StatusPill } from "./StatusPill";
-import { attentionReasons } from "./insights";
+import { attentionEntries, attentionViews, type AttentionEntry } from "./insights";
 import { appPath } from "./paths";
-import { STATUS_LABELS, forkRows, needingAttention, type ForkRow } from "./rows";
-import type { ConflictRecord, UpgradeRecord } from "./schemas";
-import { useFleetViews, type FleetViews } from "./useFleetViews";
+import { STATUS_LABELS, STATUS_ORDER, forkRows, isStatus } from "./rows";
+import { useFleetViews } from "./useFleetViews";
 import { useSignalVisibility } from "./visibility";
 import "./fleet.css";
 
-const GROUPS = ["critical", "stale"] as const;
+const OTHER_GROUP = "other";
+const GROUPS = [...[...STATUS_ORDER].reverse(), OTHER_GROUP] as const;
+type Group = (typeof GROUPS)[number];
 
-function AttentionCard({ row, conflict, upgrade }: { row: ForkRow; conflict: ConflictRecord | undefined; upgrade: UpgradeRecord | undefined }) {
-  const { app, drift } = row;
-  const { isShown } = useSignalVisibility();
+const GROUP_LABELS: Record<Group, string> = { ...STATUS_LABELS, [OTHER_GROUP]: "Other status" };
+
+function groupOf(entry: AttentionEntry): Group {
+  const { status } = entry.row.drift;
+  return isStatus(status) ? status : OTHER_GROUP;
+}
+
+function AttentionCard({ entry }: { entry: AttentionEntry }) {
+  const { app, drift } = entry.row;
   const headingId = `attention-${app.repo}`;
   return (
     <article className={`fork-card fork-card--${drift.status}`} aria-labelledby={headingId}>
@@ -27,7 +34,7 @@ function AttentionCard({ row, conflict, upgrade }: { row: ForkRow; conflict: Con
         <StatusPill status={drift.status} />
       </header>
       <ul className="attention-reasons">
-        {attentionReasons(row, conflict, (key) => isShown(key, "attention"), upgrade).map((reason) => (
+        {entry.reasons.map((reason) => (
           <li key={reason}>{reason}</li>
         ))}
       </ul>
@@ -35,19 +42,15 @@ function AttentionCard({ row, conflict, upgrade }: { row: ForkRow; conflict: Con
   );
 }
 
-function Group({ status, rows, views }: { status: (typeof GROUPS)[number]; rows: readonly ForkRow[]; views: FleetViews }) {
-  const headingId = `attention-group-${status}`;
+function GroupSection({ group, entries }: { group: Group; entries: readonly AttentionEntry[] }) {
+  const headingId = `attention-group-${group}`;
   return (
     <section className="overview-section" aria-labelledby={headingId}>
-      <h2 id={headingId}>{`${STATUS_LABELS[status]} (${rows.length})`}</h2>
+      <h2 id={headingId}>{`${GROUP_LABELS[group]} (${entries.length})`}</h2>
       <ul className="fork-cards">
-        {rows.map((row) => (
-          <li key={row.app.repo}>
-            <AttentionCard
-              row={row}
-              conflict={views.conflicts?.records.find((record) => record.repo === row.app.repo)}
-              upgrade={views.upgrade?.records.find((record) => record.repo === row.app.repo)}
-            />
+        {entries.map((entry) => (
+          <li key={entry.row.app.repo}>
+            <AttentionCard entry={entry} />
           </li>
         ))}
       </ul>
@@ -61,14 +64,14 @@ function Content() {
   if (state.status === "loading") return <Loading label="Loading fork status…" />;
   if (state.status === "error") return <ErrorState title="The fork status data could not be loaded." detail={state.message} />;
   const forks = forkRows(state.apps.records, state.drift.records);
-  const urgent = needingAttention(forks, isShown("release_gap", "attention"));
-  if (urgent.length === 0) return <EmptyState kind="good" title="No fork is stale or critical." />;
+  const entries = attentionEntries(forks, attentionViews(state), (key) => isShown(key, "attention"));
+  if (entries.length === 0) return <EmptyState kind="good" title="No fork needs attention." />;
   return (
     <>
-      <p className="caption">{`${urgent.length} of ${forks.length} forks are stale or critical. Each card says why. Open one for the full picture.`}</p>
-      {GROUPS.map((status) => {
-        const rows = urgent.filter((row) => row.drift.status === status);
-        return rows.length > 0 ? <Group key={status} status={status} rows={rows} views={state} /> : null;
+      <p className="caption">{`${entries.length} of ${forks.length} forks need attention: stale or critical, or with an open issue such as failing checks or a sync conflict. Each card says why. Open one for the full picture.`}</p>
+      {GROUPS.map((group) => {
+        const members = entries.filter((entry) => groupOf(entry) === group);
+        return members.length > 0 ? <GroupSection key={group} group={group} entries={members} /> : null;
       })}
     </>
   );
