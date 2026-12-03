@@ -9,7 +9,7 @@ REPOSITORY = f"""
 query ($owner: String!, $name: String!) {{
   repository (owner: $owner, name: $name) {{
     nameWithOwner description homepageUrl createdAt pushedAt isArchived isFork
-    licenseInfo {{ spdxId }}
+    licenseInfo {{ name spdxId }}
     repositoryTopics (first: 20) {{ nodes {{ topic {{ name }} }} }}
     defaultBranchRef {{ name target {{ ... on Commit {{ statusCheckRollup {{ state }} }} }} }}
     root: object (expression: "HEAD:") {{ {TREE} }}

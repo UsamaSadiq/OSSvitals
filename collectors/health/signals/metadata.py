@@ -4,24 +4,22 @@ from typing import Any
 
 from collectors.health.timing import LAST_PUSH_FORMAT, parse_github_dt
 
-NO_LICENSE = frozenset({"", "NOASSERTION"})
-
-
-def last_push(pushed_at: Any) -> str | None:
-    stamp = parse_github_dt(pushed_at)
+def github_timestamp(value: Any) -> str | None:
+    """edx-repo-health's ``%Y-%m-%d %H:%M:%S``, which last_push and created_at share."""
+    stamp = parse_github_dt(value)
     return stamp.strftime(LAST_PUSH_FORMAT) if stamp else None
 
 
 def metadata_columns(repository: dict[str, Any]) -> dict[str, Any]:
-    """An unset licence, description or topic list is an empty string, which metadata compliance reads as missing."""
-    spdx = ((repository.get("licenseInfo") or {}).get("spdxId") or "").strip()
+    """An unset licence, description or topic list is an empty string, which metadata compliance reads as missing.
+    The licence is GitHub's name for it, as upstream writes it: a licence file GitHub cannot identify is "Other"."""
     topics = [node["topic"]["name"] for node in (repository.get("repositoryTopics") or {}).get("nodes") or []]
     return {
         "github.description": (repository.get("description") or "").strip(),
-        "github.license": "" if spdx in NO_LICENSE else spdx,
+        "github.license": ((repository.get("licenseInfo") or {}).get("name") or "").strip(),
         "github.topics": ",".join(topics),
         "github.homepage": (repository.get("homepageUrl") or "").strip(),
-        "github.created_at": repository.get("createdAt") or "",
-        "github.last_push": last_push(repository.get("pushedAt")),
+        "github.created_at": github_timestamp(repository.get("createdAt")) or "",
+        "github.last_push": github_timestamp(repository.get("pushedAt")),
         "github.default_branch": ((repository.get("defaultBranchRef") or {}).get("name")) or "",
     }

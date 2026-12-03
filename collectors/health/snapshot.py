@@ -32,7 +32,12 @@ def merged_history(previous: pd.DataFrame | None, today: pd.DataFrame, today_dat
 
 
 def read_previous_history(path: Path | None) -> pd.DataFrame | None:
-    return pd.read_csv(path, dtype=str, keep_default_na=False) if path and path.is_file() else None
+    """A history path that was given but is missing is an error: carrying on would publish a history of one day."""
+    if path is None:
+        return None
+    if not path.is_file():
+        raise FileNotFoundError(f"previous history {path} does not exist; omit --previous-history to start a new one")
+    return pd.read_csv(path, dtype=str, keep_default_na=False)
 
 
 def write_snapshot(rows: list[dict[str, Any]], out_dir: Path, previous_history: Path | None, today_date: date, history_days: int) -> tuple[Path, Path]:

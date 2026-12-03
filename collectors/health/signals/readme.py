@@ -1,29 +1,39 @@
 """README checks: help and security guidance, and whether its links resolve."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 import socket
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Callable, Iterator
+from urllib.parse import urljoin, urlsplit
 
 import requests
+from urllib3.exceptions import LocationValueError
 
 HELP_WORDS = r"(getting help|get help|help|support|contact|questions|community)"
 MARKDOWN_HELP_HEADING = re.compile(rf"^\s{{0,3}}#{{1,6}}\s+.*\b{HELP_WORDS}\b", re.IGNORECASE | re.MULTILINE)
 RST_HELP_HEADING = re.compile(rf"^[^\n]*\b{HELP_WORDS}\b[^\n]*\n[=\-~^\"'`#*+]{{3,}}\s*$", re.IGNORECASE | re.MULTILINE)
 HELP_URL = re.compile(r"/(issues|discussions)/?$|/(issues|discussions)\?|discord\.(gg|com)|slack\.com|gitter\.im|/forum|forum\.|stackoverflow\.com", re.IGNORECASE)
 SECURITY_MENTION = re.compile(r"\bsecurity\b|\bvulnerabilit(y|ies)\b", re.IGNORECASE)
-LINK = re.compile(r"https?://[^\s)\]>\"'`]+")
+LINK = re.compile(r"https?://(?:[^\s()<>\]\"'`]|\([^\s()]*\))+")
 TRAILING_PUNCTUATION = ".,;:!?"
 BROKEN_STATUSES = frozenset({404, 410})
 FENCED_CODE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
-INLINE_CODE = re.compile(r"`[^`\n]+`")
+INLINE_CODE = re.compile(r"``[^`\n]+``|`[^`\n]+`(?!_)")
 RST_LITERAL = re.compile(r"::\n\n(?:[ \t]+.*\n|\n)+")
+TEMPLATE_STARTS = frozenset("<{")
 TEMPLATE_MARKERS = re.compile(r"[<>*{}$]|\.\.\.")
 RESERVED_HOST = re.compile(r"^https?://([^/]+\.)?(example\.(com|org|net)|localhost|127\.0\.0\.1)(:\d+)?(/|$)", re.IGNORECASE)
 NO_LINKS = "[]"
+MAX_REDIRECTS = 5
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+OBSOLETE_GUIDANCE = {
+    "readme.irc-missing": re.compile(r"(?i)`#?edx-code`? IRC channel"),
+    "readme.mailing-list-missing": re.compile(r"https?://groups.google.com/forum/#!forum/edx-code"),
+}
 
 
 class LinkState(Enum):
@@ -46,8 +56,18 @@ def _is_real_link(url: str) -> bool:
     return not TEMPLATE_MARKERS.search(url) and not RESERVED_HOST.match(url)
 
 
+def _ends_in_a_placeholder(prose: str, match: re.Match[str]) -> bool:
+    """``https://github.com/<owner>/x`` stops matching at ``<``: the URL is a template, not a cut-short link."""
+    return prose[match.end():match.end() + 1] in TEMPLATE_STARTS
+
+
 def readme_links(text: str, limit: int | None = None) -> list[str]:
-    found = (match.rstrip(TRAILING_PUNCTUATION) for match in LINK.findall(_prose(text)))
+    prose = _prose(text)
+    found = (
+        match.group().rstrip(TRAILING_PUNCTUATION)
+        for match in LINK.finditer(prose)
+        if not _ends_in_a_placeholder(prose, match)
+    )
     links = list(dict.fromkeys(url for url in found if _is_real_link(url)))
     return links if limit is None else links[:limit]
 
@@ -79,31 +99,69 @@ def _host_is_gone(error: requests.ConnectionError) -> bool:
     )
 
 
+def _resolves_publicly(host: str) -> bool:
+    """A host on a loopback, private, link-local or reserved address is never requested: a README must not make the
+    runner probe its own network. A name that does not resolve is left to the request, which reports it."""
+    try:
+        addresses = {info[4][0] for info in socket.getaddrinfo(host, None)}
+    except (socket.gaierror, UnicodeError):
+        return True
+    return all(ipaddress.ip_address(address.split("%")[0]).is_global for address in addresses)
+
+
+def _fetch_status(url: str, timeout: float) -> int | None:
+    """Follows redirects by hand so every hop is checked; None when a hop leaves the public internet or loops."""
+    for _ in range(MAX_REDIRECTS + 1):
+        host = urlsplit(url).hostname
+        if not host or not _resolves_publicly(host):
+            return None
+        with requests.head(url, allow_redirects=False, timeout=timeout) as response:
+            status, location = response.status_code, response.headers.get("location")
+        if status in (405, 501):
+            with requests.get(url, allow_redirects=False, timeout=timeout, stream=True) as response:
+                status, location = response.status_code, response.headers.get("location")
+        if status not in REDIRECT_STATUSES or not location:
+            return status
+        url = urljoin(url, location)
+    return None
+
+
 @dataclass(frozen=True)
 class HttpLinkChecker:
     """2xx and 3xx are good; 404, 410, an unresolvable host or a refused connection are bad; anything else
-    (auth walls, rate limits, server errors, timeouts, TLS faults) says nothing about the README and is dropped."""
+    (auth walls, rate limits, server errors, timeouts, TLS faults, malformed or internal addresses) says nothing
+    about the README and is dropped. Each URL is checked once per run, however many READMEs share it."""
 
     timeout_seconds: float
+    _seen: dict[str, LinkState] = field(default_factory=dict, compare=False, repr=False)
 
     def __call__(self, url: str) -> LinkState:
+        if url not in self._seen:
+            self._seen[url] = self._check(url)
+        return self._seen[url]
+
+    def _check(self, url: str) -> LinkState:
         try:
-            response = requests.head(url, allow_redirects=True, timeout=self.timeout_seconds)
-            if response.status_code in (405, 501):
-                response = requests.get(url, allow_redirects=True, timeout=self.timeout_seconds, stream=True)
+            status = _fetch_status(url, self.timeout_seconds)
         except requests.Timeout:
             return LinkState.UNKNOWN
         except requests.ConnectionError as error:
             return LinkState.BAD if _host_is_gone(error) else LinkState.UNKNOWN
-        except requests.RequestException:
+        except (requests.RequestException, LocationValueError, ValueError):
             return LinkState.UNKNOWN
-        return _state_of(response.status_code)
+        return LinkState.UNKNOWN if status is None else _state_of(status)
 
 
 def _state_of(status: int) -> LinkState:
     if 200 <= status < 400:
         return LinkState.GOOD
     return LinkState.BAD if status in BROKEN_STATUSES else LinkState.UNKNOWN
+
+
+def _obsolete_guidance_absent(text: str) -> dict[str, bool]:
+    """Upstream's inverted checks, True when the README avoids the obsolete channel, so readme_quality is judged
+    on the same six checks for every tenant."""
+    return {column: not pattern.search(text) for column, pattern in OBSOLETE_GUIDANCE.items()}
 
 
 def readme_columns(text: str | None, has_security_policy: bool, check_link: LinkChecker | None, max_links: int) -> dict[str, Any]:
@@ -113,12 +171,14 @@ def readme_columns(text: str | None, has_security_policy: bool, check_link: Link
         return {
             "readme.getting-help": False,
             "readme.security": has_security_policy,
+            **_obsolete_guidance_absent(""),
             "readme.good_links": NO_LINKS,
             "readme.bad_links": NO_LINKS,
         }
     columns: dict[str, Any] = {
         "readme.getting-help": offers_help(text),
         "readme.security": has_security_policy or bool(SECURITY_MENTION.search(text)),
+        **_obsolete_guidance_absent(text),
     }
     if check_link is None:
         return columns

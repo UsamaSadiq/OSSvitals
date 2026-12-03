@@ -8,8 +8,27 @@ from collectors.health.signals import readme as readme_module
 from collectors.health.signals.readme import HttpLinkChecker, LinkState, offers_help, readme_columns, readme_links
 
 
+RESOLVES_PUBLICLY = readme_module._resolves_publicly
+
+
 def states(mapping):
     return lambda url: mapping[url]
+
+
+def test_rst_hyperlinks_and_parenthesised_urls_are_links():
+    text = (
+        "See the `issue tracker <https://github.com/acme/proj/issues>`_ and ``https://literal.dev``.\n"
+        "Background: [Foo](https://en.wikipedia.org/wiki/Foo_(bar)).\n"
+    )
+    assert readme_links(text) == ["https://github.com/acme/proj/issues", "https://en.wikipedia.org/wiki/Foo_(bar)"]
+    assert offers_help(text) is True
+
+
+def test_the_obsolete_channel_checks_pass_unless_the_readme_names_them():
+    clean = readme_columns("# Tool", has_security_policy=False, check_link=None, max_links=0)
+    assert clean["readme.irc-missing"] is True and clean["readme.mailing-list-missing"] is True
+    stale = readme_columns("Join the `#edx-code` IRC channel", has_security_policy=False, check_link=None, max_links=0)
+    assert stale["readme.irc-missing"] is False
 
 
 def test_links_are_deduplicated_trimmed_and_capped():
@@ -56,7 +75,14 @@ def test_without_link_checking_no_link_columns_are_written():
 
 def test_a_repo_without_a_readme_is_measured_as_failing_help_with_no_working_links():
     result = readme_columns(None, has_security_policy=False, check_link=None, max_links=25)
-    assert result == {"readme.getting-help": False, "readme.security": False, "readme.good_links": "[]", "readme.bad_links": "[]"}
+    assert result == {
+        "readme.getting-help": False,
+        "readme.security": False,
+        "readme.irc-missing": True,
+        "readme.mailing-list-missing": True,
+        "readme.good_links": "[]",
+        "readme.bad_links": "[]",
+    }
 
 
 @pytest.mark.parametrize("text", [
@@ -79,8 +105,21 @@ def test_a_help_heading_or_help_link_offers_help(text):
 
 
 class _Response:
-    def __init__(self, status_code):
+    def __init__(self, status_code, location=None):
         self.status_code = status_code
+        self.headers = {"location": location} if location else {}
+        self.closed = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.closed = True
+
+
+@pytest.fixture(autouse=True)
+def public_hosts(monkeypatch):
+    monkeypatch.setattr(readme_module, "_resolves_publicly", lambda host: host not in {"internal", "169.254.169.254"})
 
 
 def test_http_checker_maps_statuses(monkeypatch):
@@ -89,6 +128,39 @@ def test_http_checker_maps_statuses(monkeypatch):
     monkeypatch.setattr(readme_module.requests, "get", lambda url, **_: _Response(200))
     check = HttpLinkChecker(timeout_seconds=1)
     assert [check(url) for url in answers] == [LinkState.GOOD, LinkState.BAD, LinkState.UNKNOWN, LinkState.GOOD]
+
+
+def test_a_malformed_url_is_unknown_not_a_crash():
+    assert HttpLinkChecker(timeout_seconds=1)("http://a..b/") is LinkState.UNKNOWN
+
+
+def test_redirects_are_followed_and_an_internal_hop_is_never_requested(monkeypatch):
+    requested = []
+
+    def head(url, **_):
+        requested.append(url)
+        return {"https://moved": _Response(301, "/here"), "https://moved/here": _Response(200),
+                "https://sneaky": _Response(302, "http://169.254.169.254/latest")}[url]
+
+    monkeypatch.setattr(readme_module.requests, "head", head)
+    check = HttpLinkChecker(timeout_seconds=1)
+    assert check("https://moved") is LinkState.GOOD
+    assert check("https://sneaky") is LinkState.UNKNOWN
+    assert check("http://internal/admin") is LinkState.UNKNOWN
+    assert "http://169.254.169.254/latest" not in requested and "http://internal/admin" not in requested
+
+
+def test_a_url_is_checked_once_per_run(monkeypatch):
+    calls = []
+    monkeypatch.setattr(readme_module.requests, "head", lambda url, **_: calls.append(url) or _Response(200))
+    check = HttpLinkChecker(timeout_seconds=1)
+    check("https://shared"), check("https://shared")
+    assert calls == ["https://shared"]
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "0x7f000001", "10.1.2.3", "169.254.169.254", "::1"])
+def test_loopback_private_and_link_local_addresses_are_not_public(host):
+    assert RESOLVES_PUBLICLY(host) is False
 
 
 def test_http_checker_reads_an_unreachable_host_as_bad_and_a_timeout_as_unknown(monkeypatch):

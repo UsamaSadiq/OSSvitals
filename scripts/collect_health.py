@@ -24,7 +24,7 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--org", required=True, help="Config folder under dashboard/config.")
     parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--previous-history", type=Path, help="dashboard_history.csv published by the last run.")
+    parser.add_argument("--previous-history", type=Path, help="dashboard_history.csv published by the last run; must exist when given.")
     return parser.parse_args()
 
 
@@ -33,6 +33,9 @@ def main() -> int:
     settings = SnapshotSettings.from_config(get_config("health", args.org))
     if not settings.collect:
         print(f"{args.org}: health.yaml snapshot.collect is off", file=sys.stderr)
+        return 1
+    if args.previous_history and not args.previous_history.is_file():
+        print(f"{args.org}: previous history {args.previous_history} does not exist; omit the flag on a first run", file=sys.stderr)
         return 1
     data_source = get_config("data_source", args.org)
     github_org = data_source.get("github_org") or args.org
