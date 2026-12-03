@@ -25,4 +25,8 @@ for org in $(git ls-tree -d --name-only FETCH_HEAD); do
     if git cat-file -e "FETCH_HEAD:$org/$folder" 2>/dev/null; then paths+=("$org/$folder"); fi
   done
 done
+if (( ${#paths[@]} == 0 )); then
+  echo "No public tenant has views or maintenance on the data branch; refusing to export, since git archive with no paths exports everything" >&2
+  exit 1
+fi
 git archive FETCH_HEAD "${paths[@]}" | tar -x -C "$out_dir"

@@ -69,3 +69,16 @@ def test_only_public_tenants_listed_in_the_index_are_exported(exported: Path):
 
 def test_only_the_published_folders_of_a_tenant_are_exported(exported: Path):
     assert sorted(entry.name for entry in (exported / "pub").iterdir()) == ["views"]
+
+
+def test_the_export_refuses_when_no_public_tenant_has_data(tmp_path: Path):
+    if not shutil.which("jq"):
+        pytest.skip("jq is not installed")
+    origin = _origin_with_data_branch(tmp_path / "origin")
+    checkout = _checkout_with_index(tmp_path / "checkout", origin)
+    only_hidden = {org: TENANTS[org] for org in ("draft", "priv")}
+    (checkout / "dashboard" / "config" / "tenants.json").write_text(json.dumps(only_hidden))
+    out = tmp_path / "out"
+    result = subprocess.run(["bash", "scripts/data_branch_export.sh", str(out)], cwd=checkout, capture_output=True)
+    assert result.returncode != 0
+    assert not out.exists() or not any(out.iterdir())
