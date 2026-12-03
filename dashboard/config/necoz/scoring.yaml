@@ -10,4 +10,3 @@ metrics:
     blank_is_unset: true
     limitation: "Checks only that a description, licence and topics are set, not whether they are accurate."
     status: "computable"
-    default_when_missing: 50

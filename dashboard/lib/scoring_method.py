@@ -82,6 +82,11 @@ def _percent(part: int, whole: int) -> float | None:
     return round(part / whole * 100, 1) if whole else None
 
 
+def _missing_scores_as(cfg: dict) -> float:
+    """A metric that measures a blank as unset never falls back to its default: a repo with nothing set scores 0."""
+    return 0 if cfg.get("blank_is_unset") else cfg.get("default_when_missing", 50)
+
+
 def metric_rows(config: dict[str, Any], scored: pd.DataFrame) -> list[dict[str, Any]]:
     """One row per configured metric, with its weight share and live measured coverage."""
     metrics = config.get("metrics", {})
@@ -98,7 +103,7 @@ def metric_rows(config: dict[str, Any], scored: pd.DataFrame) -> list[dict[str, 
                 "weight_pct": round(float(cfg.get("weight", 0)) / total_weight * 100, 1),
                 "source": str(cfg.get("column", "")),
                 "rule": rule_text(cfg),
-                "missing_scores_as": cfg.get("default_when_missing", 50),
+                "missing_scores_as": _missing_scores_as(cfg),
                 "measured_pct": _percent(metric_counts[CONFIDENCE_MEASURED], repos),
                 "defaulted_pct": _percent(metric_counts[CONFIDENCE_DEFAULTED], repos),
                 "chaoss_metric": str(cfg.get("chaoss_metric", "")),

@@ -248,6 +248,9 @@ def _metric_score(
         indistinguishable from a mediocre one, which is precisely how the org
         gauge came to read "Grade B" off half a snapshot.
 
+        A metric with ``blank_is_unset`` hands a blank value to its rule instead,
+        so it is measured and never defaulted.
+
         Note the asymmetry with the boolean handlers below: an *unrecognised*
         boolean token is a default, but an explicit ``false`` is a measured 0.
     """
