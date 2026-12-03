@@ -162,10 +162,11 @@ def score_row(
     }
     structural = round(structural_sum / structural_weight, 2) if structural_weight else None
     activity = round(activity_sum / activity_weight, 2) if activity_weight else None
-    letter = _get_letter_grade(composite, letter_grades)
+    rounded_composite = round(float(composite), 2)
+    letter = _get_letter_grade(rounded_composite, letter_grades)
 
     return Score(
-        composite=round(float(composite), 2),
+        composite=rounded_composite,
         letter=letter,
         per_metric=per_metric,
         per_metric_weight=per_metric_weight,
