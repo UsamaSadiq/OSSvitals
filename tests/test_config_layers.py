@@ -46,3 +46,9 @@ def test_a_tenant_without_a_proposed_method_compares_against_its_live_scoring(mo
     live = {"metrics": {"m": {"weight": 1}}}
     monkeypatch.setattr(pipeline, "get_config", lambda section, org: {})
     assert pipeline.proposed_scoring(live, "acme") is live
+
+
+def test_the_openedx_yaml_metric_is_scored_for_openedx_only():
+    kind_default = config.read_config_file(config.kinds_dir() / "health" / "scoring.yaml")
+    assert "openedx_yaml_compliance" not in kind_default["metrics"]
+    assert config.get_config("scoring", "openedx")["metrics"]["openedx_yaml_compliance"]["weight"] == 0.10
