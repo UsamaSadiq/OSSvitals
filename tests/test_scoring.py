@@ -143,3 +143,22 @@ def test_boolean_parse_rule_scores_any_metric_not_just_known_names():
     )
     scored = calculate_scores(frame, config=config)
     assert [row["has_security_policy"] for row in scored["score_per_metric"]] == [100.0, 0.0, 50.0]
+
+
+def _boolean_metric(column: str, weight: float) -> dict:
+    return {"weight": weight, "category": "structural", "column": column, "parse_rule": "boolean",
+            "status": "computable", "default_when_missing": 50}
+
+
+def test_the_letter_grade_does_not_depend_on_metric_order():
+    """Summed in this order the composite is 79.99999999999999, which used to grade B while showing 80.0."""
+    metrics = [("a", 0.15, False), ("b", 0.2, True), ("c", 0.4, True)]
+    row = pd.DataFrame([{"repo_name": "o/r", "TIMESTAMP": "2026-05-15", **{name: value for name, _w, value in metrics}}])
+    grades = {"A": [80, 100], "B": [60, 79], "F": [0, 59]}
+
+    def letter(ordered):
+        config = {"version": "t", "letter_grades": grades,
+                  "metrics": {name: _boolean_metric(name, weight) for name, weight, _v in ordered}}
+        return calculate_scores(row, config=config)["score_letter"].iloc[0]
+
+    assert letter(metrics) == letter(list(reversed(metrics))) == "A"

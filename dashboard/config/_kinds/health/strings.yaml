@@ -7,7 +7,7 @@ overview:
 repo_detail:
   title: "Repository Detail"
 subscore_help:
-  structural: "Baseline compliance: README, CI, openedx.yaml, deps."
+  structural: "Baseline compliance: README, CI, deps."
 failing_checks:
   title: "Failing Checks"
 needing_attention:
