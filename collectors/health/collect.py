@@ -14,11 +14,14 @@ logger = logging.getLogger(__name__)
 ORG_DEFAULTS_REPO = ".github"
 
 
-def org_community_files(source: Source, org: str) -> frozenset[str]:
-    """Community files an org's .github repository provides as defaults for every repository without its own."""
+def org_community_files(source: Source, org: str, repo_names: set[str]) -> frozenset[str]:
+    """Community files an org's public .github repository provides as defaults for every repository without its own."""
+    if ORG_DEFAULTS_REPO not in repo_names:
+        return frozenset()
     try:
         names = source.tree(org, ORG_DEFAULTS_REPO, "HEAD:") | source.tree(org, ORG_DEFAULTS_REPO, "HEAD:.github")
-    except RuntimeError:
+    except RuntimeError as error:
+        logger.warning("%s/%s unreadable, so no org community defaults: %s", org, ORG_DEFAULTS_REPO, error)
         return frozenset()
     return frozenset(name for name in names if any(pattern.match(name) for pattern in COMMUNITY_FILES.values()))
 
@@ -27,15 +30,24 @@ def link_checker(settings: SnapshotSettings) -> LinkChecker | None:
     return HttpLinkChecker(settings.link_check.timeout_seconds) if settings.link_check.enabled else None
 
 
+def _build_or_skip(builder: RowBuilder, org: str, name: str) -> dict[str, Any] | None:
+    """One repository GitHub cannot answer for (renamed, disabled, a query over its resource limit) is skipped,
+    not allowed to take the whole org's snapshot down."""
+    try:
+        row = builder.build(org, name)
+    except RuntimeError as error:
+        logger.warning("Skipped %s/%s: %s", org, name, error)
+        return None
+    if row is None:
+        logger.warning("Skipped %s/%s: GitHub returned no repository", org, name)
+    return row
+
+
 def collect_org(source: Source, github_org: str, settings: SnapshotSettings, now: datetime) -> list[dict[str, Any]]:
     source.require_organization(github_org)
-    tracked = sorted(repo["name"] for repo in source.repositories(github_org) if settings.tracks(repo))
-    builder = RowBuilder(source, settings, now, link_checker(settings), org_community_files(source, github_org))
-    rows = []
-    for name in tracked:
-        row = builder.build(github_org, name)
-        if row is None:
-            logger.warning("Skipped %s/%s: GitHub returned no repository", github_org, name)
-            continue
-        rows.append(row)
-    return rows
+    listed = source.repositories(github_org)
+    public_names = {repo["name"] for repo in listed if not repo.get("private")}
+    tracked = sorted(repo["name"] for repo in listed if settings.tracks(repo))
+    builder = RowBuilder(source, settings, now, link_checker(settings), org_community_files(source, github_org, public_names))
+    rows = (_build_or_skip(builder, github_org, name) for name in tracked)
+    return [row for row in rows if row is not None]

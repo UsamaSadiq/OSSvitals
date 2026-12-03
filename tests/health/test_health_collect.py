@@ -32,9 +32,11 @@ REPOSITORY = {
 
 
 class FakeSource:
-    def __init__(self, owner_type="Organization", fail_tags=False):
+    def __init__(self, owner_type="Organization", fail_tags=False, broken_repo=None, tag_error=RuntimeError):
         self.owner_type = owner_type
         self.fail_tags = fail_tags
+        self.broken_repo = broken_repo
+        self.tag_error = tag_error
 
     def require_organization(self, login):
         if self.owner_type != "Organization":
@@ -46,9 +48,13 @@ class FakeSource:
             {"name": ".github", "fork": False, "archived": False},
             {"name": "old", "fork": False, "archived": True},
             {"name": "upstream-copy", "fork": True, "archived": False},
+            {"name": "secret", "fork": False, "archived": False, "private": True},
+            {"name": "gone", "fork": False, "archived": False},
         ]
 
     def repository(self, owner, name):
+        if name == self.broken_repo:
+            raise RuntimeError("Could not resolve to a Repository")
         return REPOSITORY if name == "kit" else None
 
     def text(self, owner, name, expression):
@@ -59,7 +65,7 @@ class FakeSource:
 
     def tags(self, owner, name):
         if self.fail_tags:
-            raise RuntimeError("tags unavailable")
+            raise self.tag_error("tags unavailable")
         return [{"target": {"committedDate": "2026-11-01T00:00:00Z"}}]
 
     def commit_authors(self, owner, name, since):
@@ -134,3 +140,34 @@ def test_write_snapshot_writes_both_csvs(tmp_path):
     frame = pd.read_csv(snapshot)
     assert list(frame.columns[:2]) == ["repo_name", "TIMESTAMP"]
     assert pd.read_csv(history).shape == frame.shape
+
+
+def test_a_repository_github_cannot_answer_for_is_skipped_not_fatal():
+    rows = collect_org(FakeSource(broken_repo="gone"), "acme", SETTINGS, NOW)
+    assert [row["repo_name"] for row in rows] == ["acme/kit"]
+
+
+def test_private_repositories_are_never_collected():
+    assert not SETTINGS.tracks({"name": "secret", "private": True})
+    assert not SnapshotSettings.from_config({"snapshot": {"include_forks": True, "include_archived": True}}).tracks(
+        {"name": "secret", "private": True, "fork": True, "archived": True}
+    )
+
+
+def test_a_coding_error_in_a_signal_is_not_swallowed():
+    with pytest.raises(TypeError):
+        collect_org(FakeSource(fail_tags=True, tag_error=TypeError), "acme", SETTINGS, NOW)
+
+
+def test_the_readme_github_shows_from_the_github_folder_is_read():
+    from collectors.health.signals.files import RepoFiles
+
+    files = RepoFiles(root=frozenset({"README.md"}), dot_github=frozenset({"README.md"}))
+    assert files.readme_path() == ".github/README.md"
+    assert RepoFiles(docs=frozenset({"readme.rst"})).readme_path() == "docs/readme.rst"
+
+
+def test_a_graphql_not_found_is_not_retried():
+    from collectors.github import is_retryable
+
+    assert not is_retryable("GraphQL: Could not resolve to a Repository with the name 'acme/.github'. (repository)")

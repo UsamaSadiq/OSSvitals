@@ -45,8 +45,10 @@ class SnapshotSettings:
         )
 
     def tracks(self, repo: dict[str, Any]) -> bool:
+        """Private repositories are never tracked, whatever token the run holds: the output is published."""
         return (
-            repo["name"] not in self.exclude_repos
+            not repo.get("private")
+            and repo["name"] not in self.exclude_repos
             and (self.include_forks or not repo.get("fork"))
             and (self.include_archived or not repo.get("archived"))
         )

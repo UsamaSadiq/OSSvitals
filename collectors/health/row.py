@@ -1,6 +1,7 @@
 """One repository's snapshot row: each signal adds its own columns, and one that fails leaves them blank."""
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Callable
@@ -19,13 +20,15 @@ from collectors.health.signals.readme import LinkChecker, readme_columns
 from collectors.health.source import Source, entry_names
 
 Columns = dict[str, Any]
-GUARDED_ERRORS = (RuntimeError, KeyError, ValueError, TypeError)
+logger = logging.getLogger(__name__)
 
 
-def guarded(collect: Callable[[], Columns]) -> Columns:
+def guarded(repo: str, signal: str, collect: Callable[[], Columns]) -> Columns:
+    """A GitHub call that fails leaves that signal's columns blank for the repo; a coding error still raises."""
     try:
         return collect()
-    except GUARDED_ERRORS:
+    except RuntimeError as error:
+        logger.warning("%s: %s left blank: %s", repo, signal, error)
         return {}
 
 
@@ -58,21 +61,22 @@ class RowBuilder:
             return None
         files = repo_files(repository, self.org_community)
         community = community_file_columns(files)
+        full_name = repository["nameWithOwner"]
         return {
-            "repo_name": repository["nameWithOwner"],
+            "repo_name": full_name,
             "TIMESTAMP": self.now.strftime("%Y-%m-%d"),
             **metadata_columns(repository),
-            **guarded(lambda: Activity(self.settings.automation, self.now).columns(repository)),
+            **Activity(self.settings.automation, self.now).columns(repository),
             **ci_columns(files),
             **dependency_tooling_columns(files),
             **community,
-            **guarded(lambda: self._readme(owner, name, files, community["exists.SECURITY.md"])),
-            **guarded(lambda: self._releases(owner, name, repository)),
-            **guarded(lambda: self._contributors(owner, name)),
+            **guarded(full_name, "readme", lambda: self._readme(owner, name, files, community["exists.SECURITY.md"])),
+            **guarded(full_name, "releases", lambda: self._releases(owner, name, repository)),
+            **guarded(full_name, "contributors", lambda: self._contributors(owner, name)),
         }
 
     def _readme(self, owner: str, name: str, files: RepoFiles, has_security_policy: bool) -> Columns:
-        readme = files.readme_name()
+        readme = files.readme_path()
         text = self.source.text(owner, name, f"HEAD:{readme}") if readme else None
         links = self.settings.link_check
         return readme_columns(text, has_security_policy, self.check_link, links.max_links)

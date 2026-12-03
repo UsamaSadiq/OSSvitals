@@ -19,10 +19,7 @@ def gh_graphql(query: str, variables: dict[str, str]) -> dict[str, Any]:
     args = ["api", "graphql", "-f", f"query={query}"]
     for key, value in variables.items():
         args += ["-f", f"{key}={value}"]
-    response = github.gh_json(*args) or {}
-    if response.get("errors") and not response.get("data"):
-        raise RuntimeError(f"GraphQL errors: {response['errors']}")
-    return response.get("data") or {}
+    return (github.gh_json(*args) or {}).get("data") or {}
 
 
 class Source(Protocol):

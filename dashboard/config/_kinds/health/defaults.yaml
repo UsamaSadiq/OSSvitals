@@ -48,6 +48,8 @@ snapshot:
   young_repo_days: 90
   # Plain user accounts that act as bots, on top of GitHub Apps and *[bot] / *-bot logins.
   automation_logins: []
+  # Off leaves readme.bad_links out, which readme_quality is anchored on: re-anchor the metric on
+  # readme.getting-help in the tenant's scoring.yaml before turning it off.
   link_check:
     enabled: true
     max_links: 25

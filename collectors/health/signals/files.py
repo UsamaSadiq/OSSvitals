@@ -39,8 +39,13 @@ class RepoFiles:
     package_json_text: str | None = None
     org_community: frozenset[str] = field(default_factory=frozenset)
 
-    def readme_name(self) -> str | None:
-        return next((name for name in sorted(self.root) if README.match(name)), None)
+    def readme_path(self) -> str | None:
+        """The README GitHub shows: the one in .github/ first, then the root, then docs/."""
+        for folder, names in ((".github/", self.dot_github), ("", self.root), ("docs/", self.docs)):
+            name = next((name for name in sorted(names) if README.match(name)), None)
+            if name:
+                return folder + name
+        return None
 
 
 def _any_match(pattern: re.Pattern[str], *places: frozenset[str]) -> bool:

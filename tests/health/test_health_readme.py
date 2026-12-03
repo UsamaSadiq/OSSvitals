@@ -1,9 +1,11 @@
 import json
+import socket
 
+import pytest
 import requests
 
 from collectors.health.signals import readme as readme_module
-from collectors.health.signals.readme import HttpLinkChecker, LinkState, readme_columns, readme_links
+from collectors.health.signals.readme import HttpLinkChecker, LinkState, offers_help, readme_columns, readme_links
 
 
 def states(mapping):
@@ -15,8 +17,18 @@ def test_links_are_deduplicated_trimmed_and_capped():
     assert readme_links(text, limit=2) == ["https://a.dev/x", "https://b.dev"]
 
 
+def test_code_samples_and_placeholder_urls_are_not_links():
+    text = (
+        "Real: https://is-kit.dev\n"
+        "```bash\ncurl https://api.real.dev/v1\n```\n"
+        "Use `https://inline.dev` or https://ghe.example.com/api/v3 or https://github.com/<owner>/x or https://github.com/*\n"
+        "Example::\n\n    https://rst-literal.dev\n\nAfter: http://localhost:3000\n"
+    )
+    assert readme_links(text) == ["https://is-kit.dev"]
+
+
 def test_help_and_security_and_link_outcomes():
-    text = "# Tool\n## Support\nAsk in https://github.com/o/r/discussions\nBroken: https://gone.dev\nFlaky: https://wall.dev\n"
+    text = "# Tool\nAsk in https://github.com/o/r/discussions\nBroken: https://gone.dev\nFlaky: https://wall.dev\n"
     result = readme_columns(
         text,
         has_security_policy=False,
@@ -42,9 +54,28 @@ def test_without_link_checking_no_link_columns_are_written():
     assert "readme.good_links" not in result and "readme.bad_links" not in result
 
 
-def test_a_repo_without_a_readme_fails_help_and_has_no_working_links():
+def test_a_repo_without_a_readme_is_measured_as_failing_help_with_no_working_links():
     result = readme_columns(None, has_security_policy=False, check_link=None, max_links=25)
-    assert result == {"readme.getting-help": False, "readme.security": False, "readme.good_links": "[]"}
+    assert result == {"readme.getting-help": False, "readme.security": False, "readme.good_links": "[]", "readme.bad_links": "[]"}
+
+
+@pytest.mark.parametrize("text", [
+    "Adds Python 3.12 support.",
+    "Help text formatting is done by click.",
+    "[![CI](https://github.com/o/r/actions/workflows/ci.yml/badge.svg)](https://github.com/o/r/issues/12)",
+])
+def test_prose_mentioning_help_or_support_is_not_a_help_section(text):
+    assert offers_help(text) is False
+
+
+@pytest.mark.parametrize("text", [
+    "# Tool\n\n## Getting help\nAsk us.",
+    "Community\n=========\nJoin us.",
+    "Questions go to https://github.com/o/r/discussions",
+    "File bugs at https://github.com/o/r/issues",
+])
+def test_a_help_heading_or_help_link_offers_help(text):
+    assert offers_help(text) is True
 
 
 class _Response:
@@ -67,7 +98,13 @@ def test_http_checker_reads_an_unreachable_host_as_bad_and_a_timeout_as_unknown(
         return head
 
     check = HttpLinkChecker(timeout_seconds=1)
-    monkeypatch.setattr(readme_module.requests, "head", fail(requests.ConnectionError()))
+    unresolved = requests.ConnectionError()
+    unresolved.__context__ = socket.gaierror("nodename nor servname provided")
+    monkeypatch.setattr(readme_module.requests, "head", fail(unresolved))
     assert check("https://nowhere") is LinkState.BAD
+    monkeypatch.setattr(readme_module.requests, "head", fail(requests.exceptions.SSLError()))
+    assert check("https://badcert") is LinkState.UNKNOWN
+    monkeypatch.setattr(readme_module.requests, "head", fail(requests.ConnectionError("connection reset")))
+    assert check("https://reset") is LinkState.UNKNOWN
     monkeypatch.setattr(readme_module.requests, "head", fail(requests.Timeout()))
     assert check("https://slow") is LinkState.UNKNOWN
