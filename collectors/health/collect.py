@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
+from collectors.github import GRAPHQL_NOT_FOUND
 from collectors.health.row import RowBuilder
 from collectors.health.settings import SnapshotSettings
 from collectors.health.signals.files import COMMUNITY_FILES
@@ -31,11 +32,13 @@ def link_checker(settings: SnapshotSettings) -> LinkChecker | None:
 
 
 def _build_or_skip(builder: RowBuilder, org: str, name: str) -> dict[str, Any] | None:
-    """One repository GitHub cannot answer for (renamed, disabled, a query over its resource limit) is skipped,
-    not allowed to take the whole org's snapshot down."""
+    """A repository renamed or removed since the listing is skipped. Any other failure (an outage, a rate limit)
+    stops the run: a snapshot missing repos would replace today's history block and drop them from every view."""
     try:
         row = builder.build(org, name)
     except RuntimeError as error:
+        if GRAPHQL_NOT_FOUND not in str(error):
+            raise
         logger.warning("Skipped %s/%s: %s", org, name, error)
         return None
     if row is None:

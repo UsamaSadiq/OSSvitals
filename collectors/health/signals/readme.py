@@ -13,18 +13,23 @@ from urllib.parse import urljoin, urlsplit
 import requests
 from urllib3.exceptions import LocationValueError
 
-HELP_WORDS = r"(getting help|get help|help|support|contact|questions|community)"
-MARKDOWN_HELP_HEADING = re.compile(rf"^\s{{0,3}}#{{1,6}}\s+.*\b{HELP_WORDS}\b", re.IGNORECASE | re.MULTILINE)
-RST_HELP_HEADING = re.compile(rf"^[^\n]*\b{HELP_WORDS}\b[^\n]*\n[=\-~^\"'`#*+]{{3,}}\s*$", re.IGNORECASE | re.MULTILINE)
+HELP_TITLE = r"[^\w\n]*(getting help|get help|help|support|contact|contact us|questions|community|asking for help|where to get help)[^\w\n]*"
+MARKDOWN_HELP_HEADING = re.compile(rf"^\s{{0,3}}#{{1,6}}\s+{HELP_TITLE}\s*#*\s*$", re.IGNORECASE | re.MULTILINE)
+RST_HELP_HEADING = re.compile(rf"^{HELP_TITLE}\s*\n[=\-~^\"'`#*+]{{3,}}\s*$", re.IGNORECASE | re.MULTILINE)
 HELP_URL = re.compile(r"/(issues|discussions)/?$|/(issues|discussions)\?|discord\.(gg|com)|slack\.com|gitter\.im|/forum|forum\.|stackoverflow\.com", re.IGNORECASE)
-SECURITY_MENTION = re.compile(r"\bsecurity\b|\bvulnerabilit(y|ies)\b", re.IGNORECASE)
+SECURITY_CONTACT = re.compile(
+    r"\bsecurity@[\w.-]+|/security/advisories|/security/policy|SECURITY\.(md|rst|txt)\b"
+    r"|^\s{0,3}#{1,6}\s+.*\b(security|vulnerabilit(y|ies))\b|\breport(ing)?\s+(a\s+)?(security|vulnerabilit)",
+    re.IGNORECASE | re.MULTILINE,
+)
 LINK = re.compile(r"https?://(?:[^\s()<>\]\"'`]|\([^\s()]*\))+")
 TRAILING_PUNCTUATION = ".,;:!?"
 BROKEN_STATUSES = frozenset({404, 410})
-FENCED_CODE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
+FENCED_CODE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.MULTILINE | re.DOTALL)
+RST_CODE_DIRECTIVE = re.compile(r"^([ \t]*)\.\. (code-block|code|sourcecode)::.*\n(?:\1[ \t]+.*\n|[ \t]*\n)*", re.MULTILINE)
 INLINE_CODE = re.compile(r"``[^`\n]+``|`[^`\n]+`(?!_)")
 RST_LITERAL = re.compile(r"::\n\n(?:[ \t]+.*\n|\n)+")
-TEMPLATE_STARTS = frozenset("<{")
+PLACEHOLDER_START = re.compile(r"<[A-Za-z_][\w-]*>|\{")
 TEMPLATE_MARKERS = re.compile(r"[<>*{}$]|\.\.\.")
 RESERVED_HOST = re.compile(r"^https?://([^/]+\.)?(example\.(com|org|net)|localhost|127\.0\.0\.1)(:\d+)?(/|$)", re.IGNORECASE)
 NO_LINKS = "[]"
@@ -47,7 +52,7 @@ LinkChecker = Callable[[str], LinkState]
 
 def _prose(text: str) -> str:
     """The README without code samples, whose URLs are illustrations rather than links."""
-    for code in (FENCED_CODE, RST_LITERAL, INLINE_CODE):
+    for code in (FENCED_CODE, RST_CODE_DIRECTIVE, RST_LITERAL, INLINE_CODE):
         text = code.sub("", text)
     return text
 
@@ -58,7 +63,7 @@ def _is_real_link(url: str) -> bool:
 
 def _ends_in_a_placeholder(prose: str, match: re.Match[str]) -> bool:
     """``https://github.com/<owner>/x`` stops matching at ``<``: the URL is a template, not a cut-short link."""
-    return prose[match.end():match.end() + 1] in TEMPLATE_STARTS
+    return bool(PLACEHOLDER_START.match(prose, match.end()))
 
 
 def readme_links(text: str, limit: int | None = None) -> list[str]:
@@ -177,7 +182,7 @@ def readme_columns(text: str | None, has_security_policy: bool, check_link: Link
         }
     columns: dict[str, Any] = {
         "readme.getting-help": offers_help(text),
-        "readme.security": has_security_policy or bool(SECURITY_MENTION.search(text)),
+        "readme.security": has_security_policy or bool(SECURITY_CONTACT.search(text)),
         **_obsolete_guidance_absent(text),
     }
     if check_link is None:

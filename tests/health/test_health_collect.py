@@ -32,11 +32,12 @@ REPOSITORY = {
 
 
 class FakeSource:
-    def __init__(self, owner_type="Organization", fail_tags=False, broken_repo=None, tag_error=RuntimeError):
+    def __init__(self, owner_type="Organization", fail_tags=False, broken_repo=None, tag_error=RuntimeError, repo_error="Could not resolve to a Repository"):
         self.owner_type = owner_type
         self.fail_tags = fail_tags
         self.broken_repo = broken_repo
         self.tag_error = tag_error
+        self.repo_error = repo_error
 
     def require_organization(self, login):
         if self.owner_type != "Organization":
@@ -54,7 +55,7 @@ class FakeSource:
 
     def repository(self, owner, name):
         if name == self.broken_repo:
-            raise RuntimeError("Could not resolve to a Repository")
+            raise RuntimeError(self.repo_error)
         return REPOSITORY if name == "kit" else None
 
     def text(self, owner, name, expression):
@@ -171,3 +172,16 @@ def test_a_graphql_not_found_is_not_retried():
     from collectors.github import is_retryable
 
     assert not is_retryable("GraphQL: Could not resolve to a Repository with the name 'acme/.github'. (repository)")
+
+
+def test_an_outage_partway_through_stops_the_run_instead_of_publishing_a_partial_snapshot():
+    with pytest.raises(RuntimeError, match="RATE_LIMITED"):
+        collect_org(FakeSource(broken_repo="gone", repo_error="gh api graphql failed: RATE_LIMITED"), "acme", SETTINGS, NOW)
+
+
+def test_the_kind_defaults_reach_the_collector_merged_and_validated():
+    from dashboard.lib.health_settings import load_settings
+
+    settings = SnapshotSettings.from_config(load_settings("openedx"))
+    assert settings.collect is False
+    assert settings.link_check.max_links == 25 and settings.exclude_repos == frozenset({".github"})

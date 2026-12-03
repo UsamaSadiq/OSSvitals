@@ -10,13 +10,17 @@ def github_timestamp(value: Any) -> str | None:
     return stamp.strftime(LAST_PUSH_FORMAT) if stamp else None
 
 
+def _license(info: dict[str, Any]) -> str:
+    return (info.get("nickname") or info.get("name") or "").strip()
+
+
 def metadata_columns(repository: dict[str, Any]) -> dict[str, Any]:
     """An unset licence, description or topic list is an empty string, which metadata compliance reads as missing.
-    The licence is GitHub's name for it, as upstream writes it: a licence file GitHub cannot identify is "Other"."""
+    The licence is GitHub's nickname or name for it, as upstream writes it: an unidentified licence file is "Other"."""
     topics = [node["topic"]["name"] for node in (repository.get("repositoryTopics") or {}).get("nodes") or []]
     return {
         "github.description": (repository.get("description") or "").strip(),
-        "github.license": ((repository.get("licenseInfo") or {}).get("name") or "").strip(),
+        "github.license": _license(repository.get("licenseInfo") or {}),
         "github.topics": ",".join(topics),
         "github.homepage": (repository.get("homepageUrl") or "").strip(),
         "github.created_at": github_timestamp(repository.get("createdAt")) or "",

@@ -36,6 +36,25 @@ def test_links_are_deduplicated_trimmed_and_capped():
     assert readme_links(text, limit=2) == ["https://a.dev/x", "https://b.dev"]
 
 
+def test_rst_code_directives_and_indented_fences_are_code():
+    text = (
+        "Install:\n\n.. code-block:: bash\n\n    curl http://edx.devstack.lms:18000/api/x\n\nDocs: https://docs.real.dev\n"
+        "1. Step\n\n   ```sh\n   curl https://internal.corp.dev/x\n   ```\n"
+        "<td>https://b.org/y</td>\n"
+    )
+    assert readme_links(text) == ["https://docs.real.dev", "https://b.org/y"]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Uses spring-security for auth.", False),
+    ("Report vulnerabilities to security@acme.dev", True),
+    ("## Security\nSee our policy.", True),
+    ("See https://github.com/o/r/security/advisories", True),
+])
+def test_security_needs_a_reporting_route_not_the_word(text, expected):
+    assert readme_columns(text, has_security_policy=False, check_link=None, max_links=0)["readme.security"] is expected
+
+
 def test_code_samples_and_placeholder_urls_are_not_links():
     text = (
         "Real: https://is-kit.dev\n"
@@ -89,6 +108,8 @@ def test_a_repo_without_a_readme_is_measured_as_failing_help_with_no_working_lin
     "Adds Python 3.12 support.",
     "Help text formatting is done by click.",
     "[![CI](https://github.com/o/r/actions/workflows/ci.yml/badge.svg)](https://github.com/o/r/issues/12)",
+    "## Browser support\n\nChrome only.",
+    "## Community guidelines\nBe kind.",
 ])
 def test_prose_mentioning_help_or_support_is_not_a_help_section(text):
     assert offers_help(text) is False

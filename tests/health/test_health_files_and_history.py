@@ -94,7 +94,7 @@ def test_community_files_are_found_in_github_and_docs_folders():
 def test_metadata_reads_licence_topics_and_last_push():
     result = metadata_columns({
         "description": " Small guards ",
-        "licenseInfo": {"name": "Other", "spdxId": "NOASSERTION"},
+        "licenseInfo": {"name": "Other", "nickname": None, "spdxId": "NOASSERTION"},
         "createdAt": "2025-01-02T03:04:05Z",
         "repositoryTopics": {"nodes": [{"topic": {"name": "typescript"}}, {"topic": {"name": "cli"}}]},
         "pushedAt": "2026-12-03T16:49:09Z",
@@ -104,6 +104,7 @@ def test_metadata_reads_licence_topics_and_last_push():
     assert result["github.license"] == "Other"
     assert result["github.created_at"] == "2025-01-02 03:04:05"
     assert metadata_columns({})["github.license"] == ""
+    assert metadata_columns({"licenseInfo": {"name": "GNU Affero General Public License v3.0", "nickname": "GNU AGPLv3"}})["github.license"] == "GNU AGPLv3"
     assert result["github.topics"] == "typescript,cli"
     assert result["github.last_push"] == "2026-12-03 16:49:09"
     assert result["github.default_branch"] == "main"

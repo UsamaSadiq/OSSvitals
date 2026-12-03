@@ -16,6 +16,7 @@ from collectors.health.snapshot import write_snapshot
 from collectors.health.source import GitHubSource
 from dashboard.lib.clock import now_utc
 from dashboard.lib.config import get_config
+from dashboard.lib.health_settings import load_settings
 
 DEFAULT_HISTORY_DAYS = 90
 
@@ -30,7 +31,7 @@ def _parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = _parse_args()
-    settings = SnapshotSettings.from_config(get_config("health", args.org))
+    settings = SnapshotSettings.from_config(load_settings(args.org))
     if not settings.collect:
         print(f"{args.org}: health.yaml snapshot.collect is off", file=sys.stderr)
         return 1
