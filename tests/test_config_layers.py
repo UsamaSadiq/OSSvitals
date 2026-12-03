@@ -52,3 +52,11 @@ def test_the_openedx_yaml_metric_is_scored_for_openedx_only():
     kind_default = config.read_config_file(config.kinds_dir() / "health" / "scoring.yaml")
     assert "openedx_yaml_compliance" not in kind_default["metrics"]
     assert config.get_config("scoring", "openedx")["metrics"]["openedx_yaml_compliance"]["weight"] == 0.10
+
+
+def test_every_health_tenant_scores_with_weights_that_total_one():
+    from scripts.list_tenants import load_index
+
+    for org in (org for org, tenant in load_index().items() if tenant["kind"] == "health"):
+        weights = [metric["weight"] for metric in config.get_config("scoring", org)["metrics"].values()]
+        assert abs(sum(weights) - 1.0) < 1e-9, org

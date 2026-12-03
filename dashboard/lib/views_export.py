@@ -48,7 +48,7 @@ from dashboard.lib.redaction import DEFAULT_REPLACEMENT, compile_patterns, redac
 from dashboard.lib.remediation import RemediationEntry, issue_body, load_remediation_map
 from dashboard.lib.schema import LAST_PUSH_COL, REPO_COL, humanize_check
 from dashboard.lib.scores_export import dumps
-from dashboard.lib.scoring import DEFAULT_LETTER_GRADES, _get_letter_grade
+from dashboard.lib.scoring import DEFAULT_LETTER_GRADES, letter_for
 from dashboard.lib.scoring_method import letter_bands, metric_rows, scoring_columns
 from dashboard.lib.stewardship import (
     DEFAULT_RULE,
@@ -198,7 +198,7 @@ def build_overview(ctx: BuildContext) -> dict[str, Any]:
         kpis=kpis,
         kpi_baseline=baseline_kpis,
         kpi_baseline_date=_iso(kpi_baseline.timestamp if kpi_baseline else None),
-        avg_letter=_get_letter_grade(kpis["avg_composite"], letter_grades),
+        avg_letter=letter_for(kpis["avg_composite"], letter_grades),
         kpi_deltas=kpi_deltas(kpis, baseline_kpis),
         grade_mix=grade_mix(scored),
         unavailable_metrics=unavailable,
