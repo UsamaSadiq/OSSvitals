@@ -37,3 +37,18 @@ page_collectors:
   /components: catalog
   /support_window: support_windows
   /platform: modularization
+# The repo-health snapshot this repository collects from the GitHub API (scripts/collect_health.py) for a tenant
+# with no upstream snapshot of its own. Off by default: openedx reads openedx/wg-maintenance instead.
+snapshot:
+  collect: false
+  exclude_repos: [".github"]
+  include_forks: false
+  include_archived: false
+  # A repo younger than this with no release tag yet is left unmeasured instead of scored as never releasing.
+  young_repo_days: 90
+  # Plain user accounts that act as bots, on top of GitHub Apps and *[bot] / *-bot logins.
+  automation_logins: []
+  link_check:
+    enabled: true
+    max_links: 25
+    timeout_seconds: 5

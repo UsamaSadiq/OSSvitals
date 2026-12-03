@@ -6,7 +6,8 @@
     "version",
     "pages",
     "collectors",
-    "page_collectors"
+    "page_collectors",
+    "snapshot"
   ],
   "properties": {
     "version": {
@@ -93,6 +94,72 @@
           "support_windows",
           "modularization"
         ]
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "collect",
+        "exclude_repos",
+        "include_forks",
+        "include_archived",
+        "young_repo_days",
+        "automation_logins",
+        "link_check"
+      ],
+      "properties": {
+        "collect": {
+          "type": "boolean"
+        },
+        "exclude_repos": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "include_forks": {
+          "type": "boolean"
+        },
+        "include_archived": {
+          "type": "boolean"
+        },
+        "young_repo_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "automation_logins": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "link_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "max_links",
+            "timeout_seconds"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "max_links": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "timeout_seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
       }
     }
   },
