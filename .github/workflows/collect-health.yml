@@ -1,0 +1,98 @@
+name: Collect health snapshots
+
+# For every public health tenant whose health.yaml sets snapshot.collect (openedx does not: it reads
+# openedx/wg-maintenance): reads its GitHub org's public repositories and publishes dashboard_main.csv
+# and dashboard_history.csv to <org>/snapshot/ on the orphan `data` branch, where its data_source.yaml
+# points build-scores. snapshot/ is never exported to the bundle or R2. Runs before build-scores.
+
+on:
+  schedule:
+    - cron: "53 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      orgs: ${{ steps.list.outputs.orgs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - id: list
+        run: |
+          orgs=$(python scripts/list_tenants.py --snapshot)
+          echo "orgs=$orgs" >> "$GITHUB_OUTPUT"
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+
+  collect:
+    needs: discover
+    if: ${{ needs.discover.outputs.orgs != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        org: ${{ fromJSON(needs.discover.outputs.orgs) }}
+    concurrency:
+      group: collect-health-${{ matrix.org }}
+      cancel-in-progress: false
+    env:
+      ORG: ${{ matrix.org }}
+      OUT_DIR: ${{ github.workspace }}/out/snapshot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Fetch the previous history
+        run: git clone --depth 1 --branch data "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-previous
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Collect
+        run: |
+          previous="data-previous/$ORG/snapshot/dashboard_history.csv"
+          history=()
+          if [[ -f "$previous" ]]; then
+            history=(--previous-history "$previous")
+          else
+            echo "No published history for $ORG yet: starting a new one."
+          fi
+          python scripts/collect_health.py --org "$ORG" --out-dir "$OUT_DIR" "${history[@]}"
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish to data branch
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Other orgs and collectors push to `data` too; a rejected push starts again from a fresh clone.
+          publish() {
+            rm -rf data-branch
+            git clone --depth 1 --branch data "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-branch || return 1
+            mkdir -p "data-branch/$ORG/snapshot" || return 1
+            cp -R "$OUT_DIR"/. "data-branch/$ORG/snapshot/" || return 1
+            git -C data-branch add "$ORG/snapshot" || return 1
+            if git -C data-branch diff --cached --quiet; then
+              echo "$ORG snapshot unchanged."
+              return 0
+            fi
+            git -C data-branch commit -m "chore(data): update $ORG health snapshot $(date -u +%F)" || return 1
+            git -C data-branch push origin data
+          }
+          for attempt in 1 2 3; do
+            publish && exit 0
+            echo "Publish attempt $attempt failed; retrying from a fresh clone."
+          done
+          exit 1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

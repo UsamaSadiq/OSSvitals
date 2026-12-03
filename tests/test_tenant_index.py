@@ -119,3 +119,26 @@ def test_the_schema_requires_sign_in_rules_exactly_for_private_tenants(tenant):
 
 def test_the_schema_accepts_a_private_tenant_with_email_domains():
     validate_config_data("tenants", {"p": {**PRIVATE_SITE, "access": {"email_domains": ["arbisoft.com", "edly.io"]}}}, strict=True)
+
+
+def test_only_public_health_tenants_with_collection_on_are_listed_for_snapshots():
+    from scripts.list_tenants import orgs_collecting_snapshots
+
+    index = {
+        "on": {"kind": "health"},
+        "off": {"kind": "health"},
+        "draft": {"kind": "health", "visibility": "draft"},
+        "fleet": {"kind": "fleet"},
+    }
+    collecting = {"on", "draft", "fleet"}
+
+    def health_settings(org):
+        return {"snapshot": {"collect": org in collecting}}
+
+    assert orgs_collecting_snapshots(index, health_settings) == ["on"]
+
+
+def test_no_live_tenant_collects_a_snapshot_yet():
+    from scripts.list_tenants import orgs_collecting_snapshots
+
+    assert orgs_collecting_snapshots(load_index()) == []
