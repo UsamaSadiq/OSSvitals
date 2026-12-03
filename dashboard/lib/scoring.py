@@ -252,8 +252,7 @@ def _metric_score(
         boolean token is a default, but an explicit ``false`` is a measured 0.
     """
     default = float(cfg.get("default_when_missing", 50))
-
-    if pd.isna(value):
+    if pd.isna(value) and not cfg.get("blank_is_unset", False):
         return default, True
 
     rule_handler = _RULE_HANDLERS.get(str(cfg.get("parse_rule", "")))

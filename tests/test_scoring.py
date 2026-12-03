@@ -1,3 +1,4 @@
+import pytest
 from datetime import date
 
 import pandas as pd
@@ -162,3 +163,19 @@ def test_the_letter_grade_does_not_depend_on_metric_order():
         return calculate_scores(row, config=config)["score_letter"].iloc[0]
 
     assert letter(metrics) == letter(list(reversed(metrics))) == "A"
+
+
+@pytest.mark.parametrize("row, expected", [
+    ({"github.description": float("nan"), "github.license": float("nan"), "github.topics": float("nan")}, 0.0),
+    ({"github.description": "A kit", "github.license": float("nan"), "github.topics": float("nan")}, 33.33),
+    ({"github.description": float("nan"), "github.license": "MIT", "github.topics": "cli"}, 66.67),
+    ({"github.description": "A kit", "github.license": "MIT", "github.topics": "cli"}, 100.0),
+])
+def test_a_metric_with_blank_is_unset_measures_a_blank_anchor(row, expected):
+    from datetime import datetime, timezone
+
+    from dashboard.lib.scoring import _metric_score
+
+    cfg = {"column": "github.description", "parse_rule": "required_columns", "also_required": ["github.license", "github.topics"], "default_when_missing": 50, "blank_is_unset": True}
+    series = pd.Series(row)
+    assert _metric_score("metadata_compliance", cfg, series["github.description"], series, reference_dt=datetime.now(timezone.utc)) == (expected, False)

@@ -6,6 +6,8 @@ metrics:
     column: "github.description"
     parse_rule: "required_columns"
     also_required: ["github.license", "github.topics"]
+    # The collector writes every repo's description, empty when unset, so a blank one is a gap to score, not missing data.
+    blank_is_unset: true
     limitation: "Checks only that a description, licence and topics are set, not whether they are accurate."
     status: "computable"
     default_when_missing: 50
