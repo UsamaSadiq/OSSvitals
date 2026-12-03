@@ -1,4 +1,5 @@
 {
   "openedx": {"kind": "health", "site": "https://openedx.ossvitals.org"},
-  "moneta": {"kind": "fleet", "site": "https://moneta.ossvitals.org"}
+  "moneta": {"kind": "fleet", "site": "https://moneta.ossvitals.org"},
+  "necoz": {"kind": "health", "site": "https://necoz.ossvitals.org", "visibility": "draft"}
 }

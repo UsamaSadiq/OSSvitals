@@ -1,0 +1,20 @@
+name: "Necoz Repository Health"
+short_name: "Necoz Health"
+tagline: "Health insights for the necoz-oss open source projects"
+site_title: "Necoz Repo Health"
+provenance:
+  checks_name: "OSSvitals repo health"
+  checks_repo_label: "UsamaSadiq/OSSvitals"
+  checks_repo_url: "https://github.com/UsamaSadiq/OSSvitals"
+  data_repo_label: "necoz-oss on GitHub"
+  data_repo_url: "https://github.com/necoz-oss"
+  governance_body: "the Necoz maintainers"
+colors:
+  primary: "#1F2937"
+  accent: "#7C3AED"
+  danger: "#DC2626"
+  success: "#166534"
+footer:
+  source_url: "https://github.com/UsamaSadiq/OSSvitals"
+  privacy_url: "https://github.com/UsamaSadiq/OSSvitals/blob/main/docs/PRIVACY.md"
+  notice: "Community project run with the Necoz maintainers' agreement. Project names belong to their owners."
