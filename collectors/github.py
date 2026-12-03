@@ -24,6 +24,7 @@ OWNER_FIELD = "owner="
 GH_TIMEOUT_SECONDS = 120
 TIMEOUT_RETURNCODE = 124
 HTTP_STATUS = re.compile(r"HTTP (\d{3})")
+GRAPHQL_NOT_FOUND = "Could not resolve to a"
 
 
 @lru_cache(maxsize=8)
@@ -73,6 +74,8 @@ def _is_rate_limited(stderr: str) -> bool:
 
 def is_retryable(stderr: str) -> bool:
     """Client errors repeat on every attempt; rate limits, 429, server errors and network failures can pass."""
+    if GRAPHQL_NOT_FOUND in stderr:
+        return False
     match = HTTP_STATUS.search(stderr)
     if not match:
         return True
