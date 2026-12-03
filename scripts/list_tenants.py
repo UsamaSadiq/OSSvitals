@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Print tenant orgs as a JSON array, for a workflow matrix: one kind's public tenants, or every private or draft tenant."""
+"""Print tenant orgs as a JSON array, for a workflow matrix: one kind's public tenants (optionally only the health
+tenants whose snapshot this repository collects), or every private or draft tenant."""
 from __future__ import annotations
 
 import argparse
 import json
 import sys
-from typing import Any
+from typing import Any, Callable
 
 from dashboard.lib.config import CONFIG_DIR, read_config_file
+from dashboard.lib.health_settings import load_settings
 from dashboard.lib.schema import validate_config_data
 
 INDEX_PATH = CONFIG_DIR / "tenants.json"
@@ -41,11 +43,29 @@ def orgs_of_kind(index: dict[str, Any], kind: str) -> list[str]:
     return orgs_with(index, kind=kind)
 
 
+HealthSettings = Callable[[str], dict[str, Any]]
+
+
+def collects_snapshot(org: str, health_settings: HealthSettings = load_settings) -> bool:
+    return bool(health_settings(org)["snapshot"]["collect"])
+
+
+def orgs_collecting_snapshots(index: dict[str, Any], health_settings: HealthSettings = load_settings) -> list[str]:
+    """Public health tenants whose repo-health snapshot this repository collects, for collect-health.yml."""
+    return [org for org in orgs_of_kind(index, "health") if collects_snapshot(org, health_settings)]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", choices=["health", "fleet"])
     parser.add_argument("--visibility", choices=[PUBLIC, PRIVATE, DRAFT], default=PUBLIC)
+    parser.add_argument("--snapshot", action="store_true", help="Only public health tenants with snapshot.collect on.")
     args = parser.parse_args()
+    if args.snapshot and (args.kind or args.visibility != PUBLIC):
+        parser.error("--snapshot lists public health tenants only; drop --kind and --visibility")
+    if args.snapshot:
+        print(json.dumps(orgs_collecting_snapshots(load_index())))
+        return 0
     print(json.dumps(orgs_with(load_index(), kind=args.kind, visibility=args.visibility)))
     return 0
 

@@ -5,12 +5,16 @@ name: Build scores
 # openedx/wg-maintenance) so readers render files instead of running scoring.
 # Output goes to <org>/ on the orphan `data` branch.
 # Scoring-code changes on main trigger a rebuild, so the app never pairs new
-# code with a file built by the old code for up to a day.
+# code with a file built by the old code for up to a day. A finished collect-health run
+# triggers it too, so a tenant's fresh snapshot is scored whenever that run lands.
 
 on:
   schedule:
     - cron: "23 8 * * *"
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Collect health snapshots"]
+    types: [completed]
   push:
     branches: [main]
     paths:
@@ -41,6 +45,7 @@ permissions:
 
 jobs:
   discover:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     outputs:
       orgs: ${{ steps.list.outputs.orgs }}

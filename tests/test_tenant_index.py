@@ -119,3 +119,30 @@ def test_the_schema_requires_sign_in_rules_exactly_for_private_tenants(tenant):
 
 def test_the_schema_accepts_a_private_tenant_with_email_domains():
     validate_config_data("tenants", {"p": {**PRIVATE_SITE, "access": {"email_domains": ["arbisoft.com", "edly.io"]}}}, strict=True)
+
+
+def test_only_public_health_tenants_with_collection_on_are_listed_for_snapshots():
+    from scripts.list_tenants import orgs_collecting_snapshots
+
+    index = {
+        "on": {"kind": "health"},
+        "off": {"kind": "health"},
+        "draft": {"kind": "health", "visibility": "draft"},
+        "fleet": {"kind": "fleet"},
+    }
+    collecting = {"on", "draft", "fleet"}
+
+    def health_settings(org):
+        return {"snapshot": {"collect": org in collecting}}
+
+    assert orgs_collecting_snapshots(index, health_settings) == ["on"]
+
+
+def test_every_tenant_listed_for_snapshots_reads_the_snapshot_published_for_it():
+    from dashboard.lib.config import get_config
+    from scripts.list_tenants import orgs_collecting_snapshots
+
+    for org in orgs_collecting_snapshots(load_index()):
+        data_source = get_config("data_source", org)
+        assert data_source.get("github_org"), org
+        assert data_source["csv_url"].endswith(f"/data/{org}/snapshot/dashboard_main.csv"), org
