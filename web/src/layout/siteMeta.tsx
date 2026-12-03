@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
+import { isListed } from "../pages/catalog";
 import type { FreshnessBannerProps } from "./FreshnessBanner";
 
 export interface FooterMeta {
@@ -78,10 +79,8 @@ export function useSiteMeta(): SiteMeta {
 
 export const CATALOG_PATH = "/components";
 
-/** A tenant without a page manifest lists every page. */
 export function usePageListed(path: string): boolean {
-  const { pages } = useSiteMeta();
-  return pages === undefined || pages.includes(path);
+  return isListed(path, useSiteMeta().pages);
 }
 
 export function useGovernanceBody(): string {

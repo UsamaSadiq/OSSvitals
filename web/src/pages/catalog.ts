@@ -45,9 +45,14 @@ export interface PageVisibility {
   manifest?: readonly string[];
 }
 
+/** A tenant without a page manifest lists every page. */
+export function isListed(path: string, manifest: readonly string[] | undefined): boolean {
+  return manifest === undefined || manifest.includes(path);
+}
+
 export function isPageVisible(page: PageEntry, { maintainerViews, manifest }: PageVisibility): boolean {
   if (page.maintainerOnly && !maintainerViews) return false;
-  return manifest === undefined || manifest.includes(page.path);
+  return isListed(page.path, manifest);
 }
 
 export function visibleSections(sections: readonly NavSection[], visibility: PageVisibility): NavSection[] {

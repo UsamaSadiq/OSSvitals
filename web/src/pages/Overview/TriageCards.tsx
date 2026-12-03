@@ -86,13 +86,15 @@ function CatalogCard() {
 
 export function TriageCards() {
   const { featureFlags } = useSiteMeta();
+  const attentionListed = usePageListed(TRIAGE_ITEMS.attention.path);
+  const atRiskListed = usePageListed(TRIAGE_ITEMS.atRisk.path) && featureFlags.enableMaintainerViews;
   const upgradesListed = usePageListed(TRIAGE_ITEMS.upgrades.path);
   const catalogListed = usePageListed(TRIAGE_ITEMS.catalog.path);
   return (
     <section className="overview-section triage" aria-label="Triage">
       <ul className="triage-grid">
-        <AttentionCard />
-        {featureFlags.enableMaintainerViews && <AtRiskCard />}
+        {attentionListed && <AttentionCard />}
+        {atRiskListed && <AtRiskCard />}
         {upgradesListed && <UpgradesCard />}
         {catalogListed && <CatalogCard />}
       </ul>
