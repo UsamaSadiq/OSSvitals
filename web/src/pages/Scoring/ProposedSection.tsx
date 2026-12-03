@@ -4,7 +4,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { GradePill, GRADE_ORDER } from "../../components/GradePill";
 import { RepoLink } from "../../components/RepoName";
 import { formatCount } from "../../format";
-import { useSiteMeta } from "../../layout/siteMeta";
+import { useGovernanceBody } from "../../layout/siteMeta";
 import { CodeText } from "../../components/CodeText";
 import {
   formatSignedChange,
@@ -141,7 +141,7 @@ function GradeChanges({ changes }: { changes: readonly ChangeRow[] }) {
 }
 
 export function ProposedSection({ proposed }: { proposed: Proposed }) {
-  const governanceBody = useSiteMeta().provenance.governanceBody ?? "the maintainers";
+  const governanceBody = useGovernanceBody();
   return (
     <section className="scoring-section" aria-labelledby="proposed-heading">
       <h2 id="proposed-heading">Proposed changes</h2>

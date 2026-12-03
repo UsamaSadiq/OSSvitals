@@ -1,6 +1,7 @@
 import { DataTable, type Column } from "../../components/DataTable";
 import { EmptyState } from "../../components/EmptyState";
 import type { ChecksView } from "../../data/schemas";
+import { useGovernanceBody } from "../../layout/siteMeta";
 import { formatCount, formatNumber } from "../../format";
 import {
   formatPct,
@@ -32,12 +33,13 @@ const SPARSE_COLUMNS: Column<SparseRow>[] = [
 ];
 
 function Intro({ checks }: { checks: ChecksView }) {
+  const governanceBody = useGovernanceBody();
   return (
     <p>
       Checks that no longer tell repositories apart, in {windowText(checks.review_window)}.{" "}
       <strong>Saturated</strong>: one value holds at least {formatThreshold(checks.saturation_share)} of the repos that
       report it. <strong>Sparse</strong>: fewer than {formatThreshold(checks.sparse_fill)} of repos report it at all.
-      These are raised with the Maintenance Working Group, which decides whether to retire a check, keep it to catch
+      These are raised with {governanceBody}, which decides whether to retire a check, keep it to catch
       regressions, or fix its detection.
     </p>
   );

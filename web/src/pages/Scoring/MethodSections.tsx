@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { DataTable, type Column } from "../../components/DataTable";
 import type { ScoringView } from "../../data/schemas";
 import { CodeText } from "../../components/CodeText";
-import { useSiteMeta } from "../../layout/siteMeta";
+import { useGovernanceBody, useSiteMeta } from "../../layout/siteMeta";
 import {
   formatWholePercent,
   limitedRows,
@@ -140,7 +140,7 @@ export function MissingData({ rows }: { rows: readonly MetricRow[] }) {
 }
 
 export function Limitations({ rows }: { rows: readonly MetricRow[] }) {
-  const governanceBody = useSiteMeta().provenance.governanceBody ?? "the maintainers";
+  const governanceBody = useGovernanceBody();
   const limited = limitedRows(rows);
   const provisional = provisionalMetrics(rows);
   if (limited.length === 0 && provisional.length === 0) return null;

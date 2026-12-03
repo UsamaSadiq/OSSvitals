@@ -206,7 +206,7 @@ describe("Checks Catalog page", () => {
 
     const section = await screen.findByRole("region", { name: "Up for review" });
     expect(section).toHaveTextContent(
-      "Checks that no longer tell repositories apart, in all 11 retained snapshots, 2026-09-23 to 2026-10-03. Saturated: one value holds at least 97% of the repos that report it. Sparse: fewer than 10% of repos report it at all. These are raised with the Maintenance Working Group, which decides whether to retire a check, keep it to catch regressions, or fix its detection.",
+      "Checks that no longer tell repositories apart, in all 11 retained snapshots, 2026-09-23 to 2026-10-03. Saturated: one value holds at least 97% of the repos that report it. Sparse: fewer than 10% of repos report it at all. These are raised with the Open edX Maintenance Working Group, which decides whether to retire a check, keep it to catch regressions, or fix its detection.",
     );
   });
 

@@ -76,6 +76,18 @@ export function useSiteMeta(): SiteMeta {
   return useContext(SiteMetaContext);
 }
 
+export const CATALOG_PATH = "/components";
+
+/** A tenant without a page manifest lists every page. */
+export function usePageListed(path: string): boolean {
+  const { pages } = useSiteMeta();
+  return pages === undefined || pages.includes(path);
+}
+
+export function useGovernanceBody(): string {
+  return useSiteMeta().provenance.governanceBody ?? "the maintainers";
+}
+
 export function useCatalogName(): string {
   return useSiteMeta().catalog.name ?? "Catalog";
 }
