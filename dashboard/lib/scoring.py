@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timezone
 from typing import Any
@@ -97,8 +98,8 @@ def score_row(
     letter_grades = config.get("letter_grades", DEFAULT_LETTER_GRADES)
     reference_dt = _as_of_datetime(as_of)
 
-    weighted_sum = 0.0
-    available_weight = 0.0
+    weighted_terms: list[float] = []
+    available_weights: list[float] = []
     total_weight = 0.0
     per_metric: dict[str, float] = {}
     per_metric_weight: dict[str, float] = {}
@@ -142,8 +143,8 @@ def score_row(
             measured_weight_sum += weight
             if category:
                 category_measured[category] = category_measured.get(category, 0.0) + weight
-        weighted_sum += metric_score * weight
-        available_weight += weight
+        weighted_terms.append(metric_score * weight)
+        available_weights.append(weight)
 
         if category == CATEGORY_STRUCTURAL:
             structural_sum += metric_score * weight
@@ -152,7 +153,8 @@ def score_row(
             activity_sum += metric_score * weight
             activity_weight += weight
 
-    composite = weighted_sum / available_weight if available_weight else 0.0
+    available_weight = math.fsum(available_weights)
+    composite = math.fsum(weighted_terms) / available_weight if available_weight else 0.0
     coverage = (available_weight / total_weight) if total_weight else 0.0
     measured = (measured_weight_sum / total_weight) if total_weight else 0.0
     category_measured_fraction = {
@@ -162,10 +164,11 @@ def score_row(
     }
     structural = round(structural_sum / structural_weight, 2) if structural_weight else None
     activity = round(activity_sum / activity_weight, 2) if activity_weight else None
-    letter = _get_letter_grade(composite, letter_grades)
+    rounded_composite = round(float(composite), 2)
+    letter = letter_for(rounded_composite, letter_grades)
 
     return Score(
-        composite=round(float(composite), 2),
+        composite=rounded_composite,
         letter=letter,
         per_metric=per_metric,
         per_metric_weight=per_metric_weight,
@@ -432,6 +435,12 @@ def _score_dependency_freshness(row: pd.Series) -> float:
     )
     has_renovate = str(row.get("renovate.configured", "")).strip().lower() in _PASS_STR
     return 100.0 if (has_dependabot or has_renovate) else 0.0
+
+
+def letter_for(score: float, grades: dict[str, list[int]]) -> str:
+    """The letter of a score as it is shown, rounded to two places, so a float sum a hair under a
+    band never grades lower than the number beside it."""
+    return _get_letter_grade(round(float(score), 2), grades)
 
 
 def _get_letter_grade(score: float, grades: dict[str, list[int]]) -> str:
