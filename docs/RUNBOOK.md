@@ -76,6 +76,12 @@ A **fleet** tenant (a company's forks of open source apps) needs no code:
 
 A **health** tenant needs its own collector publishing views under `<org>/views/` on the `data` branch (no CSV, scoring or openedx pipeline required; with the Python pipeline a metric with `parse_rule: boolean` needs no code). The health web module is still openedx's own, so a second health tenant also needs a module registered in `web/src/tenants/registry.ts`.
 
+### Draft tenants
+
+A draft tenant (`"visibility": "draft"` in `tenants.json`, no `access`) keeps its config folder here so it can be collected and previewed locally, but nothing public serves it until it is switched to public: `list_tenants.py` lists it only with `--visibility draft`, so no workflow matrix collects it; `data_branch_export.sh` exports only public tenants listed in `tenants.json`, so neither the bundled fallback nor `ossvitals-data` carries it; the MCP server does not know it; and `tests/test_tenant_index.py` fails if either Worker routes its host. Its slug, site and config folder are still public, in this repository and in the web bundle, which imports all of `tenants.json`. Use it to build and preview a tenant whose org has agreed to be named but not yet to a live dashboard; an org whose involvement is confidential needs a private tenant, whose config lives outside this repository. Never push a draft tenant's data to the `data` branch. `sync_r2.sh` only uploads, so taking a tenant that was already public back to draft also needs its `<org>/` prefix deleted from `ossvitals-data` by hand.
+
+To publish it: remove `visibility` (or set it to `public`), add its host to `web/wrangler.json` and its entry to `sites/landing/public/index.html`, then run its collector.
+
 ### Private tenants
 
 A private tenant (`"visibility": "private"` in `tenants.json`, with `access.email_domains`) is served only to people who sign in with Google under one of those domains. Everything this public repository runs skips it: `list_tenants.py` lists public tenants unless asked for `--visibility private`, `data_branch_export.sh` never exports its folder (so neither the bundled fallback nor `ossvitals-data` can carry it), and the MCP server does not know it. `tests/test_tenant_index.py` fails if its host is routed by the public web Worker, or if `dashboard/config/<org>/` exists here: its config names private repositories, so it lives in the tenant's own private runner repository.

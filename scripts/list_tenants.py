@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print tenant orgs as a JSON array, for a workflow matrix: one kind's public tenants, or every private tenant."""
+"""Print tenant orgs as a JSON array, for a workflow matrix: one kind's public tenants, or every private or draft tenant."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,7 @@ from dashboard.lib.schema import validate_config_data
 INDEX_PATH = CONFIG_DIR / "tenants.json"
 PUBLIC = "public"
 PRIVATE = "private"
+DRAFT = "draft"
 
 
 def load_index() -> dict[str, Any]:
@@ -36,14 +37,14 @@ def orgs_with(index: dict[str, Any], *, kind: str | None = None, visibility: str
 
 
 def orgs_of_kind(index: dict[str, Any], kind: str) -> list[str]:
-    """Public tenants only: the workflows of this repository never collect or publish a private one."""
+    """Public tenants only: the workflows of this repository never collect or publish a private or draft one."""
     return orgs_with(index, kind=kind)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", choices=["health", "fleet"])
-    parser.add_argument("--visibility", choices=[PUBLIC, PRIVATE], default=PUBLIC)
+    parser.add_argument("--visibility", choices=[PUBLIC, PRIVATE, DRAFT], default=PUBLIC)
     args = parser.parse_args()
     print(json.dumps(orgs_with(load_index(), kind=args.kind, visibility=args.visibility)))
     return 0

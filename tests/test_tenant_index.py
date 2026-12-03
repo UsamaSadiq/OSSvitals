@@ -8,7 +8,7 @@ import pytest
 from jsonschema import ValidationError
 
 from dashboard.lib.schema import validate_config_data
-from scripts.list_tenants import PRIVATE, is_private, load_index, orgs_of_kind, orgs_with
+from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_of_kind, orgs_with, visibility_of
 
 ROOT = Path(__file__).resolve().parents[1]
 WRANGLER = ROOT / "web" / "wrangler.json"
@@ -24,11 +24,15 @@ def _routes(wrangler: Path) -> set[str]:
 
 
 def _public(index):
-    return [tenant for tenant in index.values() if not is_private(tenant)]
+    return [tenant for tenant in index.values() if visibility_of(tenant) == PUBLIC]
 
 
 def _private(index):
     return [tenant for tenant in index.values() if is_private(tenant)]
+
+
+def _draft(index):
+    return [tenant for tenant in index.values() if visibility_of(tenant) == DRAFT]
 
 
 def test_the_index_validates_and_every_public_org_has_a_config_folder():
@@ -60,6 +64,11 @@ def test_public_sites_are_routed_by_the_web_worker_and_private_ones_only_by_the_
     assert not _hosts(_public(index)) & _routes(GATE_WRANGLER)
 
 
+def test_draft_sites_are_routed_by_neither_worker():
+    index = load_index()
+    assert not _hosts(_draft(index)) & (_routes(WRANGLER) | _routes(GATE_WRANGLER))
+
+
 def test_openedx_is_the_only_health_tenant_until_the_health_module_takes_an_org():
     assert orgs_of_kind(load_index(), "health") == ["openedx"]
 
@@ -73,6 +82,22 @@ def test_public_workflows_never_list_a_private_tenant():
     index = {"a": {"kind": "fleet"}, "p": {"kind": "fleet", "visibility": "private"}}
     assert orgs_of_kind(index, "fleet") == ["a"]
     assert orgs_with(index, visibility=PRIVATE) == ["p"]
+
+
+def test_public_workflows_never_list_a_draft_tenant():
+    index = {"a": {"kind": "health"}, "d": {"kind": "health", "visibility": "draft"}}
+    assert orgs_of_kind(index, "health") == ["a"]
+    assert orgs_with(index, visibility=DRAFT) == ["d"]
+
+
+def test_the_schema_accepts_a_draft_tenant_without_sign_in_rules():
+    validate_config_data("tenants", {"d": {"kind": "health", "site": "https://d.ossvitals.org", "visibility": "draft"}}, strict=True)
+
+
+def test_the_schema_rejects_sign_in_rules_on_a_draft_tenant():
+    draft = {"kind": "health", "site": "https://d.ossvitals.org", "visibility": "draft", "access": {"email_domains": ["d.com"]}}
+    with pytest.raises(ValidationError):
+        validate_config_data("tenants", {"d": draft}, strict=True)
 
 
 PRIVATE_SITE = {"kind": "fleet", "site": "https://p.ossvitals.org", "visibility": "private"}
