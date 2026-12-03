@@ -138,7 +138,11 @@ def test_only_public_health_tenants_with_collection_on_are_listed_for_snapshots(
     assert orgs_collecting_snapshots(index, health_settings) == ["on"]
 
 
-def test_no_live_tenant_collects_a_snapshot_yet():
+def test_every_tenant_listed_for_snapshots_reads_the_snapshot_published_for_it():
+    from dashboard.lib.config import get_config
     from scripts.list_tenants import orgs_collecting_snapshots
 
-    assert orgs_collecting_snapshots(load_index()) == []
+    for org in orgs_collecting_snapshots(load_index()):
+        data_source = get_config("data_source", org)
+        assert data_source.get("github_org"), org
+        assert data_source["csv_url"].endswith(f"/data/{org}/snapshot/dashboard_main.csv"), org

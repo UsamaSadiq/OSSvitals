@@ -61,6 +61,8 @@ def main() -> int:
     parser.add_argument("--visibility", choices=[PUBLIC, PRIVATE, DRAFT], default=PUBLIC)
     parser.add_argument("--snapshot", action="store_true", help="Only public health tenants with snapshot.collect on.")
     args = parser.parse_args()
+    if args.snapshot and (args.kind or args.visibility != PUBLIC):
+        parser.error("--snapshot lists public health tenants only; drop --kind and --visibility")
     if args.snapshot:
         print(json.dumps(orgs_collecting_snapshots(load_index())))
         return 0
