@@ -103,4 +103,7 @@ def test_readme_rule_names_only_the_sub_checks_the_snapshot_carries():
     columns = frozenset({"readme.getting-help", "readme.security", "readme.bad_links", "readme.good_links"})
     text = scoring_method.rule_text(cfg, columns)
     assert "IRC" not in text and "mailing-list" not in text and "help link" in text
-    assert "IRC" in scoring_method.rule_text(cfg)
+    assert scoring_method.rule_text(cfg) == (
+        "share of README sub-checks that pass (help link, security contact, "
+        "no obsolete IRC or mailing-list references, no broken links, has working links), × 100"
+    )

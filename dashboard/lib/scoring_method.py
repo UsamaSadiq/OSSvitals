@@ -30,10 +30,21 @@ README_SUB_CHECKS: dict[str, str] = {
 }
 
 
+BOTH_OBSOLETE_CHANNELS = "no obsolete IRC or mailing-list references"
+
+
+def _readme_labels(columns: frozenset[str] | None) -> list[str]:
+    measured = [label for column, label in README_SUB_CHECKS.items() if columns is None or column in columns]
+    pair = [README_SUB_CHECKS["readme.irc-missing"], README_SUB_CHECKS["readme.mailing-list-missing"]]
+    if not set(pair) <= set(measured):
+        return measured
+    at = measured.index(pair[0])
+    return [*measured[:at], BOTH_OBSOLETE_CHANNELS, *measured[at + 2 :]]
+
+
 def _readme_rule(columns: frozenset[str] | None) -> str:
     """Names only the sub-checks the snapshot carries, as _score_readme_quality skips the rest."""
-    measured = [label for column, label in README_SUB_CHECKS.items() if columns is None or column in columns]
-    return f"share of README sub-checks that pass ({', '.join(measured)}), × 100"
+    return f"share of README sub-checks that pass ({', '.join(_readme_labels(columns))}), × 100"
 
 
 def _days(seconds: float) -> str:
