@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timedelta, timezone
+from itertools import count
 
 import pytest
 
@@ -10,7 +11,9 @@ from collectors.health.automation import Automation
 from scripts import collect_maintenance
 
 NOW = datetime(2026, 12, 4, tzinfo=timezone.utc)
+LONG_AGO = datetime(2000, 1, 1, tzinfo=timezone.utc)
 AUTOMATION = Automation()
+NUMBERS = count(1)
 
 
 def stamp(days_ago: float) -> str:
@@ -21,15 +24,22 @@ def actor(login: str, kind: str = "User") -> dict:
     return {"__typename": kind, "login": login}
 
 
-def node(author, created, merged=None, closed=None, association="CONTRIBUTOR", comments=(), reviews=()):
+MAX = actor("max")
+
+
+def node(author, created, merged=None, closed=None, association="CONTRIBUTOR", comments=(), reviews=(), merged_by=MAX, draft=False):
+    ended = closed if closed is not None else merged
     return {
+        "number": next(NUMBERS),
         "createdAt": stamp(created),
         "mergedAt": stamp(merged) if merged is not None else None,
-        "closedAt": stamp(closed if closed is not None else merged) if (closed is not None or merged is not None) else None,
+        "closedAt": stamp(ended) if ended is not None else None,
+        "isDraft": draft,
         "authorAssociation": association,
         "author": author,
+        "mergedBy": merged_by if merged is not None else None,
         "comments": {"nodes": [{"createdAt": stamp(at), "author": who} for who, at in comments]},
-        "reviews": {"nodes": [{"createdAt": stamp(at), "author": who} for who, at in reviews]},
+        "reviews": {"nodes": [{"submittedAt": stamp(at), "author": who} for who, at in reviews]},
     }
 
 
@@ -48,14 +58,25 @@ def test_first_response_ignores_the_author_and_bots():
     assert item.first_response == NOW - timedelta(days=9)
 
 
+def test_a_review_counts_from_when_it_was_submitted():
+    item = pull(author=actor("ann"), created=10, reviews=[(actor("lee"), 5)])
+    assert item.first_response == NOW - timedelta(days=5)
+
+
+def test_a_silent_merge_by_someone_else_is_an_answer_but_a_self_merge_is_not():
+    assert pull(author=actor("ann"), created=10, merged=9).first_response == NOW - timedelta(days=9)
+    assert pull(author=actor("ann"), created=10, merged=9, merged_by=actor("ann")).first_response is None
+
+
 def test_a_pull_without_a_creation_time_is_dropped():
     assert parse_pull("o/a", {"author": actor("ann")}, AUTOMATION) is None
 
 
-def test_bots_and_maintainers_are_recognised():
+def test_bots_maintainers_and_drafts_are_recognised():
     assert pull(author=actor("renovate", "Bot"), created=1).is_bot
     assert pull(author=None, created=1).is_bot
     assert pull(author=actor("owner"), created=1, association="OWNER").is_maintainer
+    assert pull(author=actor("ann"), created=1, draft=True).is_draft
 
 
 def test_month_rows_split_new_and_returning_authors():
@@ -70,6 +91,7 @@ def test_month_rows_split_new_and_returning_authors():
     assert (november["opened"], november["merged"], november["new_authors"], november["returning_authors"]) == (3, 2, 1, 1)
     assert november["active_authors"] == 2
     assert november["open_at_end"] == 1
+    assert november["answered_share"] == 0.5
     assert rows["2026-09"]["opened"] == 1 and rows["2026-09"]["new_authors"] == 1
 
 
@@ -80,29 +102,43 @@ def test_month_rows_leave_medians_empty_without_data():
     assert row["outside_merged_share"] is None
 
 
-def test_funnel_counts_only_outside_contributors_and_who_came_back():
+def test_someone_seen_in_the_lookback_is_returning_not_new():
+    pulls = [pull(author=actor("ann"), created=400), pull(author=actor("ann"), created=5)]
+    row = measures.monthly(pulls, ["2026-11"], NOW)[0]
+    assert (row["new_authors"], row["returning_authors"]) == (0, 1)
+
+
+def test_funnel_steps_never_grow_and_count_only_newcomers_from_outside():
+    start = NOW - timedelta(days=100)
     pulls = [
-        pull(author=actor("ann"), created=40, merged=39, comments=[(actor("max"), 39.5)]),
+        pull(author=actor("ann"), created=40, merged=39),
         pull(author=actor("ann"), created=10),
         pull(author=actor("bob"), created=30, closed=29, comments=[(actor("max"), 29.5)]),
         pull(author=actor("cid"), created=20),
         pull(author=actor("max"), created=5, merged=4, association="MEMBER"),
+        pull(author=actor("old"), created=300, merged=299),
+        pull(author=actor("old"), created=10),
     ]
-    steps = {step["step"]: step["accounts"] for step in measures.funnel(pulls)["steps"]}
-    assert steps == {"opened": 3, "got_response": 2, "had_merged": 1, "came_back": 1}
+    steps = [step["accounts"] for step in measures.funnel(pulls, start)["steps"]]
+    assert steps == [3, 2, 1, 1]
+    assert steps == sorted(steps, reverse=True)
 
 
-def test_first_prs_bucket_every_outcome():
-    thresholds = Thresholds(waiting_days=14)
+def test_first_prs_bucket_every_outcome_and_leave_out_maintainers():
+    start = NOW - timedelta(days=100)
     pulls = [
         pull(author=actor("ann"), created=40, merged=39),
         pull(author=actor("bob"), created=40, closed=38),
         pull(author=actor("cid"), created=30, comments=[(actor("max"), 29)]),
         pull(author=actor("dee"), created=3),
         pull(author=actor("eve"), created=30),
+        pull(author=actor("fay"), created=30, draft=True),
+        pull(author=actor("max"), created=30, association="OWNER"),
     ]
-    outcomes = measures.first_prs(pulls, NOW, thresholds)["outcomes"]
-    assert outcomes == {"merged": 1, "closed": 1, "open_answered": 1, "open_recent": 1, "waiting": 1}
+    firsts = measures.first_prs(pulls, start, NOW, Thresholds(waiting_days=14))
+    assert firsts["outcomes"] == {"merged": 1, "closed": 1, "open_answered": 1, "open_recent": 2, "waiting": 1}
+    assert firsts["total"] == 6
+    assert firsts["answered_share"] == 0.3333
 
 
 @pytest.mark.parametrize(
@@ -111,6 +147,9 @@ def test_first_prs_bucket_every_outcome():
         ([dict(author=actor("ann"), created=5, merged=4)], "active"),
         ([dict(author=actor("ann"), created=200, merged=199)], "quiet"),
         ([dict(author=actor("ann"), created=200, merged=199), dict(author=actor("bob"), created=60)], "stalled"),
+        ([dict(author=actor("renovate", "Bot"), created=1), dict(author=actor("bob"), created=60)], "stalled"),
+        ([dict(author=actor("ann"), created=200, merged=199), dict(author=actor("renovate", "Bot"), created=1)], "quiet"),
+        ([dict(author=actor("ann"), created=5, merged=4), dict(author=actor("bob"), created=60)], "stalled"),
         ([], "quiet"),
     ],
 )
@@ -119,54 +158,86 @@ def test_repo_status_tells_quiet_from_stalled(pulls, status):
     assert row["status"] == status
 
 
-def test_an_old_waiting_pull_is_not_waiting_once_answered_or_from_a_bot():
-    thresholds = Thresholds(waiting_days=14)
-    assert not measures.is_waiting(pull(author=actor("a"), created=30, comments=[(actor("m"), 29)]), NOW, thresholds)
-    assert not measures.is_waiting(pull(author=actor("x", "Bot"), created=30), NOW, thresholds)
-    assert measures.is_waiting(pull(author=actor("a"), created=30), NOW, thresholds)
+@pytest.mark.parametrize(
+    ("fields", "waiting"),
+    [
+        (dict(author=actor("a"), created=30), True),
+        (dict(author=actor("a"), created=30, comments=[(actor("m"), 29)]), False),
+        (dict(author=actor("x", "Bot"), created=30), False),
+        (dict(author=actor("o"), created=30, association="OWNER"), False),
+        (dict(author=actor("a"), created=30, draft=True), False),
+        (dict(author=actor("a"), created=3), False),
+    ],
+)
+def test_only_an_outside_ready_unanswered_pull_is_waiting(fields, waiting):
+    assert measures.is_waiting(pull(**fields), NOW, Thresholds(waiting_days=14)) is waiting
 
 
-def test_totals_count_new_authors_by_their_first_pull_request():
+def test_totals_count_the_window_and_new_authors_by_their_first_pull_request():
+    start = NOW - timedelta(days=300)
     pulls = [
+        pull(author=actor("old"), created=500),
         pull(author=actor("ann"), created=200, merged=199),
         pull(author=actor("ann"), created=10),
+        pull(author=actor("old"), created=10),
         pull(author=actor("bob"), created=10, merged=9),
         pull(author=actor("max"), created=10, association="OWNER"),
     ]
-    totals = measures.totals(pulls, NOW, Thresholds(recent_days=90))
-    assert (totals["authors"], totals["outside_authors"], totals["authors_recent"], totals["new_authors_recent"]) == (3, 2, 3, 2)
+    totals = measures.totals(pulls, start, NOW, Thresholds(recent_days=90))
+    assert totals["prs"] == 5
+    assert (totals["authors"], totals["outside_authors"], totals["authors_recent"], totals["new_authors_recent"]) == (4, 3, 4, 2)
+    assert totals["answered_share_recent"] == 0.3333
 
 
-def test_report_starts_at_the_first_pull_and_names_nobody():
+def test_report_starts_on_a_whole_month_at_the_first_pull_and_names_nobody():
     pulls = [pull(author=actor("ann"), created=40, merged=39), pull(repo="o/b", author=actor("bob"), created=2)]
     built = report.build("o", ["a", "b", "c"], pulls, NOW, report.ActivitySettings())
-    assert built["since"] == (NOW - timedelta(days=40)).date().isoformat()
+    assert built["since"] == "2026-10-01"
     assert [row["repo_name"] for row in built["repos"]] == ["o/a", "o/b", "o/c"]
     assert [row["month"] for row in built["months"]] == ["2026-10", "2026-11", "2026-12"]
     text = json.dumps(built)
     assert "ann" not in text and "bob" not in text
 
 
-def test_settings_add_tenant_automation_logins():
-    settings = report.ActivitySettings.from_config({"history_days": 30, "quiet_days": 7}, frozenset({"helper"}))
-    assert settings.history_days == 30 and settings.thresholds.quiet_days == 7
-    assert settings.automation.is_automation(actor("helper"))
+def test_an_old_org_charts_whole_months_and_fetches_a_lookback_before_them():
+    settings = report.ActivitySettings(history_days=365, lookback_days=365)
+    assert settings.chart_start(NOW) == datetime(2025, 12, 1, tzinfo=timezone.utc)
+    assert settings.fetch_start(NOW) == datetime(2024, 12, 1, tzinfo=timezone.utc)
+    built = report.build("o", ["a"], [pull(author=actor("ann"), created=800)], NOW, settings)
+    assert built["since"] == "2025-12-01" and built["months"][0]["month"] == "2025-12"
 
 
-def test_paging_stops_at_pull_requests_older_than_the_window():
-    pages = [
-        {"nodes": [node(actor("a"), 1), node(actor("b"), 2)], "pageInfo": {"hasNextPage": True, "endCursor": "c1"}},
-        {"nodes": [node(actor("c"), 3), node(actor("d"), 50)], "pageInfo": {"hasNextPage": True, "endCursor": "c2"}},
-    ]
+def test_settings_take_the_tenant_automation():
+    automation = Automation(frozenset({"helper"}))
+    settings = report.ActivitySettings.from_config({"history_days": 30, "quiet_days": 7, "lookback_days": 0}, automation)
+    assert settings.history_days == 30 and settings.thresholds.quiet_days == 7 and settings.lookback_days == 0
+    assert settings.automation is automation
+
+
+def _runner(recent_pages, open_pages):
     calls = []
 
     def run(query, variables):
-        calls.append(variables)
-        return {"repository": {"pullRequests": pages[len(calls) - 1]}}
+        calls.append((query, variables))
+        pages = open_pages if query == source.OPEN_PULLS else recent_pages
+        index = sum(1 for q, _ in calls if q == query) - 1
+        return {"repository": {"pullRequests": pages[index]}}
 
+    return run, calls
+
+
+def test_paging_stops_at_pull_requests_older_than_the_window_and_adds_old_open_ones():
+    old_open = node(actor("z"), 900)
+    recent = [
+        {"nodes": [node(actor("a"), 1), node(actor("b"), 2)], "pageInfo": {"hasNextPage": True, "endCursor": "c1"}},
+        {"nodes": [node(actor("c"), 3), node(actor("d"), 50)], "pageInfo": {"hasNextPage": True, "endCursor": "c2"}},
+    ]
+    still_open = [{"nodes": [recent[0]["nodes"][0], old_open], "pageInfo": {"hasNextPage": False}}]
+    run, calls = _runner(recent, still_open)
     nodes = source.pull_nodes("o", "a", NOW - timedelta(days=10), run)
-    assert len(nodes) == 3
-    assert calls[1]["after"] == "c1" and len(calls) == 2
+    assert [item["number"] for item in nodes] == [*(item["number"] for item in recent[0]["nodes"]), recent[1]["nodes"][0]["number"], old_open["number"]]
+    assert calls[1][1]["after"] == "c1"
+    assert "states: OPEN" in source.OPEN_PULLS and "states" not in source.PULLS
 
 
 def test_paging_refuses_to_truncate_silently(monkeypatch):
@@ -184,9 +255,16 @@ def test_a_missing_repository_yields_no_pulls():
 def necoz_like(monkeypatch):
     repos = [{"name": "a", "isPrivate": False, "isFork": False, "isArchived": False}, {"name": ".github"}]
     nodes = {"a": [node(actor("ann"), 5, merged=4, comments=[(actor("max"), 4.5)])]}
+    seen = {}
+
+    def fake_nodes(owner, name, since):
+        seen["since"] = since
+        return nodes.get(name, [])
+
     monkeypatch.setattr(collect_maintenance, "_org_repos", lambda scope, target: repos)
-    monkeypatch.setattr(collect_maintenance, "pull_nodes", lambda owner, name, since: nodes.get(name, []))
+    monkeypatch.setattr(collect_maintenance, "pull_nodes", fake_nodes)
     monkeypatch.setattr(collect_maintenance, "now_utc", lambda: NOW)
+    return seen
 
 
 def _collect(tmp_path) -> int:
@@ -201,6 +279,17 @@ def test_collector_publishes_repo_rows_and_sections(tmp_path, necoz_like):
     assert meta["totals"]["prs"] == 1 and meta["funnel"]["steps"][0]["accounts"] == 1
     assert meta["collector_version"] == report.VERSION
     assert "ann" not in json.dumps(published)
+    assert necoz_like["since"] < report.ActivitySettings().chart_start(NOW)
+
+
+def test_collector_lowercases_tenant_automation_logins(tmp_path, necoz_like, monkeypatch):
+    settings = collect_maintenance.load_settings("necoz")
+    settings["snapshot"]["automation_logins"] = ["MyHelper"]
+    monkeypatch.setattr(collect_maintenance, "load_settings", lambda org: settings)
+    built = {}
+    monkeypatch.setattr(collect_maintenance.activity_report, "collect_pulls", lambda owner, repos, since, src, automation: built.setdefault("a", automation) and [])
+    _collect(tmp_path)
+    assert built["a"].is_automation(actor("MyHelper"))
 
 
 def test_collector_keeps_the_published_file_when_github_fails(tmp_path, necoz_like, monkeypatch, capsys):
@@ -217,3 +306,12 @@ def test_collector_keeps_the_published_file_when_github_fails(tmp_path, necoz_li
 
 def test_activity_never_runs_on_a_merge_run():
     assert "activity" not in collect_maintenance.MERGEABLE
+
+
+def test_reply_times_leave_out_the_maintainers_own_pull_requests():
+    pulls = [
+        pull(author=actor("max"), created=5, merged=4.9, merged_by=actor("max"), association="OWNER"),
+        pull(author=actor("ann"), created=5, comments=[(actor("max"), 4.5)]),
+    ]
+    row = measures.monthly(pulls, ["2026-11"], NOW)[0]
+    assert row["answered_share"] == 1.0 and row["median_first_response_hours"] == 12.0

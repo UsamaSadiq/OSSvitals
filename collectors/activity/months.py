@@ -7,6 +7,10 @@ def month_key(moment: datetime | date) -> str:
     return f"{moment.year:04d}-{moment.month:02d}"
 
 
+def month_start(moment: datetime) -> datetime:
+    return datetime(moment.year, moment.month, 1, tzinfo=timezone.utc)
+
+
 def months_between(start: datetime, end: datetime) -> list[str]:
     keys, year, month = [], start.year, start.month
     while (year, month) <= (end.year, end.month):

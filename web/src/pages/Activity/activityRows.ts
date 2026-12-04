@@ -114,7 +114,7 @@ export function responseChart(months: readonly ActivityMonth[]): Chart | null {
   const measured = months.flatMap((row) =>
     row.median_first_response_hours === null
       ? []
-      : [{ ...point(row.month, OPENED, row.median_first_response_hours, ""), tip: `${monthLabel(row.month)}: ${formatHours(row.median_first_response_hours)} to a first reply` }],
+      : [{ ...point(row.month, OPENED, row.median_first_response_hours, ""), tip: `${monthLabel(row.month)}: ${formatHours(row.median_first_response_hours)} to a first reply, ${shareText(row.answered_share)} answered` }],
   );
   if (measured.length === 0) return null;
   const ymax = Math.max(...measured.map((p) => p.value));
@@ -143,16 +143,20 @@ export const FIRST_PR_LABELS: Record<FirstPrOutcome, string> = {
   merged: "Merged",
   closed: "Closed without merging",
   open_answered: "Open, answered",
-  open_recent: "Open, still new",
+  open_recent: "Open, a draft or not waiting long yet",
   waiting: "Open, waiting for a first reply",
 };
 
 export const STATUS: Record<RepoActivityStatus, { label: string; tone: BadgeTone; help: string }> = {
-  active: { label: "Active", tone: "good", help: "A merge or a new pull request lately." },
-  quiet: { label: "Quiet", tone: "neutral", help: "Nothing lately, and nobody is waiting: what a finished, stable project looks like." },
-  stalled: { label: "Waiting on a reply", tone: "warn", help: "Nothing lately, and a contributor is waiting for a first reply." },
+  active: { label: "Active", tone: "good", help: "Maintainers merged or replied lately." },
+  quiet: { label: "Quiet", tone: "neutral", help: "No merge or reply lately, and nobody is waiting: what a finished, stable project looks like." },
+  stalled: { label: "Waiting on a reply", tone: "warn", help: "A contributor's pull request has waited a while without a first reply." },
 };
 
 export function shareText(share: number | null | undefined): string {
   return share == null ? "–" : formatPercent(share);
+}
+
+export function answeredNote(share: number | null | undefined): string {
+  return share == null ? "" : ` ${shareText(share)} of them have had a reply so far; the median counts those.`;
 }

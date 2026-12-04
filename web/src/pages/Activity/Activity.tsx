@@ -23,6 +23,7 @@ import {
   OPENED,
   responseChart,
   RETURNING_AUTHORS,
+  answeredNote,
   shareText,
   STATUS,
   type Series,
@@ -69,7 +70,11 @@ function Headline({ view }: { view: ActivityView }) {
         value={formatNumber(totals.authors_recent)}
         help={`${formatNumber(totals.new_authors_recent)} opened their first pull request here in that time.`}
       />
-      <KpiTile label="Median time to a first reply" value={formatHours(totals.median_first_response_hours_recent)} help={`Pull requests opened in the last ${days} days, by people.`} />
+      <KpiTile
+        label="Median time to a first reply"
+        value={formatHours(totals.median_first_response_hours_recent)}
+        help={`Pull requests contributors outside the maintainers opened in the last ${days} days. A merge by someone else counts as a reply.${answeredNote(totals.answered_share_recent)}`}
+      />
       <KpiTile label="Median time to merge" value={formatHours(totals.median_merge_hours_recent)} help={`Merged pull requests opened in the last ${days} days.`} />
     </div>
   );
@@ -82,7 +87,7 @@ function Newcomers({ view }: { view: ActivityView }) {
     <section className="activity-section" aria-labelledby="activity-newcomers">
       <h2 id="activity-newcomers">Newcomers</h2>
       <p className="caption">
-        Contributors from outside the maintainers, and how far they got. Coming back means a new pull request after their first merge.
+        Contributors from outside the maintainers who opened their first pull request here in this window, and how far they got. Coming back means a new pull request after their first merge.
       </p>
       <div className="activity-columns">
         <table className="activity-funnel">
@@ -115,7 +120,7 @@ function Newcomers({ view }: { view: ActivityView }) {
                 </div>
               ))}
             </dl>
-            <p className="caption">Median time to a first reply on a first pull request: {formatHours(firsts.median_first_response_hours)}.</p>
+            <p className="caption">Median time to a first reply on a first pull request: {formatHours(firsts.median_first_response_hours)}.{answeredNote(firsts.answered_share)}</p>
           </div>
         )}
       </div>
@@ -158,7 +163,7 @@ function Repositories({ view }: { view: ActivityView }) {
         count={repos.length}
         description={
           thresholds
-            ? `Quiet: no merge or new pull request for ${thresholds.quiet_days} days and nobody waiting, which is what a finished, stable project looks like. Waiting on a reply: quiet, with a pull request open over ${thresholds.waiting_days} days and no reply yet.`
+            ? `Waiting on a reply: a contributor's ready pull request has had no reply for over ${thresholds.waiting_days} days. Active: maintainers merged or replied in the last ${thresholds.quiet_days} days. Quiet: neither, which is what a finished, stable project looks like.`
             : undefined
         }
         columns={repoColumns(days)}
@@ -190,7 +195,7 @@ function Report({ view }: { view: ActivityView }) {
       <ChartSection
         id="activity-response"
         title="Responsiveness"
-        caption="Median hours from a pull request opening to the first comment or review by someone other than its author, by the month it opened."
+        caption="Median hours from an outside contributor opening a pull request to the first comment, review or merge by someone else, by the month it opened. Unanswered pull requests are left out of the median; hover a point for the share answered."
         chart={responseChart(months)}
       />
       <Newcomers view={view} />

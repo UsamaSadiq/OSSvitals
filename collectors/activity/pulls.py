@@ -14,9 +14,11 @@ MAINTAINER_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 @dataclass(frozen=True)
 class Pull:
     repo: str
+    number: int
     author: str | None
     is_bot: bool
     is_maintainer: bool
+    is_draft: bool
     created: datetime
     merged: datetime | None
     closed: datetime | None
@@ -31,19 +33,27 @@ class Pull:
         return self.created <= moment and (ended is None or ended > moment)
 
 
-def _responses(node: dict[str, Any]) -> list[dict[str, Any]]:
-    return [*((node.get("comments") or {}).get("nodes") or []), *((node.get("reviews") or {}).get("nodes") or [])]
+def _login(actor: dict[str, Any] | None) -> str:
+    return ((actor or {}).get("login") or "").lower()
+
+
+def _is_reply(actor: dict[str, Any] | None, author: str | None, automation: Automation) -> bool:
+    return not automation.is_automation(actor) and _login(actor) != author
+
+
+def _reply_times(node: dict[str, Any], author: str | None, automation: Automation) -> list[datetime | None]:
+    comments = ((node.get("comments") or {}).get("nodes")) or []
+    reviews = ((node.get("reviews") or {}).get("nodes")) or []
+    times = [parse_github_dt(item.get("createdAt")) for item in comments if _is_reply(item.get("author"), author, automation)]
+    times += [parse_github_dt(item.get("submittedAt")) for item in reviews if _is_reply(item.get("author"), author, automation)]
+    if node.get("mergedAt") and _is_reply(node.get("mergedBy"), author, automation):
+        times.append(parse_github_dt(node.get("mergedAt")))
+    return times
 
 
 def first_response(node: dict[str, Any], author: str | None, automation: Automation) -> datetime | None:
-    """The first comment or review by a person other than the author."""
-    times = [
-        parse_github_dt(response.get("createdAt"))
-        for response in _responses(node)
-        if not automation.is_automation(response.get("author"))
-        and (response.get("author") or {}).get("login", "").lower() != author
-    ]
-    return min((moment for moment in times if moment), default=None)
+    """The first comment, submitted review or merge by a person other than the author: a silent merge is an answer too."""
+    return min((moment for moment in _reply_times(node, author, automation) if moment), default=None)
 
 
 def parse_pull(repo: str, node: dict[str, Any], automation: Automation) -> Pull | None:
@@ -51,12 +61,14 @@ def parse_pull(repo: str, node: dict[str, Any], automation: Automation) -> Pull 
     if created is None:
         return None
     actor = node.get("author")
-    author = ((actor or {}).get("login") or "").lower() or None
+    author = _login(actor) or None
     return Pull(
         repo=repo,
+        number=int(node.get("number") or 0),
         author=author,
         is_bot=automation.is_automation(actor),
         is_maintainer=node.get("authorAssociation") in MAINTAINER_ASSOCIATIONS,
+        is_draft=bool(node.get("isDraft")),
         created=created,
         merged=parse_github_dt(node.get("mergedAt")),
         closed=parse_github_dt(node.get("closedAt")),

@@ -10,6 +10,7 @@ function month(name: string, hours: number | null = 4): ActivityMonth {
     closed_unmerged: 0,
     open_at_end: 1,
     median_first_response_hours: hours,
+    answered_share: 0.5,
     median_merge_hours: 6,
     active_authors: 3,
     new_authors: 2,
@@ -46,7 +47,7 @@ describe("activity rows", () => {
 
   it("charts only the months with a measured reply time", () => {
     const chart = responseChart([month("2026-01", 3), month("2026-02", null)]);
-    expect(chart?.ariaLabel).toContain("Jan 2026: 3h to a first reply");
+    expect(chart?.ariaLabel).toContain("Jan 2026: 3h to a first reply, 50% answered");
     expect(chart?.ariaLabel).not.toContain("Feb 2026");
   });
 });

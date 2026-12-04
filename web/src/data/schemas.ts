@@ -705,6 +705,7 @@ const activityMonthSchema = z.looseObject({
   closed_unmerged: int,
   open_at_end: int,
   median_first_response_hours: nullableNumber,
+  answered_share: nullableNumber,
   median_merge_hours: nullableNumber,
   active_authors: int,
   new_authors: int,
@@ -745,6 +746,7 @@ export const activitySchema = view({
       authors_recent: int,
       new_authors_recent: int,
       median_first_response_hours_recent: nullableNumber,
+      answered_share_recent: nullableNumber,
       median_merge_hours_recent: nullableNumber,
     })
     .optional(),
@@ -757,6 +759,7 @@ export const activitySchema = view({
       total: int,
       outcomes: z.record(z.enum(FIRST_PR_OUTCOMES), int),
       median_first_response_hours: nullableNumber,
+      answered_share: nullableNumber,
     })
     .optional(),
   repos: z.array(activityRepoSchema).optional(),

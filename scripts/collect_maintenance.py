@@ -8,7 +8,7 @@ import tempfile
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -852,12 +852,11 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     """Org-wide only: new and returning authors need every repo's history at once, so a --merge run never reaches it."""
     health = load_settings(target.org)
     tracked = SnapshotSettings.from_config(health)
-    settings = activity_report.ActivitySettings.from_config(health["activity"], frozenset(health["snapshot"]["automation_logins"]))
+    settings = activity_report.ActivitySettings.from_config(health["activity"], tracked.automation)
     generated_at = now_utc()
     try:
         repos = sorted(repo["name"] for repo in _org_repos(scope, target) if tracked.tracks(repo))
-        since = generated_at - timedelta(days=settings.history_days)
-        pulls = activity_report.collect_pulls(target.github_org, repos, since, pull_nodes, settings.automation)
+        pulls = activity_report.collect_pulls(target.github_org, repos, settings.fetch_start(generated_at), pull_nodes, settings.automation)
     except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
         print(f"::warning::Activity: {public_message(error)}; kept the published file.")
         return 0

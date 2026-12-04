@@ -173,6 +173,7 @@
       "additionalProperties": false,
       "required": [
         "history_days",
+        "lookback_days",
         "quiet_days",
         "waiting_days",
         "recent_days"
@@ -181,6 +182,10 @@
         "history_days": {
           "type": "integer",
           "minimum": 1
+        },
+        "lookback_days": {
+          "type": "integer",
+          "minimum": 0
         },
         "quiet_days": {
           "type": "integer",

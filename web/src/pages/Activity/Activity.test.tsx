@@ -23,6 +23,7 @@ function month(name: string, overrides: Partial<ActivityMonth> = {}): ActivityMo
     closed_unmerged: 1,
     open_at_end: 2,
     median_first_response_hours: 5,
+    answered_share: 0.8,
     median_merge_hours: 12,
     active_authors: 4,
     new_authors: 3,
@@ -50,6 +51,7 @@ function report(overrides: Partial<ActivityView> = {}): ActivityView {
       authors_recent: 9,
       new_authors_recent: 6,
       median_first_response_hours_recent: 8.2,
+      answered_share_recent: 0.75,
       median_merge_hours_recent: 72,
     },
     months: [month("2026-10"), month("2026-11", { opened: 20 }), month("2026-12", { median_first_response_hours: null })],
@@ -61,7 +63,7 @@ function report(overrides: Partial<ActivityView> = {}): ActivityView {
         { step: "came_back", accounts: 3, share: 0.3 },
       ],
     },
-    first_prs: { total: 10, outcomes: { merged: 7, closed: 1, open_answered: 1, open_recent: 0, waiting: 1 }, median_first_response_hours: 0.5 },
+    first_prs: { total: 10, outcomes: { merged: 7, closed: 1, open_answered: 1, open_recent: 0, waiting: 1 }, median_first_response_hours: 0.5, answered_share: 0.9 },
     repos: [
       { repo_name: "acme/busy", status: "active", prs_recent: 30, merged_recent: 25, authors_recent: 8, open_prs: 2, waiting_prs: 0, median_first_response_hours_recent: 3, last_merge: "2026-12-03" },
       { repo_name: "acme/done", status: "quiet", prs_recent: 0, merged_recent: 0, authors_recent: 0, open_prs: 0, waiting_prs: 0, median_first_response_hours_recent: null, last_merge: "2025-06-01" },
@@ -114,6 +116,7 @@ describe("Activity", () => {
     expect(within(funnel).getByText("30%")).toBeInTheDocument();
     expect(screen.getByText("Open, waiting for a first reply")).toBeInTheDocument();
     expect(screen.getByText(/first pull request: under 1h/)).toBeInTheDocument();
+    expect(screen.getByText(/90% of them have had a reply so far/)).toBeInTheDocument();
   });
 
   it("tells quiet repos from ones waiting on a reply", async () => {
