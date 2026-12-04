@@ -20,6 +20,7 @@ export const PORTED_PAGES: Record<string, PageComponent> = {
   "/support_window": lazyPage(() => import("./SupportWindow/SupportWindow"), (m) => m.SupportWindow),
   "/platform": lazyPage(() => import("./Platform/Platform"), (m) => m.Platform),
   "/ownership_views": lazyPage(() => import("./Owners/Owners"), (m) => m.Owners),
+  "/activity": lazyPage(() => import("./Activity/Activity"), (m) => m.Activity),
   "/repo_detail": lazyPage(() => import("./RepoDetail/RepoDetail"), (m) => m.RepoDetail),
 };
 

@@ -45,6 +45,7 @@ def maintenance_keys(
         "platform_trends": [maintenance.PLATFORM_TRENDS],
         "extension_points": [maintenance.EXTENSION_POINTS],
         "upgrade_cost": [maintenance.UPGRADE_COST],
+        "activity": [maintenance.ACTIVITY],
         "waves": [maintenance.wave_file(wave_id) for wave_id in waves_config],
         "campaigns": [maintenance.campaign_file(campaign_id) for campaign_id in campaigns_config or {}],
     }
@@ -295,6 +296,26 @@ def build_platform(ctx: BuildContext) -> dict[str, Any]:
         PLATFORM_SOURCE,
         available=any(section["available"] for section in sections.values()),
         **sections,
+    )
+
+
+ACTIVITY_SOURCE = "Pull requests, comments and reviews from the GitHub API"
+ACTIVITY_SECTIONS = ("since", "until", "thresholds", "note", "skipped_repos", "totals", "months", "funnel", "first_prs")
+
+
+def build_activity(ctx: BuildContext) -> dict[str, Any]:
+    """Unavailable for a tenant whose activity collector is off or has not published yet."""
+    payload = ctx.maintenance.get(maintenance.ACTIVITY)
+    if payload is None:
+        return envelope(ctx, ACTIVITY_SOURCE, available=False)
+    meta = payload["metadata"]
+    return envelope(
+        ctx,
+        ACTIVITY_SOURCE,
+        available=True,
+        **_stamps(payload),
+        **{section: meta[section] for section in ACTIVITY_SECTIONS},
+        repos=payload["records"],
     )
 
 

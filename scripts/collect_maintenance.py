@@ -31,7 +31,10 @@ from collectors import (
     upgrade_jobs,
     waves,
 )
+from collectors.activity import report as activity_report
+from collectors.activity.source import pull_nodes
 from collectors.fleet.errors import public_message
+from collectors.health.settings import SnapshotSettings
 from dashboard.lib.clock import now_utc
 from dashboard.lib.config import DEFAULT_ORG, get_config
 from dashboard.lib.health_settings import enabled_collectors, load_settings
@@ -48,6 +51,7 @@ MODULARIZATION_FILE = "modularization.json"
 PLATFORM_TRENDS_FILE = "platform_trends.json"
 EXTENSION_POINTS_FILE = "extension_points.json"
 UPGRADE_COST_FILE = "upgrade_cost.json"
+ACTIVITY_FILE = "activity.json"
 TUTOR_DEFAULTS = "tutor/templates/config/defaults.yml"
 OPENEDX_RELEASE_PATTERN = r'OPENEDX_COMMON_VERSION: "([^"]+)"'
 RELEASE_TAG_PATTERN = r"^([a-z]+)\.1$"
@@ -65,8 +69,9 @@ COLLECTORS = (
     "platform_trends",
     "extension_points",
     "upgrade_cost",
+    "activity",
 )
-ORG_WIDE = ("upgrade_jobs", "support_windows", "modularization", "platform_trends", "extension_points", "upgrade_cost")
+ORG_WIDE = ("upgrade_jobs", "support_windows", "modularization", "platform_trends", "extension_points", "upgrade_cost", "activity")
 MERGEABLE = tuple(name for name in COLLECTORS if name not in ORG_WIDE)
 
 Records = list[dict[str, Any]]
@@ -843,6 +848,32 @@ def select_collectors(requested: list[str] | None, *, merge_run: bool, enabled: 
     return [name for name in (MERGEABLE if merge_run else COLLECTORS) if name in enabled]
 
 
+def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
+    """Org-wide only: new and returning authors need every repo's history at once, so a --merge run never reaches it."""
+    health = load_settings(target.org)
+    tracked = SnapshotSettings.from_config(health)
+    settings = activity_report.ActivitySettings.from_config(health["activity"], tracked.automation)
+    generated_at = now_utc()
+    try:
+        repos = sorted(repo["name"] for repo in _org_repos(scope, target) if tracked.tracks(repo))
+        collected = activity_report.collect_pulls(target.github_org, repos, settings.fetch_start(generated_at), pull_nodes, settings)
+    except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
+        print(f"::warning::Activity: {public_message(error)}; kept the published file.")
+        return 0
+    built = activity_report.build(target.github_org, repos, collected.pulls, generated_at, settings, collected.skipped)
+    sections = {name: value for name, value in built.items() if name != "repos"}
+    content = publish.payload(
+        built["repos"],
+        generated_at=generated_at,
+        source=activity_report.SOURCE,
+        collector_version=activity_report.VERSION,
+        **sections,
+    )
+    publish.write(out_dir / ACTIVITY_FILE, content, org=target.org)
+    print(f"Activity: {len(collected.pulls)} pull requests across {len(repos) - len(collected.skipped)} repos since {built['since']}")
+    return 0
+
+
 def main() -> int:
     args = _parse_args()
     selected = select_collectors(args.collector, merge_run=args.merge, enabled=enabled_collectors(load_settings(args.org)))
@@ -858,6 +889,7 @@ def main() -> int:
         "platform_trends": collect_platform_trends,
         "extension_points": collect_extension_points,
         "upgrade_cost": collect_upgrade_cost,
+        "activity": collect_activity,
     }
     target = _target(args.org)
     scope = Scope(repos=args.repo, merge=args.merge)

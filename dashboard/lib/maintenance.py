@@ -27,6 +27,7 @@ MODULARIZATION = "modularization.json"
 PLATFORM_TRENDS = "platform_trends.json"
 EXTENSION_POINTS = "extension_points.json"
 UPGRADE_COST = "upgrade_cost.json"
+ACTIVITY = "activity.json"
 FIXTURE_SUBDIR = "maintenance"
 
 

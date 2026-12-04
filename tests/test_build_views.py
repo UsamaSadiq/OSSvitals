@@ -443,3 +443,23 @@ def test_platform_carries_upgrade_cost(built):
     assert section["summary"]["deprecations"] == sum(row["deprecations"]["total"] for row in releases)
     assert section["deprecations_url"].startswith("https://github.com/openedx/public-engineering/issues")
     assert section["withdrawn"] == {"total": 3, "open": 0, "closed": 3}
+
+
+def test_activity_is_unavailable_without_its_maintenance_file(built):
+    _, files = built
+    assert files["activity.json"]["available"] is False
+
+
+def test_activity_carries_every_section_and_the_repo_rows(built):
+    from dashboard.lib import maintenance as maintenance_files
+    from dashboard.lib.views_maintenance import ACTIVITY_SECTIONS, build_activity
+
+    data, _ = built
+    sections = {name: {"value": name} for name in ACTIVITY_SECTIONS}
+    payload = {"metadata": {"generated_at": "2026-12-04T00:00:00+00:00", **sections}, "records": [{"repo_name": "o/a"}]}
+    ctx = BuildContext(data=data, generated_at=GENERATED_AT, maintenance={maintenance_files.ACTIVITY: payload})
+    view = build_activity(ctx)
+    assert view["available"] is True
+    assert view["collected_at"] == "2026-12-04T00:00:00+00:00"
+    assert all(view[name] == {"value": name} for name in ACTIVITY_SECTIONS)
+    assert view["repos"] == [{"repo_name": "o/a"}]

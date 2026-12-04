@@ -16,6 +16,10 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: "Community",
+    pages: [{ path: "/activity", title: "Activity" }],
+  },
+  {
     title: "Maintenance",
     pages: [
       { path: "/needing_attention", title: "Needing Attention" },

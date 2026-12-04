@@ -698,6 +698,74 @@ export const repoDetailSchema = view({
   ),
 });
 
+const activityMonthSchema = z.looseObject({
+  month: z.string(),
+  opened: int,
+  merged: int,
+  closed_unmerged: int,
+  open_at_end: int,
+  median_first_response_hours: nullableNumber,
+  answered_share: nullableNumber,
+  median_merge_hours: nullableNumber,
+  active_authors: int,
+  new_authors: int,
+  returning_authors: int,
+  outside_merged_share: nullableNumber,
+});
+
+export const REPO_ACTIVITY_STATUSES = ["active", "quiet", "stalled"] as const;
+
+const activityRepoSchema = z.looseObject({
+  repo_name: z.string(),
+  status: z.enum(REPO_ACTIVITY_STATUSES),
+  prs_recent: int,
+  merged_recent: int,
+  authors_recent: int,
+  open_prs: int,
+  waiting_prs: int,
+  median_first_response_hours_recent: nullableNumber,
+  last_merge: isoString.nullable(),
+});
+
+export const FIRST_PR_OUTCOMES = ["merged", "closed", "open_answered", "open_recent", "waiting"] as const;
+
+export const activitySchema = view({
+  available: z.boolean(),
+  collected_at: isoString.nullable().optional(),
+  refreshed_at: isoString.nullable().optional(),
+  since: isoString.optional(),
+  until: isoString.optional(),
+  note: z.string().optional(),
+  skipped_repos: z.array(z.string()).optional(),
+  thresholds: z.looseObject({ quiet_days: int, waiting_days: int, recent_days: int }).optional(),
+  totals: z
+    .looseObject({
+      prs: int,
+      merged: int,
+      authors: int,
+      outside_authors: int,
+      authors_recent: int,
+      new_authors_recent: int,
+      median_first_response_hours_recent: nullableNumber,
+      answered_share_recent: nullableNumber,
+      median_merge_hours_recent: nullableNumber,
+    })
+    .optional(),
+  months: z.array(activityMonthSchema).optional(),
+  funnel: z
+    .looseObject({ steps: z.array(z.looseObject({ step: z.string(), accounts: int, share: nullableNumber })) })
+    .optional(),
+  first_prs: z
+    .looseObject({
+      total: int,
+      outcomes: z.record(z.enum(FIRST_PR_OUTCOMES), int),
+      median_first_response_hours: nullableNumber,
+      answered_share: nullableNumber,
+    })
+    .optional(),
+  repos: z.array(activityRepoSchema).optional(),
+});
+
 export const VIEW_SCHEMAS = {
   meta: metaSchema,
   repos: reposSchema,
@@ -717,6 +785,7 @@ export const VIEW_SCHEMAS = {
   support_window: supportWindowSchema,
   platform: platformSchema,
   repo_detail: repoDetailSchema,
+  activity: activitySchema,
 } as const;
 
 export type ViewName = keyof typeof VIEW_SCHEMAS;
@@ -745,6 +814,11 @@ export type ComponentsView = View<"components">;
 export type UpgradesView = View<"upgrades">;
 export type SupportWindowView = View<"support_window">;
 export type PlatformView = View<"platform">;
+export type ActivityView = View<"activity">;
+export type ActivityMonth = z.infer<typeof activityMonthSchema>;
+export type ActivityRepo = z.infer<typeof activityRepoSchema>;
+export type RepoActivityStatus = ActivityRepo["status"];
+export type FirstPrOutcome = (typeof FIRST_PR_OUTCOMES)[number];
 export type Modularization = PlatformView["modularization"];
 export type PlatformTrends = NonNullable<PlatformView["trends"]>;
 export type TrendYear = NonNullable<PlatformTrends["years"]>[number];

@@ -7,7 +7,8 @@
     "pages",
     "collectors",
     "page_collectors",
-    "snapshot"
+    "snapshot",
+    "activity"
   ],
   "properties": {
     "version": {
@@ -39,7 +40,8 @@
         "modularization",
         "platform_trends",
         "extension_points",
-        "upgrade_cost"
+        "upgrade_cost",
+        "activity"
       ],
       "properties": {
         "upgrade_jobs": {
@@ -74,6 +76,9 @@
         },
         "upgrade_cost": {
           "type": "boolean"
+        },
+        "activity": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -92,7 +97,8 @@
           "catalog",
           "fix_prs",
           "support_windows",
-          "modularization"
+          "modularization",
+          "activity"
         ]
       }
     },
@@ -159,6 +165,46 @@
               "exclusiveMinimum": 0
             }
           }
+        }
+      }
+    },
+    "activity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "history_days",
+        "lookback_days",
+        "quiet_days",
+        "waiting_days",
+        "recent_days"
+      ],
+      "properties": {
+        "history_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lookback_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quiet_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "waiting_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "recent_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maintainer_logins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
         }
       }
     }
