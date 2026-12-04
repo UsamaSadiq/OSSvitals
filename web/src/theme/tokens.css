@@ -60,6 +60,7 @@
   --shadow-raised: 0 6px 16px rgb(0 0 0 / 0.35);
   --row-hover: color-mix(in srgb, var(--primary) 8%, transparent);
 
+  --font-source-sans-3: "Source Sans 3 Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --fs-h1: 2rem;
   --fs-h2: 1.375rem;

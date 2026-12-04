@@ -6,6 +6,9 @@ import { useView, type ViewState } from "./data/useView";
 import { DEFAULT_SITE_META, SiteMetaProvider, type SiteMeta } from "./layout/siteMeta";
 import { RouteError } from "./layout/RouteError";
 import { applyTenantTheme } from "./theme/tenantTheme";
+import { setFavicon } from "./theme/favicon";
+import { rememberedHome, rememberHome } from "./data/rememberedHome";
+import { DEFAULT_HOME } from "./pages/catalog";
 import { TenantProvider } from "./tenants/context";
 import { tenantFor } from "./tenants/registry";
 
@@ -21,20 +24,38 @@ const router = createBrowserRouter(tenant.routes.map(withErrorPages));
 function siteMetaFor(meta: ViewState<"meta">): SiteMeta {
   if (meta.status === "ready") return toSiteMeta(meta.data);
   if (meta.status === "error") return { ...DEFAULT_SITE_META, loadError: meta.error.message };
-  return DEFAULT_SITE_META;
+  return { ...DEFAULT_SITE_META, home: rememberedHome() };
 }
 
-function useTenantTheme(meta: ViewState<"meta">): void {
-  const theme = meta.status === "ready" ? meta.data.branding.theme : undefined;
+function useTenantLook(meta: ViewState<"meta">): void {
+  const branding = meta.status === "ready" ? meta.data.branding : undefined;
+  const theme = branding?.theme;
+  const font = branding?.font;
   const ready = meta.status === "ready";
   useEffect(() => {
-    if (ready) applyTenantTheme(theme);
-  }, [ready, theme]);
+    if (ready) applyTenantTheme({ theme, font });
+  }, [ready, theme, font]);
+}
+
+function useRememberedHome(meta: ViewState<"meta">): void {
+  const home = meta.status === "ready" ? (meta.data.home ?? DEFAULT_HOME) : undefined;
+  useEffect(() => {
+    if (home) rememberHome(home);
+  }, [home]);
+}
+
+function useTenantIcon(meta: ViewState<"meta">): void {
+  const icon = meta.status === "ready" ? meta.data.branding.logo?.src : undefined;
+  useEffect(() => {
+    if (icon) setFavicon(icon);
+  }, [icon]);
 }
 
 function useLoadedSiteMeta(): SiteMeta {
   const meta = useView("meta");
-  useTenantTheme(meta);
+  useTenantLook(meta);
+  useTenantIcon(meta);
+  useRememberedHome(meta);
   return useMemo(() => siteMetaFor(meta), [meta]);
 }
 

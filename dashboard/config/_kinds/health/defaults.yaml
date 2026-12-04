@@ -18,6 +18,9 @@ pages:
   - /components
   - /glossary
   - /scoring
+# The page the site opens on. Any other listed page takes over "/" and its nav section goes first; the Overview
+# then lives at /overview.
+home: /
 # Maintenance collectors (scripts/collect_maintenance.py). The ones that work for any GitHub org are on;
 # the Open edX ecosystem ones (edx-repo-tools upgrade jobs, the Backstage catalog, Tutor support
 # windows) are off until a tenant turns them on.

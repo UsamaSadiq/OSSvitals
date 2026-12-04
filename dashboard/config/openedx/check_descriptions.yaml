@@ -1,0 +1,9 @@
+# Open edX wording for the generic checks in _kinds/health/check_descriptions.yaml; wg-maintenance checks these
+# against the Open edX conventions.
+checks:
+  dependabot.exists:
+    source_url: "https://github.com/openedx/.github/blob/master/.github/dependabot.yml"
+  readme.getting-help:
+    description: "README links to the Open edX getting-help resources."
+  readme.security:
+    description: "README lists a security contact (security@openedx.org)."

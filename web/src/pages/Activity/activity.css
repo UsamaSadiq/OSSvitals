@@ -81,3 +81,24 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+.activity-intro--art {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.activity-intro__art {
+  width: 10rem;
+  height: 10rem;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+@media (max-width: 40rem) {
+  .activity-intro__art {
+    width: 5rem;
+    height: 5rem;
+  }
+}

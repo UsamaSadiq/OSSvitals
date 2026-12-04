@@ -90,3 +90,20 @@ def test_provisional_and_limitation_flags_are_carried():
 
     assert row["provisional"] is True
     assert row["limitation"] == "note"
+
+
+def test_readme_rule_names_every_sub_check_scoring_counts():
+    from dashboard.lib.scoring import _README_RULES
+
+    assert set(scoring_method.README_SUB_CHECKS) == set(_README_RULES)
+
+
+def test_readme_rule_names_only_the_sub_checks_the_snapshot_carries():
+    cfg = {"parse_rule": "readme_sub_checks"}
+    columns = frozenset({"readme.getting-help", "readme.security", "readme.bad_links", "readme.good_links"})
+    text = scoring_method.rule_text(cfg, columns)
+    assert "IRC" not in text and "mailing-list" not in text and "help link" in text
+    assert scoring_method.rule_text(cfg) == (
+        "share of README sub-checks that pass (help link, security contact, "
+        "no obsolete IRC or mailing-list references, no broken links, has working links), × 100"
+    )

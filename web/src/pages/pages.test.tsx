@@ -15,7 +15,7 @@ describe("NotFound", () => {
     renderRoute("/no/such/page");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go to the Overview" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
     await waitFor(() => expect(document.title).toBe("Page not found · Open edX Repo Health"));
   });
 });

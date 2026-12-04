@@ -15,9 +15,9 @@ function linkClassName({ isActive }: { isActive: boolean }): string {
 }
 
 export function Nav({ id, onNavigate }: { id: string; onNavigate?: () => void }) {
-  const { featureFlags, pages } = useSiteMeta();
+  const { featureFlags, pages, home } = useSiteMeta();
   const { sections: tenantSections } = useTenant();
-  const sections = visibleSections(tenantSections, { maintainerViews: featureFlags.enableMaintainerViews, manifest: pages });
+  const sections = visibleSections(tenantSections, { maintainerViews: featureFlags.enableMaintainerViews, manifest: pages, home });
 
   return (
     <nav id={id} className="nav" aria-label="Pages">

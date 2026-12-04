@@ -8,6 +8,11 @@ function scoresFileUrl(sourceUrl: string | undefined, org: string | undefined): 
   return `${sourceUrl.replace(/\/$/, "")}/blob/data/${org}/scores.json`;
 }
 
+function repoIconsByFullName(icons: Record<string, string> | undefined, org: string | undefined): Record<string, string> | undefined {
+  if (!icons || !org) return undefined;
+  return Object.fromEntries(Object.entries(icons).map(([repo, src]) => [`${org}/${repo}`, src]));
+}
+
 export function toSiteMeta(meta: MetaView, now: Date = new Date()): SiteMeta {
   const { branding, feature_flags: flags } = meta;
   const footer = branding.footer ?? {};
@@ -19,6 +24,11 @@ export function toSiteMeta(meta: MetaView, now: Date = new Date()): SiteMeta {
     tagline: branding.tagline,
     title: branding.site_title ?? branding.short_name,
     pages: meta.pages,
+    home: meta.home ?? "/",
+    homeConfirmed: true,
+    logo: branding.logo,
+    artwork: branding.artwork,
+    repoIcons: repoIconsByFullName(branding.repo_icons, meta.github_org),
     githubOrg: meta.github_org,
     unmaintainedGroup: meta.unmaintained_group ?? undefined,
     scoresFileUrl: scoresFileUrl(footer.source_url, meta.metadata.org),

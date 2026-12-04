@@ -12,6 +12,8 @@ describe("toSiteMeta", () => {
       tagline: "Visualization-first health insights for Open edX repositories",
       title: "Open edX Repo Health",
       githubOrg: "openedx",
+      home: "/",
+      homeConfirmed: true,
       unmaintainedGroup: "openedx-unmaintained",
       scoresFileUrl: "https://github.com/UsamaSadiq/OSSvitals/blob/data/openedx/scores.json",
       provenance: {

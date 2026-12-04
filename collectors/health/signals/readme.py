@@ -35,10 +35,6 @@ RESERVED_HOST = re.compile(r"^https?://([^/]+\.)?(example\.(com|org|net)|localho
 NO_LINKS = "[]"
 MAX_REDIRECTS = 5
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
-OBSOLETE_GUIDANCE = {
-    "readme.irc-missing": re.compile(r"(?i)`#?edx-code`? IRC channel"),
-    "readme.mailing-list-missing": re.compile(r"https?://groups.google.com/forum/#!forum/edx-code"),
-}
 
 
 class LinkState(Enum):
@@ -163,12 +159,6 @@ def _state_of(status: int) -> LinkState:
     return LinkState.BAD if status in BROKEN_STATUSES else LinkState.UNKNOWN
 
 
-def _obsolete_guidance_absent(text: str) -> dict[str, bool]:
-    """Upstream's inverted checks, True when the README avoids the obsolete channel, so readme_quality is judged
-    on the same six checks for every tenant."""
-    return {column: not pattern.search(text) for column, pattern in OBSOLETE_GUIDANCE.items()}
-
-
 def readme_columns(text: str | None, has_security_policy: bool, check_link: LinkChecker | None, max_links: int) -> dict[str, Any]:
     """``readme.bad_links`` anchors the readme_quality metric, so it is written whenever the README was judged:
     with no README there are no broken links and no working ones. With link checking off it stays absent."""
@@ -176,14 +166,12 @@ def readme_columns(text: str | None, has_security_policy: bool, check_link: Link
         return {
             "readme.getting-help": False,
             "readme.security": has_security_policy,
-            **_obsolete_guidance_absent(""),
             "readme.good_links": NO_LINKS,
             "readme.bad_links": NO_LINKS,
         }
     columns: dict[str, Any] = {
         "readme.getting-help": offers_help(text),
         "readme.security": has_security_policy or bool(SECURITY_CONTACT.search(text)),
-        **_obsolete_guidance_absent(text),
     }
     if check_link is None:
         return columns

@@ -9,6 +9,7 @@ import {
   HomeIcon,
   LayersIcon,
   ListIcon,
+  PulseIcon,
   RepoIcon,
   ShieldIcon,
   UpgradeIcon,
@@ -20,10 +21,12 @@ type PageIcon = ComponentType<{ className?: string }>;
 
 const PAGE_ICONS: Record<string, PageIcon> = {
   "/": HomeIcon,
+  "/overview": HomeIcon,
   "/repos": ListIcon,
   "/repo_detail": RepoIcon,
   "/failing_checks": XCircleIcon,
   "/what_changed": HistoryIcon,
+  "/activity": PulseIcon,
   "/needing_attention": AlertIcon,
   "/at_risk": ShieldIcon,
   "/ownership_views": UsersIcon,

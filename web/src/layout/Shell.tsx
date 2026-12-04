@@ -15,7 +15,7 @@ import { useSiteMeta } from "./siteMeta";
 const NAV_ID = "site-nav";
 
 export function Shell() {
-  const { shortName, loadError } = useSiteMeta();
+  const { shortName, logo, loadError } = useSiteMeta();
   const [menuOpen, setMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const palette = useCommandPalette();
@@ -47,7 +47,8 @@ export function Shell() {
           Menu
         </button>
         <Link to="/" className="header__wordmark">
-          {shortName}
+          <span className="header__name">{shortName}</span>
+          {logo && <img className="header__logo" src={logo.src} alt="" width={28} height={28} />}
         </Link>
         <FreshnessChip />
         <div className="header__actions">

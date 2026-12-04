@@ -24,11 +24,9 @@ def test_rst_hyperlinks_and_parenthesised_urls_are_links():
     assert offers_help(text) is True
 
 
-def test_the_obsolete_channel_checks_pass_unless_the_readme_names_them():
-    clean = readme_columns("# Tool", has_security_policy=False, check_link=None, max_links=0)
-    assert clean["readme.irc-missing"] is True and clean["readme.mailing-list-missing"] is True
-    stale = readme_columns("Join the `#edx-code` IRC channel", has_security_policy=False, check_link=None, max_links=0)
-    assert stale["readme.irc-missing"] is False
+def test_the_open_edx_channel_checks_are_left_to_openedx():
+    columns = readme_columns("Join the `#edx-code` IRC channel", has_security_policy=False, check_link=None, max_links=0)
+    assert "readme.irc-missing" not in columns and "readme.mailing-list-missing" not in columns
 
 
 def test_links_are_deduplicated_trimmed_and_capped():
@@ -97,8 +95,6 @@ def test_a_repo_without_a_readme_is_measured_as_failing_help_with_no_working_lin
     assert result == {
         "readme.getting-help": False,
         "readme.security": False,
-        "readme.irc-missing": True,
-        "readme.mailing-list-missing": True,
         "readme.good_links": "[]",
         "readme.bad_links": "[]",
     }

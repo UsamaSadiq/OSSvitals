@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
 import { Shell } from "../../layout/Shell";
 import { NotFound } from "../../pages/NotFound";
-import { Overview } from "../../pages/Overview/Overview";
-import { NAV_SECTIONS, SUB_PAGES } from "../../pages/catalog";
+import { HomeRoute, OverviewAliasRoute } from "../../pages/HomeRoute";
+import { NAV_SECTIONS, OVERVIEW_ALIAS, SUB_PAGES } from "../../pages/catalog";
 import { ListedPage } from "../../pages/ListedPage";
 import { PageLoader, PORTED_PAGES } from "../../pages/lazyPages";
 import type { PageEntry, Tenant } from "../../tenants/types";
@@ -23,7 +23,8 @@ const routes: RouteObject[] = [
   {
     element: <Shell />,
     children: [
-      { index: true, element: <Overview /> },
+      { index: true, element: <HomeRoute /> },
+      { path: OVERVIEW_ALIAS, element: <OverviewAliasRoute /> },
       ...SUB_PAGES.map((page) => ({ path: page.path, element: pageElement(page) })),
       { path: "*", element: <NotFound /> },
     ],

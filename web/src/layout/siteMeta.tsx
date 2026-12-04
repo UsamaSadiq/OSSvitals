@@ -25,12 +25,25 @@ export interface CatalogMeta {
   specUrl?: string;
 }
 
+export interface BrandImage {
+  src: string;
+  alt: string;
+}
+
 export interface SiteMeta {
   name: string;
   shortName: string;
   tagline: string;
   title: string;
   pages?: readonly string[];
+  /** The page "/" opens on; undefined until meta loads. */
+  home?: string;
+  /** False while home is only remembered from the last visit, before meta.json says it. */
+  homeConfirmed?: boolean;
+  logo?: { src: string };
+  artwork?: BrandImage;
+  /** Icon paths by full repository name (org/repo). */
+  repoIcons?: Readonly<Record<string, string>>;
   githubOrg?: string;
   unmaintainedGroup?: string;
   scoresFileUrl?: string;
