@@ -23,11 +23,12 @@ function usePrefetchedOverview(waiting: boolean): void {
   }, [waiting, org]);
 }
 
-/** "/" is the tenant's home page; until meta says which one, nothing is drawn so the Overview never flashes first. */
+/** "/" is the tenant's home page. Until meta.json confirms which one, nothing is drawn: a remembered home only orders
+ * the nav, so a tenant that changed its home never sends "/" somewhere stale. */
 export function HomeRoute() {
-  const { home, loadError } = useSiteMeta();
-  const waiting = home === undefined && !loadError;
-  usePrefetchedOverview(waiting);
+  const { home, homeConfirmed, loadError } = useSiteMeta();
+  const waiting = !homeConfirmed && !loadError;
+  usePrefetchedOverview(waiting && (home === undefined || opensOnOverview(home)));
   if (waiting) return null;
   if (home === undefined || opensOnOverview(home)) return <Overview />;
   return <Navigate to={home} replace />;
@@ -35,8 +36,8 @@ export function HomeRoute() {
 
 /** The Overview at its alias, for a tenant whose home is another page; anyone else is sent back to "/". */
 export function OverviewAliasRoute() {
-  const { home, loadError } = useSiteMeta();
-  if (home === undefined && !loadError) return null;
+  const { home, homeConfirmed, loadError } = useSiteMeta();
+  if (!homeConfirmed && !loadError) return null;
   if (home !== undefined && opensOnOverview(home)) return <Navigate to={DEFAULT_HOME} replace />;
   return (
     <ListedPage page={OVERVIEW}>

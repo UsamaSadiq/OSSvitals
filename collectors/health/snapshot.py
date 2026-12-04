@@ -10,6 +10,9 @@ import pandas as pd
 from dashboard.lib.fixtures import HISTORY_FILENAME, SNAPSHOT_FILENAME
 
 TIMESTAMP = "TIMESTAMP"
+# Columns this collector wrote once and no longer does. Dropped from the carried-over history too, so earlier
+# snapshots are scored on the same checks as today's and a method change does not read as every repo slipping.
+RETIRED_COLUMNS = ("readme.irc-missing", "readme.mailing-list-missing")
 LEADING_COLUMNS = ["repo_name", TIMESTAMP]
 
 
@@ -23,6 +26,7 @@ def merged_history(previous: pd.DataFrame | None, today: pd.DataFrame, today_dat
     """Today's block replaces any earlier run on the same date; blocks older than ``history_days`` drop off."""
     if previous is None or previous.empty:
         return today
+    previous = previous.drop(columns=list(RETIRED_COLUMNS), errors="ignore")
     stamps = pd.to_datetime(previous[TIMESTAMP], errors="coerce").dt.date
     cutoff = today_date - timedelta(days=history_days)
     kept = previous[(stamps != today_date) & (stamps > cutoff)]

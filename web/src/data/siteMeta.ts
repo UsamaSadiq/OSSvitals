@@ -25,6 +25,7 @@ export function toSiteMeta(meta: MetaView, now: Date = new Date()): SiteMeta {
     title: branding.site_title ?? branding.short_name,
     pages: meta.pages,
     home: meta.home ?? "/",
+    homeConfirmed: true,
     logo: branding.logo,
     artwork: branding.artwork,
     repoIcons: repoIconsByFullName(branding.repo_icons, meta.github_org),

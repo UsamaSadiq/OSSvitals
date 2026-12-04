@@ -38,6 +38,8 @@ export interface SiteMeta {
   pages?: readonly string[];
   /** The page "/" opens on; undefined until meta loads. */
   home?: string;
+  /** False while home is only remembered from the last visit, before meta.json says it. */
+  homeConfirmed?: boolean;
   logo?: BrandImage;
   artwork?: BrandImage;
   /** Icon paths by full repository name (org/repo). */

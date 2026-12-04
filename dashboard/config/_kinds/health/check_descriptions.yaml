@@ -50,7 +50,7 @@ checks:
     source_url: "https://open-edx-proposals.readthedocs.io/en/latest/architectural-decisions/oep-0030-arch-pii-markup.html"
   readme.getting-help:
     title: "README: Getting Help"
-    description: "README tells people where to get help: a help, support, questions or community section."
+    description: "README tells people where to get help: a help, support, questions or community section, or a link to issues, discussions, a chat or a forum."
   readme.security:
     title: "README: Security Contact"
     description: "README or a SECURITY file says how to report a vulnerability."

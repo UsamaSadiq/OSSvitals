@@ -42,9 +42,15 @@ describe("a tenant that opens on another page", () => {
   });
 
   it("draws nothing at / until meta says where home is", () => {
-    const { router } = renderRoute("/", { ...OPENEDX_SITE_META, home: undefined });
+    const { router } = renderRoute("/", { ...OPENEDX_SITE_META, home: undefined, homeConfirmed: false });
     expect(router.state.location.pathname).toBe("/");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it("does not follow a remembered home until meta.json confirms it", () => {
+    const { router } = renderRoute("/", { ...ACTIVITY_HOME, homeConfirmed: false });
+    expect(router.state.location.pathname).toBe("/");
+    expect(navLinks()[0]?.getAttribute("href")).toBe("/activity");
   });
 
   it("sends /overview back to / for a tenant whose home is the Overview", async () => {
