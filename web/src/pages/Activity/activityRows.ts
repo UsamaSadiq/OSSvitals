@@ -12,9 +12,9 @@ export interface Series {
 }
 
 export const OPENED: Series = { key: "opened", label: "Opened", fill: "var(--chart-bar)" };
-export const MERGED: Series = { key: "merged", label: "Merged", fill: "var(--warn)" };
-export const NEW_AUTHORS: Series = { key: "new", label: "First pull request", fill: "var(--chart-bar)" };
-export const RETURNING_AUTHORS: Series = { key: "returning", label: "Returning", fill: "var(--border-strong)" };
+export const MERGED: Series = { key: "merged", label: "Merged", fill: "var(--cat-2)" };
+export const NEW_AUTHORS: Series = { key: "new", label: "First pull request", fill: "var(--cat-2)" };
+export const RETURNING_AUTHORS: Series = { key: "returning", label: "Returning", fill: "var(--cat-7)" };
 
 interface Point {
   month: string;
