@@ -1,0 +1,76 @@
+.activity-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem 1.5rem;
+}
+
+.activity-section {
+  margin-block-end: 2rem;
+}
+
+.activity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.activity-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.activity-legend__swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+}
+
+.activity-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.activity-funnel {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.activity-funnel th,
+.activity-funnel td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+}
+
+.activity-funnel .numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-outcomes {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.5rem;
+}
+
+.activity-outcomes div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-block: 0.3rem;
+}
+
+.activity-outcomes dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

@@ -2,12 +2,15 @@
 # Archived repositories and forks stay out by default; .github is excluded by the kind default.
 snapshot:
   collect: true
+collectors:
+  activity: true
 pages:
   - /
   - /repos
   - /repo_detail
   - /failing_checks
   - /what_changed
+  - /activity
   - /needing_attention
   - /glossary
   - /scoring

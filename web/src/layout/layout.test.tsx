@@ -24,6 +24,7 @@ describe("Nav", () => {
       "Repo Detail",
       "Failing Checks",
       "What Changed",
+      "Activity",
       "Needing Attention",
       "At Risk",
       "Owners",
