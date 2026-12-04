@@ -109,7 +109,7 @@ export function contributorsChart(months: readonly ActivityMonth[]): Chart | nul
     spec: {
       options: { ...options, x: { ...options.x, type: "band" as const, padding: 0.25 } },
       marks: [
-        { type: "barY", data: bars, options: { x: "label", y: "value", fill: "fill", stroke: "var(--surface)", strokeWidth: 1 } },
+        { type: "barY", data: bars, options: { x: "label", y: "value", fill: "fill", stroke: "var(--surface)", strokeWidth: 2 } },
         tipMark(bars, "x", { x: "label", y: "value", title: "tip" }),
       ],
     },

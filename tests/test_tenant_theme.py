@@ -23,7 +23,7 @@ TEXT_PAIRS = [
     ("primary", "page"),
     ("primary", "surface"),
     ("primary", "surface-alt"),
-    *((status, background) for status in ("warn", "success", "fail") for background in ("page", "surface")),
+    *((status, background) for status in ("warn", "success", "fail") for background in ("page", "surface", "surface-alt")),
     ("on-primary", "sidebar-from"),
     ("on-primary", "sidebar-to"),
     ("table-head-text", "table-head-bg"),
