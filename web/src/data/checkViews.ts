@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { FLEET_VIEWS } from "../kinds/fleet/schemas.ts";
 import { parseView } from "./parse.ts";
-import { VIEW_NAMES, viewFileName } from "./schemas.ts";
+import { VIEW_NAMES, viewFileName, type ViewName } from "./schemas.ts";
 
 export type TenantKind = "health" | "fleet";
 export type ReadView = (file: string) => Promise<unknown | undefined>;
@@ -13,7 +13,14 @@ interface Check {
   parse: (raw: unknown) => unknown;
 }
 
-const HEALTH_CHECKS: Check[] = VIEW_NAMES.map((name) => ({ file: viewFileName(name), required: true, parse: (raw) => parseView(name, raw) }));
+/** Views added after a tenant last published: absent until its next build-scores run, and only read by an opt-in page. */
+const LATE_HEALTH_VIEWS: ReadonlySet<ViewName> = new Set<ViewName>(["activity"]);
+
+const HEALTH_CHECKS: Check[] = VIEW_NAMES.map((name) => ({
+  file: viewFileName(name),
+  required: !LATE_HEALTH_VIEWS.has(name),
+  parse: (raw) => parseView(name, raw),
+}));
 
 const SITE_META = "meta.json";
 

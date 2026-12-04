@@ -16,6 +16,14 @@ function readFrom(views: Record<string, unknown>): ReadView {
 }
 
 describe("checkViews", () => {
+  it("lets a health tenant published before the activity view skip it, but still checks its shape", async () => {
+    const absent = await checkViews("health", readFrom({}));
+    expect(absent.find((result) => result.file === "activity.json")).toMatchObject({ required: false, outcome: "absent" });
+    expect(absent.find((result) => result.file === "repos.json")).toMatchObject({ required: true, outcome: "fail" });
+    const wrong = await checkViews("health", readFrom({ "activity.json": { available: "yes" } }));
+    expect(wrong.find((result) => result.file === "activity.json")?.outcome).toBe("fail");
+  });
+
   it("accepts the published fleet fixtures", async () => {
     const results = await checkViews("fleet", async (file) => fixture(file));
     expect(results.filter((result) => result.outcome !== "ok").map(({ file, outcome }) => [file, outcome])).toEqual([["pins.json", "absent"]]);
@@ -48,8 +56,8 @@ describe("checkViews", () => {
     expect(results.filter((result) => result.outcome === "fail").map(({ file, required }) => [file, required])).toEqual([["updates.json", false]]);
   });
 
-  it("requires every health view", async () => {
-    const results = await checkViews("health", readFrom({}));
+  it("requires every health view but the late activity one", async () => {
+    const results = (await checkViews("health", readFrom({}))).filter((result) => result.file !== "activity.json");
     expect(results.length).toBeGreaterThan(0);
     expect(results.every((result) => result.outcome === "fail" && result.message?.endsWith("missing"))).toBe(true);
   });
