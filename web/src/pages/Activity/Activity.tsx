@@ -11,7 +11,7 @@ import { FIRST_PR_OUTCOMES, type ActivityRepo, type ActivityView } from "../../d
 import { useView } from "../../data/useView";
 import { formatNumber, formatUtcDate, refreshedNote } from "../../format";
 import { usePageTitle } from "../../layout/pageTitle";
-import { useSiteMeta } from "../../layout/siteMeta";
+import { useSiteMeta, type BrandImage, type Voice } from "../../layout/siteMeta";
 import { SiteFreshnessBanner } from "../../layout/SiteFreshnessBanner";
 import {
   contributorsChart,
@@ -31,16 +31,17 @@ import {
 } from "./activityRows";
 import "./activity.css";
 
+function swatchClass(series: Series): string {
+  if (!series.line) return "activity-legend__swatch";
+  return `activity-legend__swatch activity-legend__swatch--${series.dashed ? "dashed" : "line"}`;
+}
+
 function Legend({ series }: { series: readonly Series[] }) {
   return (
     <ul className="activity-legend">
       {series.map((item) => (
         <li key={item.key}>
-          <span
-            className={item.dashed ? "activity-legend__swatch activity-legend__swatch--dashed" : "activity-legend__swatch"}
-            style={{ background: item.dashed ? undefined : item.fill, borderColor: item.fill }}
-            aria-hidden="true"
-          />
+          <span className={swatchClass(item)} style={item.line ? { borderColor: item.fill } : { background: item.fill }} aria-hidden="true" />
           {item.label}
         </li>
       ))}
@@ -48,10 +49,20 @@ function Legend({ series }: { series: readonly Series[] }) {
   );
 }
 
-function ChartSection({ id, title, caption, chart, legend }: { id: string; title: string; caption: string; chart: Chart | null; legend?: readonly Series[] }) {
+interface ChartSectionProps {
+  id: string;
+  title: string;
+  caption: string;
+  chart: Chart | null;
+  legend?: readonly Series[];
+  motto?: string;
+}
+
+function ChartSection({ id, title, caption, chart, legend, motto }: ChartSectionProps) {
   return (
     <section className="activity-section" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
+      {motto && <p className="activity-motto">{motto}</p>}
       <p className="caption">{caption}</p>
       {chart ? (
         <ChartFigure chart={chart}>{legend && <Legend series={legend} />}</ChartFigure>
@@ -140,7 +151,7 @@ function repoColumns(days: number): Column<ActivityRepo>[] {
       key: "status",
       header: "Status",
       cell: (row) => (
-        <span title={STATUS[row.status].help}>
+        <span>
           <Badge tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Badge>
         </span>
       ),
@@ -182,6 +193,7 @@ function Repositories({ view }: { view: ActivityView }) {
 
 function Report({ view }: { view: ActivityView }) {
   const months = view.months ?? [];
+  const { voice } = useSiteMeta();
   return (
     <>
       <p className="caption">
@@ -203,6 +215,7 @@ function Report({ view }: { view: ActivityView }) {
         title="Responsiveness"
         caption="Median hours from an outside contributor opening a pull request to the first maintainer comment or review, or a merge, by the month it opened. Unanswered pull requests are left out of the median; hover a point for the share answered."
         chart={responseChart(months)}
+        motto={voice.responsiveness}
       />
       <Newcomers view={view} />
       <Repositories view={view} />
@@ -220,17 +233,28 @@ function ActivityContent() {
   return <Report view={activity.data} />;
 }
 
+function Artwork({ artwork, invite }: { artwork: BrandImage; invite: Voice["invite"] }) {
+  const image = <img className="activity-intro__art" src={artwork.src} alt={artwork.alt} width={160} height={160} />;
+  if (!invite) return image;
+  return (
+    <a className="activity-intro__invite" href={invite.url}>
+      {image}
+      <span className="activity-intro__invite-label">{invite.label}</span>
+    </a>
+  );
+}
+
 function Intro() {
-  const { artwork } = useSiteMeta();
+  const { artwork, voice } = useSiteMeta();
   return (
     <div className={artwork ? "activity-intro activity-intro--art" : "activity-intro"}>
       <div>
         <h1 id="page-title">Activity</h1>
         <p className="page-lede">
-          How pull requests move through the org over time, who opens them, and how quickly they get a reply.
+          How pull requests move through the org over time, how many people open them, and how quickly they get a reply.
         </p>
       </div>
-      {artwork && <img className="activity-intro__art" src={artwork.src} alt={artwork.alt} width={160} height={160} />}
+      {artwork && <Artwork artwork={artwork} invite={voice.invite} />}
     </div>
   );
 }

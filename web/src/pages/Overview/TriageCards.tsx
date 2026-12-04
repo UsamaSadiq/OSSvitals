@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { Link } from "react-router";
+import { CheckIcon } from "../../components/icons";
 import { formatNumber } from "../../format";
+import type { FreshnessBannerProps } from "../../layout/FreshnessBanner";
 import { countText, FAILING_JOBS, REPOSITORIES, type CountNoun } from "../../layout/navCounts";
 import { PageIcon } from "../../layout/navIcons";
 import { CATALOG_PATH, usePageListed, useSiteMeta } from "../../layout/siteMeta";
@@ -10,6 +12,8 @@ import {
   useCatalogProblemCount,
   useFailingUpgradeCount,
 } from "../../layout/usePageCounts";
+
+type FreshnessLevel = FreshnessBannerProps["level"];
 
 export interface TriageItem {
   path: string;
@@ -49,19 +53,33 @@ export function triageLabel(item: TriageItem, count: number): string {
   return `${item.title}: ${countText(count, item.noun)}`;
 }
 
+export const DEFAULT_ALL_CLEAR = "Nothing to act on right now.";
+
+/** A zero is good news only when the data behind it is current; a stale zero may just be a missed run. */
+export function isAllClear(count: number, freshness: FreshnessLevel | undefined): boolean {
+  return count === 0 && freshness !== "stale" && freshness !== "critical";
+}
+
 function TriageCard({ item, count }: { item: TriageItem; count: number | null }) {
   const descriptionId = useId();
+  const { freshness, voice } = useSiteMeta();
   if (count === null) return null;
+  const clear = isAllClear(count, freshness?.level);
   return (
     <li>
-      <Link className="triage-card" to={item.path} aria-label={triageLabel(item, count)} aria-describedby={descriptionId}>
+      <Link
+        className={clear ? "triage-card triage-card--clear" : "triage-card"}
+        to={item.path}
+        aria-label={triageLabel(item, count)}
+        aria-describedby={descriptionId}
+      >
         <span className="triage-card__head">
-          <PageIcon path={item.path} className="triage-card__icon" />
+          {clear ? <CheckIcon className="triage-card__icon" /> : <PageIcon path={item.path} className="triage-card__icon" />}
           <span className="triage-card__title">{item.title}</span>
         </span>
         <span className="triage-card__count">{formatNumber(count)}</span>
         <span className="triage-card__description" id={descriptionId}>
-          {item.description}
+          {clear ? (voice.allClear ?? DEFAULT_ALL_CLEAR) : item.description}
         </span>
       </Link>
     </li>

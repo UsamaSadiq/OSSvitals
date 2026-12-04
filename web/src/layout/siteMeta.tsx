@@ -30,6 +30,15 @@ export interface BrandImage {
   alt: string;
 }
 
+export interface Voice {
+  allClear?: string;
+  notFoundTitle?: string;
+  notFoundBody?: string;
+  responsiveness?: string;
+  invite?: { label: string; url: string };
+  playful?: boolean;
+}
+
 export interface SiteMeta {
   name: string;
   shortName: string;
@@ -44,6 +53,7 @@ export interface SiteMeta {
   artwork?: BrandImage;
   /** Icon paths by full repository name (org/repo). */
   repoIcons?: Readonly<Record<string, string>>;
+  voice: Voice;
   githubOrg?: string;
   unmaintainedGroup?: string;
   scoresFileUrl?: string;
@@ -68,6 +78,7 @@ export const DEFAULT_SITE_META: SiteMeta = {
   title: "Repo Health",
   provenance: {},
   catalog: {},
+  voice: {},
   footer: {
     sourceUrl: "https://github.com/UsamaSadiq/OSSvitals",
     privacyUrl: "https://github.com/UsamaSadiq/OSSvitals/blob/main/docs/PRIVACY.md",

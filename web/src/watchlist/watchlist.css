@@ -47,3 +47,13 @@
 .watch-button--compact:hover {
   color: var(--text);
 }
+
+.watch-button[aria-pressed="true"] .watch-button__icon {
+  animation: watch-pop 160ms ease-out;
+}
+
+@keyframes watch-pop {
+  50% {
+    transform: scale(1.3);
+  }
+}

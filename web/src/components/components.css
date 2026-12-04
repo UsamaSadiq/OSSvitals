@@ -511,12 +511,27 @@
 
 .repo-name__icon {
   display: inline-block;
-  width: 1em;
-  height: 1em;
-  margin-right: 0.35em;
-  vertical-align: -0.125em;
-  border-radius: 3px;
+  box-sizing: border-box;
+  width: 1.3em;
+  height: 1.3em;
+  margin-right: 0.4em;
+  padding: 1px;
+  vertical-align: -0.3em;
+  background: #f4f6ef;
+  border-radius: 4px;
   object-fit: contain;
+}
+
+.repo-name__icon--blank {
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+
+.repo-header .repo-name__icon {
+  width: 1.6em;
+  height: 1.6em;
+  padding: 2px;
+  border-radius: 6px;
 }
 
 .repo-name__org {

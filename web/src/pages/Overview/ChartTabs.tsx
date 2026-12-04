@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { EmptyState } from "../../components/EmptyState";
 import { Tabs, type TabItem } from "../../components/Tabs";
 import { categoryPassRateChart, FAILING_CHECKS_PATH, gradeDistributionChart, topFailingChart } from "../../components/charts";
-import { gradeHistoryChart, type GradeHistory } from "../../components/gradeHistoryChart";
+import { gradeHistoryChart, gradeSnapshots, type GradeHistory } from "../../components/gradeHistoryChart";
 import type { HistoryView, OverviewView } from "../../data/schemas";
 import { ChartPanel } from "./ChartPanel";
 import { GradeLegend } from "./GradeLegend";
@@ -56,8 +56,9 @@ function GradesOverTimePanel({ history }: { history: GradeHistory }) {
   );
 }
 
+/** One snapshot is not a trend: the tab opens on the distribution until there is a second. */
 function gradesOverTimeTab(history: GradeHistory | null): TabItem[] {
-  if (!history) return [];
+  if (!history || gradeSnapshots(history).length < 2) return [];
   return [{ id: "trend", label: "Grades over time", content: () => <GradesOverTimePanel history={history} /> }];
 }
 

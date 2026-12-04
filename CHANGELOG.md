@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Tenant voice: an optional `voice` block in `org_branding.yaml` for a tenant's own wording, each key falling back to the neutral text: `all_clear` (an Overview triage card whose count is zero and whose data is current, now shown with a check), `not_found_title` and `not_found_body` (the not-found page, with the tenant's artwork), `responsiveness` (a line under the Activity Responsiveness heading), `invite` (turns the Activity artwork into a link with a caption) and `playful` (a small tilt on the header icon). Necoz uses its own mottos and links the "Come on!" UFO to its good first issues.
+- Repository icons are larger, sit on a light backing so dark artwork shows on the dark theme, and a tenant with icons keeps an empty slot for a repository without one so names line up. The Watch star pops once when turned on.
 - A health tenant can open on a page other than the Overview: `home` in its `health.yaml` (default `/`) must be a published page; `/` then redirects there, that page's nav section goes first, and the Overview moves to `/overview`.
 - Tenant brand images and font: `logo` (header icon after the short name, and the tab icon), `artwork` (beside the Activity intro) and `font` in `org_branding.yaml`. Images ship under `web/public/brand/<org>/`; the font is one the site bundles (Source Sans 3 is now bundled and only downloaded where a tenant uses it). Necoz opens on Activity, shows its pixel-cat icon, the "Come on!" UFO artwork and is-kit.dev's Source Sans 3.
 - Activity has a nav icon.
@@ -55,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgrades page: repository names in every table link to the repo on GitHub, and the Redundant PRs tab is hidden when no redundant PRs were found.
 
 ### Fixed
+- Activity says how many people open pull requests rather than "who opens them", which the aggregates-only data never shows; repository status help no longer hides in a hover-only tooltip; the Pull requests legend draws both series as lines.
+- Overview: when the top and bottom five share repositories (a small org) one "Ranked by score" list replaces them; "Grades over time" waits for a second snapshot and ticks small repository axes at whole numbers.
+- Repo Detail: a category with one or two measured checks shows "0 of 1 pass" instead of a percentage.
 - `data_branch_export.sh` exports only public tenants listed in `tenants.json`; before, any unlisted folder on the `data` branch reached the bundle and the public bucket.
 - Fleet: a fork of an upstream that tags releases without publishing them (Zammad) is judged against the newest upstream release tag in its history, not the development branch, for advisories and the release gap. Zammad was critical on 15 severe advisories published since its last `develop` merge; none affect 7.2.2, the release it ships.
 - Fleet: an advisory whose version range names releases upstream could not have reached (Plane's `< 1.17`, fixed in 1.18.0, while Plane's newest release is v1.4.3) is undetermined rather than affecting, and counted in `advisories.undetermined_fork_release`. The app page marks such advisories "undetermined for our base version".
