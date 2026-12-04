@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from collectors.activity import measures
 from collectors.activity.measures import Thresholds
@@ -48,9 +48,30 @@ class ActivitySettings:
         return self.chart_start(now) - timedelta(days=self.lookback_days)
 
 
-def collect_pulls(owner: str, repos: list[str], since: datetime, source: PullSource, automation: Automation) -> list[Pull]:
-    parsed = (parse_pull(f"{owner}/{name}", node, automation) for name in repos for node in source(owner, name, since))
+@dataclass(frozen=True)
+class Collected:
+    pulls: list[Pull]
+    skipped: list[str]
+
+
+def _repo_pulls(owner: str, name: str, since: datetime, source: PullSource, automation: Automation) -> list[Pull]:
+    parsed = (parse_pull(f"{owner}/{name}", node, automation) for node in source(owner, name, since))
     return [pull for pull in parsed if pull is not None]
+
+
+def collect_pulls(owner: str, repos: list[str], since: datetime, source: PullSource, automation: Automation) -> Collected:
+    """One repo GitHub cannot serve whole is left out and named, rather than holding back the rest of the org."""
+    pulls: list[Pull] = []
+    skipped: list[str] = []
+    for name in repos:
+        try:
+            pulls += _repo_pulls(owner, name, since, source, automation)
+        except RuntimeError as error:
+            print(f"::warning::Activity: {owner}/{name} left out: {error}")
+            skipped.append(f"{owner}/{name}")
+    if repos and len(skipped) == len(repos):
+        raise RuntimeError("no repository could be read")
+    return Collected(pulls, skipped)
 
 
 def window_start(pulls: list[Pull], chart_start: datetime) -> datetime:
@@ -66,15 +87,17 @@ def by_repo(pulls: list[Pull], repos: list[str], owner: str) -> dict[str, list[P
     return groups
 
 
-def build(owner: str, repos: list[str], pulls: list[Pull], now: datetime, settings: ActivitySettings) -> dict[str, Any]:
+def build(owner: str, repos: list[str], pulls: list[Pull], now: datetime, settings: ActivitySettings, skipped: Sequence[str] = ()) -> dict[str, Any]:
     start = window_start(pulls, settings.chart_start(now))
     thresholds = settings.thresholds
-    repo_rows = [measures.repo_row(name, own, now, thresholds) for name, own in sorted(by_repo(pulls, repos, owner).items())]
+    measured = [name for name in repos if f"{owner}/{name}" not in skipped]
+    repo_rows = [measures.repo_row(name, own, now, thresholds) for name, own in sorted(by_repo(pulls, measured, owner).items())]
     return {
         "since": start.date().isoformat(),
         "until": now.date().isoformat(),
         "thresholds": {"quiet_days": thresholds.quiet_days, "waiting_days": thresholds.waiting_days, "recent_days": thresholds.recent_days},
         "note": NOTE,
+        "skipped_repos": sorted(skipped),
         "totals": measures.totals(pulls, start, now, thresholds),
         "months": measures.monthly(pulls, months_between(start, now), now),
         "funnel": measures.funnel(pulls, start),

@@ -73,7 +73,7 @@ function Headline({ view }: { view: ActivityView }) {
       <KpiTile
         label="Median time to a first reply"
         value={formatHours(totals.median_first_response_hours_recent)}
-        help={`Pull requests contributors outside the maintainers opened in the last ${days} days. A merge by someone else counts as a reply.${answeredNote(totals.answered_share_recent)}`}
+        help={`Pull requests contributors outside the maintainers opened in the last ${days} days, until a maintainer comments, reviews or merges.${answeredNote(totals.answered_share_recent)}`}
       />
       <KpiTile label="Median time to merge" value={formatHours(totals.median_merge_hours_recent)} help={`Merged pull requests opened in the last ${days} days.`} />
     </div>
@@ -163,7 +163,7 @@ function Repositories({ view }: { view: ActivityView }) {
         count={repos.length}
         description={
           thresholds
-            ? `Waiting on a reply: a contributor's ready pull request has had no reply for over ${thresholds.waiting_days} days. Active: maintainers merged or replied in the last ${thresholds.quiet_days} days. Quiet: neither, which is what a finished, stable project looks like.`
+            ? `Waiting on a reply: a contributor's ready pull request has had no maintainer reply for over ${thresholds.waiting_days} days. Active: a person merged or a maintainer replied in the last ${thresholds.quiet_days} days. Quiet: neither, which is what a finished, stable project looks like.`
             : undefined
         }
         columns={repoColumns(days)}
@@ -182,6 +182,7 @@ function Report({ view }: { view: ActivityView }) {
       <p className="caption">
         Pull requests since {view.since ? formatUtcDate(view.since) : "the start"}, collected {view.collected_at ? formatUtcDate(view.collected_at) : "recently"}.
         {refreshedNote(view.collected_at ?? null, view.refreshed_at ?? null)} {view.note}
+        {view.skipped_repos?.length ? ` Left out, too many pull requests to read: ${view.skipped_repos.join(", ")}.` : ""}
       </p>
       <Headline view={view} />
       <ChartSection id="activity-flow" title="Pull requests" caption="Opened and merged each month, bots included. The last month is still running." chart={flowChart(months)} legend={[OPENED, MERGED]} />
@@ -195,7 +196,7 @@ function Report({ view }: { view: ActivityView }) {
       <ChartSection
         id="activity-response"
         title="Responsiveness"
-        caption="Median hours from an outside contributor opening a pull request to the first comment, review or merge by someone else, by the month it opened. Unanswered pull requests are left out of the median; hover a point for the share answered."
+        caption="Median hours from an outside contributor opening a pull request to the first maintainer comment or review, or a merge, by the month it opened. Unanswered pull requests are left out of the median; hover a point for the share answered."
         chart={responseChart(months)}
       />
       <Newcomers view={view} />

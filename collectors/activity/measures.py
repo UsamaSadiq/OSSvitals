@@ -165,8 +165,11 @@ def repo_status(last_activity: datetime | None, waiting: int, now: datetime, thr
 
 
 def maintainer_activity(pulls: Iterable[Pull]) -> datetime | None:
-    """The latest merge or answer: a bot opening pull requests is not someone looking after the repo."""
-    return max((moment for pull in pulls for moment in (pull.merged, pull.first_response) if moment), default=None)
+    """The latest merge by a person or maintainer answer: a bot opening or merging pull requests is not someone
+    looking after the repo."""
+    merges = (pull.merged for pull in pulls if pull.merged_by_person)
+    answers = (pull.first_response for pull in pulls)
+    return max((moment for moment in (*merges, *answers) if moment), default=None)
 
 
 def repo_row(name: str, pulls: list[Pull], now: datetime, thresholds: Thresholds) -> dict[str, Any]:

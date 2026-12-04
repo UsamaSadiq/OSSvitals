@@ -1,4 +1,4 @@
-"""Pull requests of one repository: every one created since a date, and every one still open however old."""
+"""Pull requests of one repository: every one updated since a date, and every one still open however old."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -8,19 +8,19 @@ from collectors.health.source import gh_graphql
 from collectors.health.timing import parse_github_dt
 
 PAGE_SIZE = 50
-PAGE_LIMIT = 60
+PAGE_LIMIT = 200
 
 _QUERY = """
 query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
-    pullRequests(first: 50, after: $after, FILTER orderBy: {field: CREATED_AT, direction: DESC}) {
+    pullRequests(first: 50, after: $after, FILTER orderBy: {field: UPDATED_AT, direction: DESC}) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number createdAt mergedAt closedAt isDraft authorAssociation
+        number createdAt updatedAt mergedAt closedAt isDraft authorAssociation
         author { __typename login }
         mergedBy { __typename login }
-        comments(first: 30) { nodes { createdAt author { __typename login } } }
-        reviews(first: 30) { nodes { submittedAt author { __typename login } } }
+        comments(first: 30) { nodes { createdAt authorAssociation author { __typename login } } }
+        reviews(first: 30) { nodes { submittedAt authorAssociation author { __typename login } } }
       }
     }
   }
@@ -50,8 +50,9 @@ def _pages(owner: str, name: str, run: Run, query: str, keep: Callable[[dict[str
 
 
 def pull_nodes(owner: str, name: str, since: datetime, run: Run = gh_graphql) -> list[dict[str, Any]]:
-    """Every pull request created at or after ``since``, plus the older ones still open."""
-    recent = _pages(owner, name, run, PULLS, lambda node: (parse_github_dt(node.get("createdAt")) or since) >= since)
+    """Every pull request updated at or after ``since``, so one opened earlier and merged since still counts,
+    plus the older ones still open."""
+    recent = _pages(owner, name, run, PULLS, lambda node: (parse_github_dt(node.get("updatedAt")) or since) >= since)
     seen = {node.get("number") for node in recent}
     still_open = _pages(owner, name, run, OPEN_PULLS, lambda node: True)
     return recent + [node for node in still_open if node.get("number") not in seen]

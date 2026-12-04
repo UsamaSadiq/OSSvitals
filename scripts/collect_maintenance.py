@@ -856,11 +856,11 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     generated_at = now_utc()
     try:
         repos = sorted(repo["name"] for repo in _org_repos(scope, target) if tracked.tracks(repo))
-        pulls = activity_report.collect_pulls(target.github_org, repos, settings.fetch_start(generated_at), pull_nodes, settings.automation)
+        collected = activity_report.collect_pulls(target.github_org, repos, settings.fetch_start(generated_at), pull_nodes, settings.automation)
     except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
         print(f"::warning::Activity: {public_message(error)}; kept the published file.")
         return 0
-    built = activity_report.build(target.github_org, repos, pulls, generated_at, settings)
+    built = activity_report.build(target.github_org, repos, collected.pulls, generated_at, settings, collected.skipped)
     sections = {name: value for name, value in built.items() if name != "repos"}
     content = publish.payload(
         built["repos"],
@@ -870,7 +870,7 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
         **sections,
     )
     publish.write(out_dir / ACTIVITY_FILE, content, org=target.org)
-    print(f"Activity: {len(pulls)} pull requests across {len(repos)} repos since {built['since']}")
+    print(f"Activity: {len(collected.pulls)} pull requests across {len(repos) - len(collected.skipped)} repos since {built['since']}")
     return 0
 
 

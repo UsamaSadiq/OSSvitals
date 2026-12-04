@@ -736,6 +736,7 @@ export const activitySchema = view({
   since: isoString.optional(),
   until: isoString.optional(),
   note: z.string().optional(),
+  skipped_repos: z.array(z.string()).optional(),
   thresholds: z.looseObject({ quiet_days: int, waiting_days: int, recent_days: int }).optional(),
   totals: z
     .looseObject({

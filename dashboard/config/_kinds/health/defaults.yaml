@@ -64,9 +64,9 @@ activity:
   history_days: 730
   # Pull requests read before the charts start, so a contributor back after a break does not count as new.
   lookback_days: 365
-  # A repo with no merge or new pull request for this long is quiet (or stalled, when someone is waiting).
+  # A repo with no merge by a person and no maintainer reply for this long is quiet; stalled always wins.
   quiet_days: 30
-  # An open pull request with no answer from anyone but its author for this long counts as waiting.
+  # An outside contributor's ready pull request with no maintainer reply or merge for this long counts as waiting.
   waiting_days: 14
   # The window of the headline numbers and the per-repo columns.
   recent_days: 90

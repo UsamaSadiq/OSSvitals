@@ -134,7 +134,7 @@ export function responseChart(months: readonly ActivityMonth[]): Chart | null {
 
 export const FUNNEL_LABELS: Record<string, string> = {
   opened: "Opened a pull request",
-  got_response: "Got a reply from someone else",
+  got_response: "Got a reply or merge from a maintainer",
   had_merged: "Had one merged",
   came_back: "Opened another after that merge",
 };

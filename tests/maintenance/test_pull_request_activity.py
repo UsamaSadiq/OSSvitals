@@ -27,19 +27,26 @@ def actor(login: str, kind: str = "User") -> dict:
 MAX = actor("max")
 
 
+def said(items):
+    """(who, days ago) is a maintainer's; (who, days ago, association) says otherwise."""
+    return [(item[0], item[1], item[2] if len(item) > 2 else "MEMBER") for item in items]
+
+
 def node(author, created, merged=None, closed=None, association="CONTRIBUTOR", comments=(), reviews=(), merged_by=MAX, draft=False):
     ended = closed if closed is not None else merged
+    touched = [created, *(at for at in (merged, closed) if at is not None), *(item[1] for item in (*comments, *reviews))]
     return {
         "number": next(NUMBERS),
         "createdAt": stamp(created),
+        "updatedAt": stamp(min(touched)),
         "mergedAt": stamp(merged) if merged is not None else None,
         "closedAt": stamp(ended) if ended is not None else None,
         "isDraft": draft,
         "authorAssociation": association,
         "author": author,
         "mergedBy": merged_by if merged is not None else None,
-        "comments": {"nodes": [{"createdAt": stamp(at), "author": who} for who, at in comments]},
-        "reviews": {"nodes": [{"submittedAt": stamp(at), "author": who} for who, at in reviews]},
+        "comments": {"nodes": [{"createdAt": stamp(at), "authorAssociation": role, "author": who} for who, at, role in said(comments)]},
+        "reviews": {"nodes": [{"submittedAt": stamp(at), "authorAssociation": role, "author": who} for who, at, role in said(reviews)]},
     }
 
 
@@ -226,10 +233,10 @@ def _runner(recent_pages, open_pages):
     return run, calls
 
 
-def test_paging_stops_at_pull_requests_older_than_the_window_and_adds_old_open_ones():
+def test_paging_stops_at_pull_requests_not_updated_in_the_window_and_adds_old_open_ones():
     old_open = node(actor("z"), 900)
     recent = [
-        {"nodes": [node(actor("a"), 1), node(actor("b"), 2)], "pageInfo": {"hasNextPage": True, "endCursor": "c1"}},
+        {"nodes": [node(actor("a"), 1), node(actor("b"), 400, merged=2)], "pageInfo": {"hasNextPage": True, "endCursor": "c1"}},
         {"nodes": [node(actor("c"), 3), node(actor("d"), 50)], "pageInfo": {"hasNextPage": True, "endCursor": "c2"}},
     ]
     still_open = [{"nodes": [recent[0]["nodes"][0], old_open], "pageInfo": {"hasNextPage": False}}]
@@ -238,6 +245,7 @@ def test_paging_stops_at_pull_requests_older_than_the_window_and_adds_old_open_o
     assert [item["number"] for item in nodes] == [*(item["number"] for item in recent[0]["nodes"]), recent[1]["nodes"][0]["number"], old_open["number"]]
     assert calls[1][1]["after"] == "c1"
     assert "states: OPEN" in source.OPEN_PULLS and "states" not in source.PULLS
+    assert "UPDATED_AT" in source.PULLS
 
 
 def test_paging_refuses_to_truncate_silently(monkeypatch):
@@ -287,7 +295,11 @@ def test_collector_lowercases_tenant_automation_logins(tmp_path, necoz_like, mon
     settings["snapshot"]["automation_logins"] = ["MyHelper"]
     monkeypatch.setattr(collect_maintenance, "load_settings", lambda org: settings)
     built = {}
-    monkeypatch.setattr(collect_maintenance.activity_report, "collect_pulls", lambda owner, repos, since, src, automation: built.setdefault("a", automation) and [])
+    monkeypatch.setattr(
+        collect_maintenance.activity_report,
+        "collect_pulls",
+        lambda owner, repos, since, src, automation: built.setdefault("a", automation) and report.Collected([], []),
+    )
     _collect(tmp_path)
     assert built["a"].is_automation(actor("MyHelper"))
 
@@ -315,3 +327,38 @@ def test_reply_times_leave_out_the_maintainers_own_pull_requests():
     ]
     row = measures.monthly(pulls, ["2026-11"], NOW)[0]
     assert row["answered_share"] == 1.0 and row["median_first_response_hours"] == 12.0
+
+
+def test_another_contributor_asking_for_news_is_not_a_reply():
+    item = pull(author=actor("alice"), created=40, comments=[(actor("bob"), 5, "CONTRIBUTOR")], reviews=[(actor("cy"), 4, "NONE")])
+    assert item.first_response is None
+    assert measures.is_waiting(item, NOW, Thresholds())
+    assert measures.repo_row("o/a", [item], NOW, Thresholds())["status"] == "stalled"
+
+
+def test_a_bot_merging_a_bot_pull_request_does_not_make_a_repo_active():
+    item = pull(author=actor("renovate", "Bot"), created=3, merged=2, merged_by=actor("renovate", "Bot"))
+    assert not item.merged_by_person
+    assert measures.repo_row("o/a", [item], NOW, Thresholds())["status"] == "quiet"
+    assert pull(author=actor("renovate", "Bot"), created=3, merged=2).merged_by_person
+
+
+def test_one_unreadable_repo_is_left_out_and_named():
+    def source_(owner, name, since):
+        if name == "huge":
+            raise RuntimeError("more than 10000 pull requests")
+        return [node(actor("ann"), 5)]
+
+    collected = report.collect_pulls("o", ["a", "huge"], NOW, source_, AUTOMATION)
+    assert collected.skipped == ["o/huge"] and len(collected.pulls) == 1
+    built = report.build("o", ["a", "huge"], collected.pulls, NOW, report.ActivitySettings(), collected.skipped)
+    assert built["skipped_repos"] == ["o/huge"]
+    assert [row["repo_name"] for row in built["repos"]] == ["o/a"]
+
+
+def test_no_readable_repo_at_all_is_an_error():
+    def broken(owner, name, since):
+        raise RuntimeError("down")
+
+    with pytest.raises(RuntimeError, match="no repository"):
+        report.collect_pulls("o", ["a"], NOW, broken, AUTOMATION)

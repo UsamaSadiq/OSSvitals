@@ -300,7 +300,7 @@ def build_platform(ctx: BuildContext) -> dict[str, Any]:
 
 
 ACTIVITY_SOURCE = "Pull requests, comments and reviews from the GitHub API"
-ACTIVITY_SECTIONS = ("since", "until", "thresholds", "note", "totals", "months", "funnel", "first_prs")
+ACTIVITY_SECTIONS = ("since", "until", "thresholds", "note", "skipped_repos", "totals", "months", "funnel", "first_prs")
 
 
 def build_activity(ctx: BuildContext) -> dict[str, Any]:
