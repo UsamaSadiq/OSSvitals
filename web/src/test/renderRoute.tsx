@@ -12,6 +12,7 @@ const { name, shortName, tagline, title, githubOrg, unmaintainedGroup, scoresFil
 
 export const OPENEDX_SITE_META: SiteMeta = {
   ...DEFAULT_SITE_META,
+  home: "/",
   name,
   shortName,
   tagline,

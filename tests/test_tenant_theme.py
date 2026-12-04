@@ -106,3 +106,12 @@ def test_a_tenant_theme_keeps_text_readable(org, theme, values):
         for foreground, background in pairs:
             ratio = contrast(values[foreground], values[background])
             assert ratio >= minimum, f"{org} {theme}: {foreground} on {background} is {ratio:.2f}:1"
+
+
+def test_every_brand_image_ships_with_the_site():
+    public = ROOT / "web" / "public"
+    for org in load_index():
+        branding = _branding(org)
+        for image in (branding.get(key) for key in ("logo", "artwork")):
+            if image:
+                assert (public / image["src"].lstrip("/")).is_file(), f"{org}: {image['src']}"

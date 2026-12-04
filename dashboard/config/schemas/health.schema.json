@@ -8,7 +8,8 @@
     "collectors",
     "page_collectors",
     "snapshot",
-    "activity"
+    "activity",
+    "home"
   ],
   "properties": {
     "version": {
@@ -207,6 +208,11 @@
           "uniqueItems": true
         }
       }
+    },
+    "home": {
+      "type": "string",
+      "pattern": "^/",
+      "description": "The page \"/\" opens on; the Overview moves to /overview when it is another page."
     }
   },
   "additionalProperties": false

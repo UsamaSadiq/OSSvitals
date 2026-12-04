@@ -201,12 +201,12 @@ function PaletteDialog({ onClose, onNavigate, index }: CommandPaletteProps & { i
 }
 
 export function CommandPalette(props: CommandPaletteProps) {
-  const { featureFlags, pages: manifest } = useSiteMeta();
+  const { featureFlags, pages: manifest, home } = useSiteMeta();
   const { sections, PaletteHost } = useTenant();
   const maintainerViews = featureFlags.enableMaintainerViews;
   const pages = useMemo(
-    () => visibleSections(sections, { maintainerViews, manifest }).flatMap((section) => section.pages),
-    [sections, maintainerViews, manifest],
+    () => visibleSections(sections, { maintainerViews, manifest, home }).flatMap((section) => section.pages),
+    [sections, maintainerViews, manifest, home],
   );
   return createPortal(
     <PaletteHost pages={pages} maintainerViews={maintainerViews}>

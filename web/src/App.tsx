@@ -6,6 +6,7 @@ import { useView, type ViewState } from "./data/useView";
 import { DEFAULT_SITE_META, SiteMetaProvider, type SiteMeta } from "./layout/siteMeta";
 import { RouteError } from "./layout/RouteError";
 import { applyTenantTheme } from "./theme/tenantTheme";
+import { setFavicon } from "./theme/favicon";
 import { TenantProvider } from "./tenants/context";
 import { tenantFor } from "./tenants/registry";
 
@@ -24,17 +25,27 @@ function siteMetaFor(meta: ViewState<"meta">): SiteMeta {
   return DEFAULT_SITE_META;
 }
 
-function useTenantTheme(meta: ViewState<"meta">): void {
-  const theme = meta.status === "ready" ? meta.data.branding.theme : undefined;
+function useTenantLook(meta: ViewState<"meta">): void {
+  const branding = meta.status === "ready" ? meta.data.branding : undefined;
+  const theme = branding?.theme;
+  const font = branding?.font;
   const ready = meta.status === "ready";
   useEffect(() => {
-    if (ready) applyTenantTheme(theme);
-  }, [ready, theme]);
+    if (ready) applyTenantTheme({ theme, font });
+  }, [ready, theme, font]);
+}
+
+function useTenantIcon(meta: ViewState<"meta">): void {
+  const icon = meta.status === "ready" ? meta.data.branding.logo?.src : undefined;
+  useEffect(() => {
+    if (icon) setFavicon(icon);
+  }, [icon]);
 }
 
 function useLoadedSiteMeta(): SiteMeta {
   const meta = useView("meta");
-  useTenantTheme(meta);
+  useTenantLook(meta);
+  useTenantIcon(meta);
   return useMemo(() => siteMetaFor(meta), [meta]);
 }
 

@@ -25,12 +25,21 @@ export interface CatalogMeta {
   specUrl?: string;
 }
 
+export interface BrandImage {
+  src: string;
+  alt: string;
+}
+
 export interface SiteMeta {
   name: string;
   shortName: string;
   tagline: string;
   title: string;
   pages?: readonly string[];
+  /** The page "/" opens on; undefined until meta loads. */
+  home?: string;
+  logo?: BrandImage;
+  artwork?: BrandImage;
   githubOrg?: string;
   unmaintainedGroup?: string;
   scoresFileUrl?: string;

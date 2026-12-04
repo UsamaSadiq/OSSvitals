@@ -4,6 +4,10 @@ export type { NavSection, PageEntry };
 
 export const OVERVIEW: PageEntry = { path: "/", title: "Overview" };
 
+/** Where the Overview lives when a tenant opens on another page, which then owns "/". */
+export const OVERVIEW_ALIAS = "/overview";
+export const DEFAULT_HOME = "/";
+
 export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Health",
@@ -47,6 +51,7 @@ export const SUB_PAGES: PageEntry[] = ALL_PAGES.filter((page) => page !== OVERVI
 export interface PageVisibility {
   maintainerViews: boolean;
   manifest?: readonly string[];
+  home?: string;
 }
 
 /** A tenant without a page manifest lists every page. */
@@ -59,8 +64,27 @@ export function isPageVisible(page: PageEntry, { maintainerViews, manifest }: Pa
   return isListed(page.path, manifest);
 }
 
+function opensElsewhere(home: string | undefined): home is string {
+  return home !== undefined && home !== DEFAULT_HOME;
+}
+
+function relocatedOverview(page: PageEntry, home: string | undefined): PageEntry {
+  return opensElsewhere(home) && page.path === DEFAULT_HOME ? { ...page, path: OVERVIEW_ALIAS } : page;
+}
+
+function homeSectionFirst(sections: NavSection[], home: string | undefined): NavSection[] {
+  if (!opensElsewhere(home)) return sections;
+  const holdsHome = (section: NavSection) => section.pages.some((page) => page.path === home);
+  return [...sections.filter(holdsHome), ...sections.filter((section) => !holdsHome(section))];
+}
+
+/** The pages the nav lists; a tenant that opens on another page gets that page's section first and the Overview at its alias. */
 export function visibleSections(sections: readonly NavSection[], visibility: PageVisibility): NavSection[] {
-  return sections
-    .map((section) => ({ ...section, pages: section.pages.filter((page) => isPageVisible(page, visibility)) }))
+  const listed = sections
+    .map((section) => ({
+      ...section,
+      pages: section.pages.filter((page) => isPageVisible(page, visibility)).map((page) => relocatedOverview(page, visibility.home)),
+    }))
     .filter((section) => section.pages.length > 0);
+  return homeSectionFirst(listed, visibility.home);
 }

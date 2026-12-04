@@ -135,3 +135,23 @@ def test_broken_health_settings_are_reported_as_stale_not_raised(monkeypatch):
     monkeypatch.setattr(freshness, "get_config", lambda section, org: {"csv_url": "u", "scores_url": "s"})
     [result] = freshness._upstream_statuses("newtenant", None)
     assert result.name == "newtenant health settings"
+
+
+def test_the_site_opens_on_the_overview_by_default():
+    assert build_settings(_defaults(), {})["home"] == "/"
+
+
+def test_a_tenant_can_open_on_a_page_it_publishes():
+    settings = build_settings(_defaults(), {"home": "/activity", "collectors": {"activity": True}})
+    assert settings["home"] == "/activity"
+
+
+def test_a_home_the_tenant_does_not_publish_is_rejected():
+    with pytest.raises(HealthConfigError, match="home /activity"):
+        build_settings(_defaults(), {"home": "/activity"})
+    with pytest.raises(HealthConfigError, match="home /scoring"):
+        build_settings(_defaults(), {"home": "/scoring", "pages": ["/", "/repos"]})
+
+
+def test_necoz_opens_on_activity():
+    assert load_settings("necoz")["home"] == "/activity"

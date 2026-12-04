@@ -5,7 +5,7 @@ checks:
   dependabot.exists:
     title: "Dependabot Config"
     description: "Dependabot keeps dependencies updated and surfaces security advisories"
-    source_url: "https://github.com/openedx/.github/blob/master/.github/dependabot.yml"
+    source_url: "https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates"
     applies_to_tiers: ["critical", "important", "standard"]
     chaoss_metric: "Maintained"
     scorecard_check: "Dependency-Update-Tool"
@@ -50,10 +50,10 @@ checks:
     source_url: "https://open-edx-proposals.readthedocs.io/en/latest/architectural-decisions/oep-0030-arch-pii-markup.html"
   readme.getting-help:
     title: "README: Getting Help"
-    description: "README links to the Open edX getting-help resources."
+    description: "README tells people where to get help: a help, support, questions or community section."
   readme.security:
     title: "README: Security Contact"
-    description: "README lists a security contact (security@openedx.org)."
+    description: "README or a SECURITY file says how to report a vulnerability."
     chaoss_metric: "Security"
   readme.bad_links:
     title: "README: Broken Links"

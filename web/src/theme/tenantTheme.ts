@@ -1,6 +1,11 @@
-import { HEX_COLOUR, THEME_TOKENS, type TenantTheme, type TokenValues } from "./themeTokens";
+import { HEX_COLOUR, TENANT_FONTS, THEME_TOKENS, type TenantFont, type TenantTheme, type TokenValues } from "./themeTokens";
 
 export { HEX_COLOUR, THEME_TOKENS, type TenantTheme, type ThemeToken, type TokenValues } from "./themeTokens";
+
+export interface TenantLook {
+  theme?: TenantTheme;
+  font?: TenantFont;
+}
 
 export const TENANT_THEME_STORAGE_KEY = "ossvitals-tenant-theme";
 const STYLE_ID = "tenant-theme";
@@ -13,13 +18,19 @@ function declarations(values: TokenValues | undefined): string {
     .join(" ");
 }
 
-/** One rule per theme, doubled up on :root so it outranks tokens.css whatever order the sheets load in. */
-export function themeCss(theme: TenantTheme | undefined): string {
-  return (["dark", "light"] as const)
+const FONTS: ReadonlySet<string> = new Set(TENANT_FONTS);
+
+function fontRule(font: string | undefined): string[] {
+  return font && FONTS.has(font) ? [`:root:root:root { --font-sans: var(--font-${font}); }`] : [];
+}
+
+/** Each rule outranks tokens.css, whose theme blocks are (0,2,0), whatever order the sheets load in. */
+export function themeCss({ theme, font }: TenantLook = {}): string {
+  const colours = (["dark", "light"] as const)
     .map((name) => [name, declarations(theme?.[name])] as const)
     .filter(([, body]) => body)
-    .map(([name, body]) => `:root:root[data-theme="${name}"] { ${body} }`)
-    .join("\n");
+    .map(([name, body]) => `:root:root[data-theme="${name}"] { ${body} }`);
+  return [...colours, ...fontRule(font)].join("\n");
 }
 
 function remember(css: string): void {
@@ -31,9 +42,9 @@ function remember(css: string): void {
   }
 }
 
-/** Applies the tenant's colours and remembers them, so public/theme-init.js paints them before the app loads. */
-export function applyTenantTheme(theme: TenantTheme | undefined, doc: Document = document): void {
-  const css = themeCss(theme);
+/** Applies the tenant's colours and font and remembers them, so public/theme-init.js paints them before the app loads. */
+export function applyTenantTheme(look: TenantLook, doc: Document = document): void {
+  const css = themeCss(look);
   const existing = doc.getElementById(STYLE_ID);
   if (!css) existing?.remove();
   else {

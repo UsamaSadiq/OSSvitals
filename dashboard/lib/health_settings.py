@@ -39,6 +39,8 @@ def build_settings(defaults: dict[str, Any], override: dict[str, Any]) -> dict[s
     unknown = [page for page in [*values["pages"], *values["page_collectors"]] if page not in defaults["pages"]]
     if unknown:
         raise HealthConfigError(f"unknown pages: {', '.join(unknown)}")
+    if values["home"] not in published_pages(values):
+        raise HealthConfigError(f"home {values['home']} is not a published page")
     return values
 
 

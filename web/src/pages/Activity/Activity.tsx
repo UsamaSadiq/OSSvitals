@@ -11,6 +11,7 @@ import { FIRST_PR_OUTCOMES, type ActivityRepo, type ActivityView } from "../../d
 import { useView } from "../../data/useView";
 import { formatNumber, formatUtcDate, refreshedNote } from "../../format";
 import { usePageTitle } from "../../layout/pageTitle";
+import { useSiteMeta } from "../../layout/siteMeta";
 import { SiteFreshnessBanner } from "../../layout/SiteFreshnessBanner";
 import {
   contributorsChart,
@@ -219,14 +220,26 @@ function ActivityContent() {
   return <Report view={activity.data} />;
 }
 
+function Intro() {
+  const { artwork } = useSiteMeta();
+  return (
+    <div className={artwork ? "activity-intro activity-intro--art" : "activity-intro"}>
+      <div>
+        <h1 id="page-title">Activity</h1>
+        <p className="page-lede">
+          How pull requests move through the org over time, who opens them, and how quickly they get a reply.
+        </p>
+      </div>
+      {artwork && <img className="activity-intro__art" src={artwork.src} alt={artwork.alt} width={160} height={160} />}
+    </div>
+  );
+}
+
 export function Activity() {
   usePageTitle("Activity");
   return (
     <section className="page" aria-labelledby="page-title">
-      <h1 id="page-title">Activity</h1>
-      <p className="page-lede">
-        How pull requests move through the org over time, who opens them, and how quickly they get a reply.
-      </p>
+      <Intro />
       <SiteFreshnessBanner />
       <ActivityContent />
     </section>

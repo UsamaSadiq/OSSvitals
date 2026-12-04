@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { httpUrl, optionalHttpUrl } from "./httpUrl.ts";
-import { HEX_COLOUR, THEME_TOKENS } from "../theme/themeTokens.ts";
+import { BRAND_IMAGE_PATH, HEX_COLOUR, TENANT_FONTS, THEME_TOKENS } from "../theme/themeTokens.ts";
 
 // Zod's eval feature probe trips the CSP (script-src 'self') even though it catches the error.
 z.config({ jitless: true });
@@ -63,6 +63,12 @@ const tenantThemeSchema = z
   .optional()
   .catch(undefined);
 
+/** Brand images ship with the site (CSP img-src 'self'), so only a path under public/brand/ is taken. */
+const brandImageSchema = z
+  .object({ src: z.string().regex(BRAND_IMAGE_PATH), alt: z.string() })
+  .optional()
+  .catch(undefined);
+
 const brandingSchema = z.looseObject({
   name: z.string(),
   short_name: z.string(),
@@ -72,6 +78,9 @@ const brandingSchema = z.looseObject({
   catalog: catalogBrandingSchema.optional(),
   footer: footerSchema.optional(),
   theme: tenantThemeSchema,
+  logo: brandImageSchema,
+  artwork: brandImageSchema,
+  font: z.enum(TENANT_FONTS).optional().catch(undefined),
 });
 
 const featureFlagsSchema = z.looseObject({
@@ -91,6 +100,7 @@ const signalSchema = z.object({
 export const metaSchema = view({
   config_version: z.string().nullable().optional(),
   pages: z.array(z.string()).optional(),
+  home: z.string().regex(/^\/[a-z_]*$/).optional().catch(undefined),
   branding: brandingSchema,
   github_org: z.string().optional(),
   unmaintained_group: z.string().nullable().optional(),
