@@ -58,6 +58,6 @@ describe("RouteError for a route response", () => {
     render(<RouterProvider router={router} />);
 
     expect(await screen.findByText("404 Not Found")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go to the Overview" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   });
 });

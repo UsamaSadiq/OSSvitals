@@ -13,7 +13,7 @@ function ErrorActions() {
       <button type="button" className="button-link" onClick={() => window.location.reload()}>
         Reload
       </button>
-      <a href="/">Go to the Overview</a>
+      <a href="/">Go to the home page</a>
     </p>
   );
 }

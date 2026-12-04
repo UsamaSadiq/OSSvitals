@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NAV_SECTIONS, visibleSections } from "../pages/catalog";
 import { OPENEDX_SITE_META, renderRoute } from "../test/renderRoute";
+import { HOME_STORAGE_KEY, rememberedHome, rememberHome } from "../data/rememberedHome";
 import type { SiteMeta } from "./siteMeta";
 
 const ACTIVITY_HOME: SiteMeta = {
@@ -55,5 +56,21 @@ describe("a tenant that opens on another page", () => {
     renderRoute("/repos", ACTIVITY_HOME);
     const wordmark = screen.getByRole("link", { name: "Necoz" });
     expect(wordmark.querySelector("img")?.getAttribute("src")).toBe("/brand/necoz/icon.png");
+  });
+});
+
+describe("remembered home", () => {
+  it("returns only a page path the app wrote", () => {
+    window.localStorage.setItem(HOME_STORAGE_KEY, "/activity");
+    expect(rememberedHome()).toBe("/activity");
+    window.localStorage.setItem(HOME_STORAGE_KEY, "https://example.com");
+    expect(rememberedHome()).toBeUndefined();
+    window.localStorage.clear();
+  });
+
+  it("round-trips what rememberHome stored", () => {
+    rememberHome("/activity");
+    expect(rememberedHome()).toBe("/activity");
+    window.localStorage.clear();
   });
 });

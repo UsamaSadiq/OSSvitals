@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { httpUrl, optionalHttpUrl } from "./httpUrl.ts";
+import { HOME_PATH } from "./rememberedHome.ts";
 import { BRAND_IMAGE_PATH, HEX_COLOUR, TENANT_FONTS, THEME_TOKENS } from "../theme/themeTokens.ts";
 
 // Zod's eval feature probe trips the CSP (script-src 'self') even though it catches the error.
@@ -100,7 +101,7 @@ const signalSchema = z.object({
 export const metaSchema = view({
   config_version: z.string().nullable().optional(),
   pages: z.array(z.string()).optional(),
-  home: z.string().regex(/^\/[a-z_]*$/).optional().catch(undefined),
+  home: z.string().regex(HOME_PATH).optional().catch(undefined),
   branding: brandingSchema,
   github_org: z.string().optional(),
   unmaintained_group: z.string().nullable().optional(),

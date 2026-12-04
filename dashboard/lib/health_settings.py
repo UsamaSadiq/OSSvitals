@@ -11,6 +11,9 @@ from dashboard.lib.kinds import defaults_path, merge, override_path
 from dashboard.lib.schema import validate_config_data
 
 KIND = "health"
+# The web hides these from anyone without maintainer views (web/src/pages/catalog.ts maintainerOnly), and
+# /repo_detail needs a repository to show, so none can be the page everyone lands on.
+UNFIT_HOMES = frozenset({"/at_risk", "/ownership_views", "/repo_detail"})
 
 
 class HealthConfigError(ValueError):
@@ -41,6 +44,8 @@ def build_settings(defaults: dict[str, Any], override: dict[str, Any]) -> dict[s
         raise HealthConfigError(f"unknown pages: {', '.join(unknown)}")
     if values["home"] not in published_pages(values):
         raise HealthConfigError(f"home {values['home']} is not a published page")
+    if values["home"] in UNFIT_HOMES:
+        raise HealthConfigError(f"home {values['home']} cannot be the page everyone lands on")
     return values
 
 

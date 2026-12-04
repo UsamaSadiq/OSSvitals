@@ -9,7 +9,7 @@ export function NotFound() {
       <h1 id="page-title">Page not found</h1>
       <p>There is no page at this address.</p>
       <p>
-        <Link to="/">Go to the Overview</Link>
+        <Link to="/">Go to the home page</Link>
       </p>
     </section>
   );

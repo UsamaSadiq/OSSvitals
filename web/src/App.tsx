@@ -7,6 +7,8 @@ import { DEFAULT_SITE_META, SiteMetaProvider, type SiteMeta } from "./layout/sit
 import { RouteError } from "./layout/RouteError";
 import { applyTenantTheme } from "./theme/tenantTheme";
 import { setFavicon } from "./theme/favicon";
+import { rememberedHome, rememberHome } from "./data/rememberedHome";
+import { DEFAULT_HOME } from "./pages/catalog";
 import { TenantProvider } from "./tenants/context";
 import { tenantFor } from "./tenants/registry";
 
@@ -22,7 +24,7 @@ const router = createBrowserRouter(tenant.routes.map(withErrorPages));
 function siteMetaFor(meta: ViewState<"meta">): SiteMeta {
   if (meta.status === "ready") return toSiteMeta(meta.data);
   if (meta.status === "error") return { ...DEFAULT_SITE_META, loadError: meta.error.message };
-  return DEFAULT_SITE_META;
+  return { ...DEFAULT_SITE_META, home: rememberedHome() };
 }
 
 function useTenantLook(meta: ViewState<"meta">): void {
@@ -33,6 +35,13 @@ function useTenantLook(meta: ViewState<"meta">): void {
   useEffect(() => {
     if (ready) applyTenantTheme({ theme, font });
   }, [ready, theme, font]);
+}
+
+function useRememberedHome(meta: ViewState<"meta">): void {
+  const home = meta.status === "ready" ? (meta.data.home ?? DEFAULT_HOME) : undefined;
+  useEffect(() => {
+    if (home) rememberHome(home);
+  }, [home]);
 }
 
 function useTenantIcon(meta: ViewState<"meta">): void {
@@ -46,6 +55,7 @@ function useLoadedSiteMeta(): SiteMeta {
   const meta = useView("meta");
   useTenantLook(meta);
   useTenantIcon(meta);
+  useRememberedHome(meta);
   return useMemo(() => siteMetaFor(meta), [meta]);
 }
 
