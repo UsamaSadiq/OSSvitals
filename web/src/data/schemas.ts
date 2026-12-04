@@ -49,9 +49,19 @@ const catalogBrandingSchema = z.looseObject({
   spec_url: z.string().optional(),
 });
 
-const tokenValuesSchema = z.partialRecord(z.enum(THEME_TOKENS), z.string().regex(HEX_COLOUR));
+/** Cosmetic, so lenient: entries the app cannot use are dropped (tenantTheme.ts) rather than failing the meta view. */
+const tokenValuesSchema = z.record(z.string(), z.unknown()).transform((values) =>
+  Object.fromEntries(
+    Object.entries(values).filter(
+      ([token, value]) => (THEME_TOKENS as readonly string[]).includes(token) && typeof value === "string" && HEX_COLOUR.test(value),
+    ),
+  ) as Record<string, string>,
+);
 
-const tenantThemeSchema = z.object({ dark: tokenValuesSchema.optional(), light: tokenValuesSchema.optional() });
+const tenantThemeSchema = z
+  .object({ dark: tokenValuesSchema.optional(), light: tokenValuesSchema.optional() })
+  .optional()
+  .catch(undefined);
 
 const brandingSchema = z.looseObject({
   name: z.string(),
@@ -61,7 +71,7 @@ const brandingSchema = z.looseObject({
   provenance: provenanceSchema.optional(),
   catalog: catalogBrandingSchema.optional(),
   footer: footerSchema.optional(),
-  theme: tenantThemeSchema.optional(),
+  theme: tenantThemeSchema,
 });
 
 const featureFlagsSchema = z.looseObject({

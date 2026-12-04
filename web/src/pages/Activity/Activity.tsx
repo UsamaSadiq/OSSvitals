@@ -35,7 +35,11 @@ function Legend({ series }: { series: readonly Series[] }) {
     <ul className="activity-legend">
       {series.map((item) => (
         <li key={item.key}>
-          <span className="activity-legend__swatch" style={{ background: item.fill }} aria-hidden="true" />
+          <span
+            className={item.dashed ? "activity-legend__swatch activity-legend__swatch--dashed" : "activity-legend__swatch"}
+            style={{ background: item.dashed ? undefined : item.fill, borderColor: item.fill }}
+            aria-hidden="true"
+          />
           {item.label}
         </li>
       ))}

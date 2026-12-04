@@ -9,10 +9,12 @@ export interface Series {
   key: string;
   label: string;
   fill: string;
+  /** A second cue besides colour, for lines that share a chart. */
+  dashed?: boolean;
 }
 
 export const OPENED: Series = { key: "opened", label: "Opened", fill: "var(--chart-bar)" };
-export const MERGED: Series = { key: "merged", label: "Merged", fill: "var(--cat-2)" };
+export const MERGED: Series = { key: "merged", label: "Merged", fill: "var(--cat-2)", dashed: true };
 export const NEW_AUTHORS: Series = { key: "new", label: "First pull request", fill: "var(--cat-2)" };
 export const RETURNING_AUTHORS: Series = { key: "returning", label: "Returning", fill: "var(--cat-7)" };
 
@@ -70,7 +72,11 @@ export function flowChart(months: readonly ActivityMonth[]): Chart | null {
   const merged = months.map((row) => point(row.month, MERGED, row.merged, "merged"));
   const ymax = Math.max(...opened.map((p) => p.value), ...merged.map((p) => p.value));
   const line = (data: Point[], series: Series) => [
-    { type: "lineY" as const, data, options: { x: "label", y: "value", stroke: series.fill, strokeWidth: 2 } },
+    {
+      type: "lineY" as const,
+      data,
+      options: { x: "label", y: "value", stroke: series.fill, strokeWidth: 2, ...(series.dashed ? { strokeDasharray: "6 4" } : {}) },
+    },
     { type: "dot" as const, data, options: { x: "label", y: "value", fill: series.fill, r: 2.5 } },
   ];
   return {

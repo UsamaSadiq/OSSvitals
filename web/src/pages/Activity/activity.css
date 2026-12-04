@@ -33,6 +33,12 @@
   border-radius: 2px;
 }
 
+.activity-legend__swatch--dashed {
+  height: 0;
+  border-top: 2px dashed;
+  border-radius: 0;
+}
+
 .activity-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));

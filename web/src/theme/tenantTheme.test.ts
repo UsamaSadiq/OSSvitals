@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { metaFixture } from "../data/fixtures";
+import { VIEW_SCHEMAS } from "../data/schemas";
 import { applyTenantTheme, TENANT_THEME_STORAGE_KEY, themeCss } from "./tenantTheme";
 
 const BOOT_SCRIPT = readFileSync(resolve(__dirname, "../../public/theme-init.js"), "utf8");
@@ -56,5 +58,24 @@ describe("tenant theme", () => {
     window.localStorage.setItem(TENANT_THEME_STORAGE_KEY, 'body { background: url("https://example.com/x") }');
     runBootScript();
     expect(document.getElementById("tenant-theme")).toBeNull();
+  });
+});
+
+describe("tenant theme in meta.json", () => {
+  function withTheme(theme: unknown) {
+    const meta = metaFixture();
+    return VIEW_SCHEMAS.meta.safeParse({ ...meta, branding: { ...meta.branding, theme } });
+  }
+
+  it("drops entries the app cannot use instead of failing the meta view", () => {
+    const parsed = withTheme({ dark: { page: "#171917", focus: "#000000", text: "#fff" } });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.branding.theme).toEqual({ dark: { page: "#171917" } });
+  });
+
+  it("ignores a theme that is not an object at all", () => {
+    const parsed = withTheme("green");
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.branding.theme).toBeUndefined();
   });
 });
