@@ -10,7 +10,7 @@ const ACTIVITY_HOME: SiteMeta = {
   shortName: "Necoz",
   home: "/activity",
   pages: ["/", "/repos", "/activity", "/glossary"],
-  logo: { src: "/brand/necoz/icon.png", alt: "The Necoz cat" },
+  logo: { src: "/brand/necoz/icon.png" },
 };
 
 function navLinks(): HTMLAnchorElement[] {

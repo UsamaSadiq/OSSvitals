@@ -40,7 +40,7 @@ export interface SiteMeta {
   home?: string;
   /** False while home is only remembered from the last visit, before meta.json says it. */
   homeConfirmed?: boolean;
-  logo?: BrandImage;
+  logo?: { src: string };
   artwork?: BrandImage;
   /** Icon paths by full repository name (org/repo). */
   repoIcons?: Readonly<Record<string, string>>;

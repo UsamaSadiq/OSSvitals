@@ -98,8 +98,8 @@ describe("brand images and font in meta.json", () => {
   }
 
   it("keeps images the site serves itself and a bundled font", () => {
-    const branding = withBranding({ logo: { src: "/brand/necoz/icon.png", alt: "cat" }, font: "source-sans-3" });
-    expect(branding.logo).toEqual({ src: "/brand/necoz/icon.png", alt: "cat" });
+    const branding = withBranding({ logo: { src: "/brand/necoz/icon.png" }, font: "source-sans-3" });
+    expect(branding.logo).toEqual({ src: "/brand/necoz/icon.png" });
     expect(branding.font).toBe("source-sans-3");
   });
 

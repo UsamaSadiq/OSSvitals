@@ -70,6 +70,12 @@ const brandImageSchema = z
   .optional()
   .catch(undefined);
 
+/** The header icon sits beside the visible name, so it needs no alt text. */
+const logoSchema = z
+  .object({ src: z.string().regex(BRAND_IMAGE_PATH) })
+  .optional()
+  .catch(undefined);
+
 /** Entries that are not a repository name and a brand image path are dropped, like a bad theme colour. */
 const repoIconsSchema = z
   .record(z.string(), z.unknown())
@@ -92,7 +98,7 @@ const brandingSchema = z.looseObject({
   catalog: catalogBrandingSchema.optional(),
   footer: footerSchema.optional(),
   theme: tenantThemeSchema,
-  logo: brandImageSchema,
+  logo: logoSchema,
   artwork: brandImageSchema,
   font: z.enum(TENANT_FONTS).optional().catch(undefined),
   repo_icons: repoIconsSchema,

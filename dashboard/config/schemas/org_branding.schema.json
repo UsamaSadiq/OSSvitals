@@ -156,8 +156,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "src",
-        "alt"
+        "src"
       ],
       "properties": {
         "src": {
