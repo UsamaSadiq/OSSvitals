@@ -73,6 +73,12 @@ describe("tenant theme in meta.json", () => {
     expect(parsed.data?.branding.theme).toEqual({ dark: { page: "#171917" } });
   });
 
+  it("keeps a valid mode when the other one is malformed", () => {
+    const parsed = withTheme({ dark: { page: "#171917" }, light: "green" });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.branding.theme).toEqual({ dark: { page: "#171917" } });
+  });
+
   it("ignores a theme that is not an object at all", () => {
     const parsed = withTheme("green");
     expect(parsed.success).toBe(true);

@@ -19,14 +19,21 @@ TEXT_PAIRS = [
     ("text", "surface-alt"),
     ("muted", "page"),
     ("muted", "surface"),
+    ("muted", "surface-alt"),
     ("primary", "page"),
     ("primary", "surface"),
+    ("primary", "surface-alt"),
+    *((status, background) for status in ("warn", "success", "fail") for background in ("page", "surface")),
     ("on-primary", "sidebar-from"),
     ("on-primary", "sidebar-to"),
     ("table-head-text", "table-head-bg"),
 ]
 MARKS = ["chart-bar", "accent", "border-strong", *(f"cat-{n}" for n in range(1, 8))]
-GRAPHIC_PAIRS = [(mark, background) for mark in MARKS for background in ("page", "surface", "surface-alt")]
+ADJACENT_SERIES = [("cat-2", "cat-7")]
+GRAPHIC_PAIRS = [
+    *((mark, background) for mark in MARKS for background in ("page", "surface", "surface-alt")),
+    *ADJACENT_SERIES,
+]
 
 
 def _luminance(colour: str) -> float:

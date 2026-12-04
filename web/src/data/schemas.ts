@@ -59,7 +59,7 @@ const tokenValuesSchema = z.record(z.string(), z.unknown()).transform((values) =
 );
 
 const tenantThemeSchema = z
-  .object({ dark: tokenValuesSchema.optional(), light: tokenValuesSchema.optional() })
+  .object({ dark: tokenValuesSchema.optional().catch(undefined), light: tokenValuesSchema.optional().catch(undefined) })
   .optional()
   .catch(undefined);
 
