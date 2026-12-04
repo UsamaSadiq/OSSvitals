@@ -15,6 +15,7 @@
           "column": {"type": "string"},
           "status": {"type": "string", "enum": ["computable", "unavailable"]},
           "default_when_missing": {"type": "number"},
+          "blank_is_unset": {"type": "boolean"},
           "parse_format": {"type": "string"},
           "thresholds": {"type": "array"},
           "provisional": {"type": "boolean"},

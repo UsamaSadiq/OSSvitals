@@ -1,0 +1,13 @@
+# Overrides of dashboard/config/_kinds/health/defaults.yaml for necoz.
+# Archived repositories and forks stay out by default; .github is excluded by the kind default.
+snapshot:
+  collect: true
+pages:
+  - /
+  - /repos
+  - /repo_detail
+  - /failing_checks
+  - /what_changed
+  - /needing_attention
+  - /glossary
+  - /scoring

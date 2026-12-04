@@ -248,12 +248,14 @@ def _metric_score(
         indistinguishable from a mediocre one, which is precisely how the org
         gauge came to read "Grade B" off half a snapshot.
 
+        A metric with ``blank_is_unset`` hands a blank value to its rule instead,
+        so it is measured and never defaulted.
+
         Note the asymmetry with the boolean handlers below: an *unrecognised*
         boolean token is a default, but an explicit ``false`` is a measured 0.
     """
     default = float(cfg.get("default_when_missing", 50))
-
-    if pd.isna(value):
+    if pd.isna(value) and not cfg.get("blank_is_unset", False):
         return default, True
 
     rule_handler = _RULE_HANDLERS.get(str(cfg.get("parse_rule", "")))

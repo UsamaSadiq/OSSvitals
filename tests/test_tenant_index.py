@@ -146,3 +146,10 @@ def test_every_tenant_listed_for_snapshots_reads_the_snapshot_published_for_it()
         data_source = get_config("data_source", org)
         assert data_source.get("github_org"), org
         assert data_source["csv_url"].endswith(f"/data/{org}/snapshot/dashboard_main.csv"), org
+
+
+def test_necoz_collects_from_the_necoz_oss_org_not_the_unrelated_user():
+    from dashboard.lib.config import get_config
+
+    assert get_config("data_source", "necoz")["github_org"] == "necoz-oss"
+    assert load_index()["necoz"]["visibility"] == "draft"
