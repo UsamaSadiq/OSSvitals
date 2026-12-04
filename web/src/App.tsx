@@ -1,10 +1,11 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
 import { toSiteMeta } from "./data/siteMeta";
 import { currentOrg } from "./data/org";
 import { useView, type ViewState } from "./data/useView";
 import { DEFAULT_SITE_META, SiteMetaProvider, type SiteMeta } from "./layout/siteMeta";
 import { RouteError } from "./layout/RouteError";
+import { applyTenantTheme } from "./theme/tenantTheme";
 import { TenantProvider } from "./tenants/context";
 import { tenantFor } from "./tenants/registry";
 
@@ -23,8 +24,17 @@ function siteMetaFor(meta: ViewState<"meta">): SiteMeta {
   return DEFAULT_SITE_META;
 }
 
+function useTenantTheme(meta: ViewState<"meta">): void {
+  const theme = meta.status === "ready" ? meta.data.branding.theme : undefined;
+  const ready = meta.status === "ready";
+  useEffect(() => {
+    if (ready) applyTenantTheme(theme);
+  }, [ready, theme]);
+}
+
 function useLoadedSiteMeta(): SiteMeta {
   const meta = useView("meta");
+  useTenantTheme(meta);
   return useMemo(() => siteMetaFor(meta), [meta]);
 }
 

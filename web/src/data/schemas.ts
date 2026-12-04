@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { httpUrl, optionalHttpUrl } from "./httpUrl.ts";
+import { HEX_COLOUR, THEME_TOKENS } from "../theme/themeTokens.ts";
 
 // Zod's eval feature probe trips the CSP (script-src 'self') even though it catches the error.
 z.config({ jitless: true });
@@ -48,6 +49,20 @@ const catalogBrandingSchema = z.looseObject({
   spec_url: z.string().optional(),
 });
 
+/** Cosmetic, so lenient: entries the app cannot use are dropped (tenantTheme.ts) rather than failing the meta view. */
+const tokenValuesSchema = z.record(z.string(), z.unknown()).transform((values) =>
+  Object.fromEntries(
+    Object.entries(values).filter(
+      ([token, value]) => (THEME_TOKENS as readonly string[]).includes(token) && typeof value === "string" && HEX_COLOUR.test(value),
+    ),
+  ) as Record<string, string>,
+);
+
+const tenantThemeSchema = z
+  .object({ dark: tokenValuesSchema.optional().catch(undefined), light: tokenValuesSchema.optional().catch(undefined) })
+  .optional()
+  .catch(undefined);
+
 const brandingSchema = z.looseObject({
   name: z.string(),
   short_name: z.string(),
@@ -56,6 +71,7 @@ const brandingSchema = z.looseObject({
   provenance: provenanceSchema.optional(),
   catalog: catalogBrandingSchema.optional(),
   footer: footerSchema.optional(),
+  theme: tenantThemeSchema,
 });
 
 const featureFlagsSchema = z.looseObject({

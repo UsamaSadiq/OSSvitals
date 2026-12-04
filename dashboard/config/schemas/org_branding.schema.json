@@ -2,35 +2,156 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "name": {"type": "string"},
-    "short_name": {"type": "string"},
-    "tagline": {"type": "string"},
-    "site_title": {"type": "string"},
+    "name": {
+      "type": "string"
+    },
+    "short_name": {
+      "type": "string"
+    },
+    "tagline": {
+      "type": "string"
+    },
+    "site_title": {
+      "type": "string"
+    },
     "provenance": {
       "type": "object",
       "properties": {
-        "checks_name": {"type": "string"},
-        "checks_repo_label": {"type": "string"},
-        "checks_repo_url": {"type": "string"},
-        "data_repo_label": {"type": "string"},
-        "data_repo_url": {"type": "string"},
-        "governance_body": {"type": "string"}
+        "checks_name": {
+          "type": "string"
+        },
+        "checks_repo_label": {
+          "type": "string"
+        },
+        "checks_repo_url": {
+          "type": "string"
+        },
+        "data_repo_label": {
+          "type": "string"
+        },
+        "data_repo_url": {
+          "type": "string"
+        },
+        "governance_body": {
+          "type": "string"
+        }
       },
       "additionalProperties": false
     },
     "catalog": {
       "type": "object",
       "properties": {
-        "name": {"type": "string"},
-        "browse_url": {"type": "string"},
-        "membership_scope": {"type": "string"},
-        "spec_name": {"type": "string"},
-        "spec_url": {"type": "string"}
+        "name": {
+          "type": "string"
+        },
+        "browse_url": {
+          "type": "string"
+        },
+        "membership_scope": {
+          "type": "string"
+        },
+        "spec_name": {
+          "type": "string"
+        },
+        "spec_url": {
+          "type": "string"
+        }
       },
       "additionalProperties": false
     },
-    "colors": {"type": "object"},
-    "footer": {"type": "object"}
+    "colors": {
+      "type": "object"
+    },
+    "footer": {
+      "type": "object"
+    },
+    "theme": {
+      "description": "Colour tokens this tenant's site uses instead of the shared ones (web/src/theme/themeTokens.ts).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dark": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "primary",
+              "primary-dark",
+              "accent",
+              "success",
+              "warn",
+              "fail",
+              "text",
+              "muted",
+              "page",
+              "surface",
+              "surface-alt",
+              "border",
+              "border-strong",
+              "table-head-bg",
+              "table-head-text",
+              "chart-bar",
+              "on-primary",
+              "sidebar-from",
+              "sidebar-to",
+              "sidebar-input-bg",
+              "code-text",
+              "delta-text",
+              "cat-1",
+              "cat-2",
+              "cat-3",
+              "cat-4",
+              "cat-5",
+              "cat-6",
+              "cat-7"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "light": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "primary",
+              "primary-dark",
+              "accent",
+              "success",
+              "warn",
+              "fail",
+              "text",
+              "muted",
+              "page",
+              "surface",
+              "surface-alt",
+              "border",
+              "border-strong",
+              "table-head-bg",
+              "table-head-text",
+              "chart-bar",
+              "on-primary",
+              "sidebar-from",
+              "sidebar-to",
+              "sidebar-input-bg",
+              "code-text",
+              "delta-text",
+              "cat-1",
+              "cat-2",
+              "cat-3",
+              "cat-4",
+              "cat-5",
+              "cat-6",
+              "cat-7"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        }
+      }
+    }
   },
   "additionalProperties": true
 }
