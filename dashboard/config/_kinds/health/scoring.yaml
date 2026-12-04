@@ -84,8 +84,8 @@ metrics:
     # Sub-check rules (see dashboard/lib/scoring.py _README_RULES for full spec):
     #   readme.getting-help      boolean           — True if help link present
     #   readme.security          boolean           — True if security contact present
-    #   readme.irc-missing       inverted_boolean  — True if obsolete IRC ref absent
-    #   readme.mailing-list-missing inverted_boolean — True if obsolete list ref absent
+    #   readme.irc-missing       inverted_boolean  — True if obsolete IRC ref absent (openedx only)
+    #   readme.mailing-list-missing inverted_boolean — True if obsolete list ref absent (openedx only)
     #   readme.bad_links         list_empty_passes — [] means no broken links
     #   readme.good_links        list_nonempty_passes — non-empty means working links exist
     status: "computable"
