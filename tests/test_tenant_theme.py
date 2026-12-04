@@ -9,7 +9,7 @@ from dashboard.lib.schema import validate_config_data
 from scripts.list_tenants import load_index
 
 ROOT = Path(__file__).resolve().parent.parent
-WEB_TOKENS = ROOT / "web" / "src" / "theme" / "tenantTheme.ts"
+WEB_TOKENS = ROOT / "web" / "src" / "theme" / "themeTokens.ts"
 SCHEMA = ROOT / "dashboard" / "config" / "schemas" / "org_branding.schema.json"
 
 TEXT_PAIRS = [

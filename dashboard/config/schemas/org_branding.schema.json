@@ -66,7 +66,7 @@
       "type": "object"
     },
     "theme": {
-      "description": "Colour tokens this tenant's site uses instead of the shared ones (web/src/theme/tenantTheme.ts).",
+      "description": "Colour tokens this tenant's site uses instead of the shared ones (web/src/theme/themeTokens.ts).",
       "type": "object",
       "additionalProperties": false,
       "properties": {

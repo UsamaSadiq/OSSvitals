@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { httpUrl, optionalHttpUrl } from "./httpUrl.ts";
-import { HEX_COLOUR, THEME_TOKENS } from "../theme/tenantTheme.ts";
+import { HEX_COLOUR, THEME_TOKENS } from "../theme/themeTokens.ts";
 
 // Zod's eval feature probe trips the CSP (script-src 'self') even though it catches the error.
 z.config({ jitless: true });
