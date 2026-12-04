@@ -32,6 +32,10 @@ OPEN_PULLS = _QUERY.replace("FILTER ", "states: OPEN, ")
 Run = Callable[[str, dict[str, str]], dict[str, Any]]
 
 
+class TooManyPulls(RuntimeError):
+    """A repo with more pull requests than the page limit reads; any other failure is GitHub's and stops the run."""
+
+
 def _pages(owner: str, name: str, run: Run, query: str, keep: Callable[[dict[str, Any]], bool]) -> list[dict[str, Any]]:
     """Newest first until ``keep`` turns one away. Raises rather than return a silently truncated list."""
     nodes: list[dict[str, Any]] = []
@@ -46,7 +50,7 @@ def _pages(owner: str, name: str, run: Run, query: str, keep: Callable[[dict[str
         if len(kept) < len(batch) or not info.get("hasNextPage"):
             return nodes
         after = info.get("endCursor")
-    raise RuntimeError(f"{owner}/{name}: more than {PAGE_LIMIT * PAGE_SIZE} pull requests to read; raise PAGE_LIMIT or shorten history_days")
+    raise TooManyPulls(f"{owner}/{name}: more than {PAGE_LIMIT * PAGE_SIZE} pull requests to read; raise PAGE_LIMIT or shorten history_days")
 
 
 def pull_nodes(owner: str, name: str, since: datetime, run: Run = gh_graphql) -> list[dict[str, Any]]:

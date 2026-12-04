@@ -70,3 +70,5 @@ activity:
   waiting_days: 14
   # The window of the headline numbers and the per-repo columns.
   recent_days: 90
+  # Maintainers whose org membership is private, so the API reports them as outside contributors.
+  maintainer_logins: []

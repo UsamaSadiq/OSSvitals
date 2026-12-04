@@ -42,27 +42,34 @@ def _is_person_other_than(actor: dict[str, Any] | None, author: str | None, auto
     return not automation.is_automation(actor) and _login(actor) != author
 
 
-def _is_maintainer_reply(item: dict[str, Any], author: str | None, automation: Automation) -> bool:
+def _is_maintainer_reply(item: dict[str, Any], author: str | None, automation: Automation, maintainers: frozenset[str]) -> bool:
     """Another contributor asking for an update is not an answer: only maintainers' comments and reviews count."""
-    return item.get("authorAssociation") in MAINTAINER_ASSOCIATIONS and _is_person_other_than(item.get("author"), author, automation)
+    actor = item.get("author")
+    return _is_maintainer(actor, item.get("authorAssociation"), maintainers) and _is_person_other_than(actor, author, automation)
 
 
-def _reply_times(node: dict[str, Any], author: str | None, automation: Automation) -> list[datetime | None]:
+def _reply_times(node: dict[str, Any], author: str | None, automation: Automation, maintainers: frozenset[str]) -> list[datetime | None]:
     comments = ((node.get("comments") or {}).get("nodes")) or []
     reviews = ((node.get("reviews") or {}).get("nodes")) or []
-    times = [parse_github_dt(item.get("createdAt")) for item in comments if _is_maintainer_reply(item, author, automation)]
-    times += [parse_github_dt(item.get("submittedAt")) for item in reviews if _is_maintainer_reply(item, author, automation)]
-    if node.get("mergedAt") and _is_person_other_than(node.get("mergedBy"), author, automation):
+    times = [parse_github_dt(item.get("createdAt")) for item in comments if _is_maintainer_reply(item, author, automation, maintainers)]
+    times += [parse_github_dt(item.get("submittedAt")) for item in reviews if _is_maintainer_reply(item, author, automation, maintainers)]
+    if node.get("mergedAt") and _login(node.get("mergedBy")) != author:
         times.append(parse_github_dt(node.get("mergedAt")))
     return times
 
 
-def first_response(node: dict[str, Any], author: str | None, automation: Automation) -> datetime | None:
-    """The first maintainer comment or submitted review, or merge by a person other than the author: a silent merge is an answer too."""
-    return min((moment for moment in _reply_times(node, author, automation) if moment), default=None)
+def first_response(node: dict[str, Any], author: str | None, automation: Automation, maintainers: frozenset[str] = frozenset()) -> datetime | None:
+    """The first maintainer comment or submitted review, or a merge by anyone but the author: a silent or automated
+    merge answers the pull request too."""
+    return min((moment for moment in _reply_times(node, author, automation, maintainers) if moment), default=None)
 
 
-def parse_pull(repo: str, node: dict[str, Any], automation: Automation) -> Pull | None:
+def _is_maintainer(actor: dict[str, Any] | None, association: str | None, maintainers: frozenset[str]) -> bool:
+    """Members who keep their org membership private look like outsiders to the API; ``maintainers`` names them."""
+    return association in MAINTAINER_ASSOCIATIONS or _login(actor) in maintainers
+
+
+def parse_pull(repo: str, node: dict[str, Any], automation: Automation, maintainers: frozenset[str] = frozenset()) -> Pull | None:
     created = parse_github_dt(node.get("createdAt"))
     if created is None:
         return None
@@ -73,11 +80,11 @@ def parse_pull(repo: str, node: dict[str, Any], automation: Automation) -> Pull 
         number=int(node.get("number") or 0),
         author=author,
         is_bot=automation.is_automation(actor),
-        is_maintainer=node.get("authorAssociation") in MAINTAINER_ASSOCIATIONS,
+        is_maintainer=_is_maintainer(actor, node.get("authorAssociation"), maintainers),
         is_draft=bool(node.get("isDraft")),
         merged_by_person=bool(node.get("mergedAt")) and not automation.is_automation(node.get("mergedBy")),
         created=created,
         merged=parse_github_dt(node.get("mergedAt")),
         closed=parse_github_dt(node.get("closedAt")),
-        first_response=first_response(node, author, automation),
+        first_response=first_response(node, author, automation, maintainers),
     )

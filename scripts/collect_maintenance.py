@@ -856,7 +856,7 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     generated_at = now_utc()
     try:
         repos = sorted(repo["name"] for repo in _org_repos(scope, target) if tracked.tracks(repo))
-        collected = activity_report.collect_pulls(target.github_org, repos, settings.fetch_start(generated_at), pull_nodes, settings.automation)
+        collected = activity_report.collect_pulls(target.github_org, repos, settings.fetch_start(generated_at), pull_nodes, settings)
     except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
         print(f"::warning::Activity: {public_message(error)}; kept the published file.")
         return 0

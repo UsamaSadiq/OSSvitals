@@ -298,7 +298,7 @@ def test_collector_lowercases_tenant_automation_logins(tmp_path, necoz_like, mon
     monkeypatch.setattr(
         collect_maintenance.activity_report,
         "collect_pulls",
-        lambda owner, repos, since, src, automation: built.setdefault("a", automation) and report.Collected([], []),
+        lambda owner, repos, since, src, settings: built.setdefault("a", settings.automation) and report.Collected([], []),
     )
     _collect(tmp_path)
     assert built["a"].is_automation(actor("MyHelper"))
@@ -346,19 +346,44 @@ def test_a_bot_merging_a_bot_pull_request_does_not_make_a_repo_active():
 def test_one_unreadable_repo_is_left_out_and_named():
     def source_(owner, name, since):
         if name == "huge":
-            raise RuntimeError("more than 10000 pull requests")
+            raise source.TooManyPulls("o/huge: more than 10000 pull requests")
         return [node(actor("ann"), 5)]
 
-    collected = report.collect_pulls("o", ["a", "huge"], NOW, source_, AUTOMATION)
+    collected = report.collect_pulls("o", ["a", "huge"], NOW, source_, report.ActivitySettings())
     assert collected.skipped == ["o/huge"] and len(collected.pulls) == 1
     built = report.build("o", ["a", "huge"], collected.pulls, NOW, report.ActivitySettings(), collected.skipped)
     assert built["skipped_repos"] == ["o/huge"]
     assert [row["repo_name"] for row in built["repos"]] == ["o/a"]
 
 
-def test_no_readable_repo_at_all_is_an_error():
-    def broken(owner, name, since):
-        raise RuntimeError("down")
+def test_a_github_failure_on_one_repo_stops_the_run_instead_of_publishing_part_of_the_org():
+    def flaky(owner, name, since):
+        if name == "b":
+            raise RuntimeError("gh api graphql failed: API rate limit exceeded")
+        return [node(actor("ann"), 5)]
 
-    with pytest.raises(RuntimeError, match="no repository"):
-        report.collect_pulls("o", ["a"], NOW, broken, AUTOMATION)
+    with pytest.raises(RuntimeError, match="rate limit"):
+        report.collect_pulls("o", ["a", "b"], NOW, flaky, report.ActivitySettings())
+
+
+def test_paging_past_the_limit_raises_too_many_pulls(monkeypatch):
+    monkeypatch.setattr(source, "PAGE_LIMIT", 1)
+    page = {"nodes": [node(actor("a"), 1)], "pageInfo": {"hasNextPage": True, "endCursor": "c"}}
+    with pytest.raises(source.TooManyPulls):
+        source.pull_nodes("o", "a", NOW - timedelta(days=10), lambda query, variables: {"repository": {"pullRequests": page}})
+
+
+def test_an_automated_merge_still_answers_the_pull_request():
+    item = pull(author=actor("ann"), created=10, merged=9, merged_by=actor("mergify", "Bot"))
+    assert item.first_response == NOW - timedelta(days=9) and not item.merged_by_person
+    ghost = pull(author=actor("ann"), created=10, merged=9, merged_by=None)
+    assert ghost.first_response is not None
+
+
+def test_named_maintainers_count_even_with_private_membership():
+    automation = AUTOMATION
+    settings = report.ActivitySettings.from_config({"maintainer_logins": ["Pat"]}, automation)
+    own = parse_pull("o/a", node(actor("pat"), 5), automation, settings.maintainers)
+    assert own.is_maintainer
+    answered = parse_pull("o/a", node(actor("ann"), 30, comments=[(actor("PAT"), 29, "CONTRIBUTOR")]), automation, settings.maintainers)
+    assert answered.first_response == NOW - timedelta(days=29)

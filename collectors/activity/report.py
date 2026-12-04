@@ -10,6 +10,8 @@ from collectors.activity import measures
 from collectors.activity.measures import Thresholds
 from collectors.activity.months import month_start, months_between
 from collectors.activity.pulls import Pull, parse_pull
+from collectors.activity.source import TooManyPulls
+from collectors.fleet.errors import public_message
 from collectors.health.automation import Automation
 
 SOURCE = "GitHub GraphQL API: pull requests, their first comments, reviews and merges"
@@ -24,6 +26,7 @@ class ActivitySettings:
     history_days: int = 730
     lookback_days: int = 365
     automation: Automation = Automation()
+    maintainers: frozenset[str] = frozenset()
     thresholds: Thresholds = Thresholds()
 
     @classmethod
@@ -32,6 +35,7 @@ class ActivitySettings:
             history_days=int(block.get("history_days", 730)),
             lookback_days=int(block.get("lookback_days", 365)),
             automation=automation,
+            maintainers=frozenset(str(login).lower() for login in block.get("maintainer_logins") or []),
             thresholds=Thresholds(
                 quiet_days=int(block.get("quiet_days", 30)),
                 waiting_days=int(block.get("waiting_days", 14)),
@@ -54,23 +58,21 @@ class Collected:
     skipped: list[str]
 
 
-def _repo_pulls(owner: str, name: str, since: datetime, source: PullSource, automation: Automation) -> list[Pull]:
-    parsed = (parse_pull(f"{owner}/{name}", node, automation) for node in source(owner, name, since))
+def _repo_pulls(owner: str, name: str, since: datetime, source: PullSource, settings: ActivitySettings) -> list[Pull]:
+    parsed = (parse_pull(f"{owner}/{name}", node, settings.automation, settings.maintainers) for node in source(owner, name, since))
     return [pull for pull in parsed if pull is not None]
 
 
-def collect_pulls(owner: str, repos: list[str], since: datetime, source: PullSource, automation: Automation) -> Collected:
+def collect_pulls(owner: str, repos: list[str], since: datetime, source: PullSource, settings: ActivitySettings) -> Collected:
     """One repo GitHub cannot serve whole is left out and named, rather than holding back the rest of the org."""
     pulls: list[Pull] = []
     skipped: list[str] = []
     for name in repos:
         try:
-            pulls += _repo_pulls(owner, name, since, source, automation)
-        except RuntimeError as error:
-            print(f"::warning::Activity: {owner}/{name} left out: {error}")
+            pulls += _repo_pulls(owner, name, since, source, settings)
+        except TooManyPulls as error:
+            print(f"::warning::Activity: left out {public_message(error)}")
             skipped.append(f"{owner}/{name}")
-    if repos and len(skipped) == len(repos):
-        raise RuntimeError("no repository could be read")
     return Collected(pulls, skipped)
 
 

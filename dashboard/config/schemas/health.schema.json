@@ -198,6 +198,13 @@
         "recent_days": {
           "type": "integer",
           "minimum": 1
+        },
+        "maintainer_logins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
         }
       }
     }
