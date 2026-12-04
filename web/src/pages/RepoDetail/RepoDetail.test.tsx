@@ -788,6 +788,13 @@ describe("section nav", () => {
     return within(screen.getByRole("navigation", { name: "Repository sections" })).getAllByRole("link");
   }
 
+  it("leaves the Catalog section and its link out for a tenant that does not list the catalog page", async () => {
+    renderRoute(PATH, { ...DEFAULT_SITE_META, pages: ["/", "/repos", "/repo_detail"] });
+    await screen.findByRole("heading", { level: 2, name: REPO });
+    expect(sectionLinks().map((link) => link.textContent)).toEqual(["Scores", "Activity", "Categories", "Checks"]);
+    expect(screen.queryByRole("region", { name: "Catalog" })).not.toBeInTheDocument();
+  });
+
   it("links every section to an anchor on the page", async () => {
     renderRoute(PATH);
     await screen.findByRole("heading", { level: 2, name: REPO });

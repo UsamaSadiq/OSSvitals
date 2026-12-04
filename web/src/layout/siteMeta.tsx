@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
+import { isListed } from "../pages/catalog";
 import type { FreshnessBannerProps } from "./FreshnessBanner";
 
 export interface FooterMeta {
@@ -74,6 +75,16 @@ export function SiteMetaProvider({ value, children }: { value: SiteMeta; childre
 
 export function useSiteMeta(): SiteMeta {
   return useContext(SiteMetaContext);
+}
+
+export const CATALOG_PATH = "/components";
+
+export function usePageListed(path: string): boolean {
+  return isListed(path, useSiteMeta().pages);
+}
+
+export function useGovernanceBody(): string {
+  return useSiteMeta().provenance.governanceBody ?? "the maintainers";
 }
 
 export function useCatalogName(): string {

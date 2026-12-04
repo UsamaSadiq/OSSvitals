@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { formatNumber } from "../../format";
 import { countText, FAILING_JOBS, REPOSITORIES, type CountNoun } from "../../layout/navCounts";
 import { PageIcon } from "../../layout/navIcons";
-import { useSiteMeta } from "../../layout/siteMeta";
+import { CATALOG_PATH, usePageListed, useSiteMeta } from "../../layout/siteMeta";
 import {
   useAtRiskCount,
   useAttentionCount,
@@ -38,7 +38,7 @@ export const TRIAGE_ITEMS = {
     noun: FAILING_JOBS,
   },
   catalog: {
-    path: "/components",
+    path: CATALOG_PATH,
     title: "Catalog problems",
     description: "Repositories whose catalog-info.yaml has a problem to fix.",
     noun: REPOSITORIES,
@@ -86,13 +86,17 @@ function CatalogCard() {
 
 export function TriageCards() {
   const { featureFlags } = useSiteMeta();
+  const attentionListed = usePageListed(TRIAGE_ITEMS.attention.path);
+  const atRiskListed = usePageListed(TRIAGE_ITEMS.atRisk.path) && featureFlags.enableMaintainerViews;
+  const upgradesListed = usePageListed(TRIAGE_ITEMS.upgrades.path);
+  const catalogListed = usePageListed(TRIAGE_ITEMS.catalog.path);
   return (
     <section className="overview-section triage" aria-label="Triage">
       <ul className="triage-grid">
-        <AttentionCard />
-        {featureFlags.enableMaintainerViews && <AtRiskCard />}
-        <UpgradesCard />
-        <CatalogCard />
+        {attentionListed && <AttentionCard />}
+        {atRiskListed && <AtRiskCard />}
+        {upgradesListed && <UpgradesCard />}
+        {catalogListed && <CatalogCard />}
       </ul>
     </section>
   );

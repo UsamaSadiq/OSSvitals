@@ -11,7 +11,8 @@ import { ChecksSection } from "./ChecksSection";
 import { MetricBars } from "./MetricBars";
 import { rawField, type RepoDetail, type RepoRecord } from "./repoDetailData";
 import { RepoHeader } from "./RepoHeader";
-import { REPO_SECTIONS, SECTION_IDS, SectionNav } from "./SectionNav";
+import { CATALOG_PATH, usePageListed } from "../../layout/siteMeta";
+import { repoSections, SECTION_IDS, SectionNav } from "./SectionNav";
 
 interface RepoBodyProps {
   repo: string;
@@ -65,9 +66,10 @@ function Anchor({ id, children }: { id: string; children: ReactNode }) {
 
 export function RepoBody({ repo, record, detail, detailView }: RepoBodyProps) {
   const rates = useRepoRates(repo);
+  const withCatalog = usePageListed(CATALOG_PATH);
   return (
     <>
-      <SectionNav sections={REPO_SECTIONS} />
+      <SectionNav sections={repoSections(withCatalog)} />
       <Anchor id={SECTION_IDS.scores}>
         <RepoHeader repo={repo} record={record} detail={detail} />
         <MetricBars bars={detail.metric_bars} version={rawField(record, "score_config_version")} />
@@ -75,13 +77,15 @@ export function RepoBody({ repo, record, detail, detailView }: RepoBodyProps) {
       <Anchor id={SECTION_IDS.activity}>
         <Activity record={record} />
       </Anchor>
-      <Anchor id={SECTION_IDS.catalog}>
-        <CatalogSection
-          available={detailView.catalog_available}
-          entry={detail.catalog}
-          collectedAt={detailView.catalog_collected_at}
-        />
-      </Anchor>
+      {withCatalog && (
+        <Anchor id={SECTION_IDS.catalog}>
+          <CatalogSection
+            available={detailView.catalog_available}
+            entry={detail.catalog}
+            collectedAt={detailView.catalog_collected_at}
+          />
+        </Anchor>
+      )}
       <Anchor id={SECTION_IDS.categories}>
         <CategoryCards cards={detail.category_cards} rates={rates} />
       </Anchor>

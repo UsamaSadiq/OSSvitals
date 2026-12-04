@@ -74,7 +74,15 @@ A **fleet** tenant (a company's forks of open source apps) needs no code:
 4. Optional visual and accessibility gates: add a page inventory in `scripts/webaudit/pages.py` (`PAGES_BY_ORG`) and view fixtures in `tests/fixtures/<org>/views/`, build with `VITE_DEFAULT_ORG=<org>`, run `python scripts/web_audit.py --org <org> --dist <dir> --mode a11y`, and add a job to `.github/workflows/web-audit.yml`. Baselines live in `tests/baseline-web/<org>/`; generate them in CI (see below).
 5. List the dashboard on `sites/landing/public/index.html` once it is public.
 
-A **health** tenant needs its own collector publishing views under `<org>/views/` on the `data` branch (no CSV, scoring or openedx pipeline required; with the Python pipeline a metric with `parse_rule: boolean` needs no code). The health web module is still openedx's own, so a second health tenant also needs a module registered in `web/src/tenants/registry.ts`.
+A **health** tenant (repo-health scores for one GitHub org) needs no code either. The web app and the scoring pipeline are shared; the tenant brings config:
+
+1. Add `dashboard/config/<org>/` with:
+   - `org_branding.yaml`: names and wording; `provenance.governance_body` is who decides scoring changes (the Scoring and Checks pages name it).
+   - `data_source.yaml`: `github_org`, `site_url`, `history_days`, and `csv_url` / `history_csv_url` (the snapshot the pipeline reads; see the next section when this repository collects it).
+   - `health.yaml`: only the overrides of `_kinds/health/defaults.yaml`, usually `snapshot.collect: true` and a `pages` list. Leave out `/maintenance` and `/components` unless the tenant has upgrade-job and catalog data: the overview drops their triage cards and Repo Detail its Catalog section with them.
+   - `scoring.yaml`: the kind's weights total 0.90; add the tenant's own 0.10 metric (for example `metadata_compliance` over `github.description`, `github.license` and `github.topics`). `tests/test_config_layers.py` fails until every health tenant's weights total 1.
+2. Add the org to `tenants.json` as a draft (`{"kind": "health", "site": "https://<org>.ossvitals.org", "visibility": "draft"}`) and preview it locally (next two sections).
+3. To publish, follow "Draft tenants" below; `build-scores.yml` then scores it daily with every public health tenant.
 
 ### Health snapshots collected here
 

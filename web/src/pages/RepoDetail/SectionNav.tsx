@@ -21,6 +21,10 @@ export const REPO_SECTIONS: readonly PageSection[] = [
   { id: SECTION_IDS.checks, label: "Checks" },
 ];
 
+export function repoSections(withCatalog: boolean): readonly PageSection[] {
+  return withCatalog ? REPO_SECTIONS : REPO_SECTIONS.filter((section) => section.id !== SECTION_IDS.catalog);
+}
+
 const BAND_MARGIN = "-64px 0px -60% 0px";
 const USER_SCROLL_EVENTS = ["wheel", "touchstart", "keydown"] as const;
 

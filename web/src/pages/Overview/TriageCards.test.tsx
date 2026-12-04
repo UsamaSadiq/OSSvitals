@@ -139,3 +139,18 @@ describe("triage cards", () => {
     expect(within(await triage()).getByRole("link", { name: "Catalog problems: 0 repositories" })).toBeInTheDocument();
   });
 });
+
+describe("triage cards for a tenant without upgrade or catalog pages", () => {
+  it("omits the cards whose pages the tenant does not list, even when their views have data", async () => {
+    const meta = { ...withMaintainerViews(true), pages: ["/", "/needing_attention", "/at_risk"] };
+    renderRoute("/", meta);
+    const links = within(await triage()).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/needing_attention", "/at_risk"]);
+  });
+
+  it("omits At Risk when the tenant leaves its page out, even with maintainer views on", async () => {
+    renderRoute("/", { ...withMaintainerViews(true), pages: ["/", "/needing_attention"] });
+    const links = within(await triage()).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/needing_attention"]);
+  });
+});
