@@ -8,6 +8,7 @@ pages:
   - /repo_detail
   - /failing_checks
   - /what_changed
+  - /activity
   - /needing_attention
   - /at_risk
   - /ownership_views
@@ -32,11 +33,13 @@ collectors:
   platform_trends: false
   extension_points: false
   upgrade_cost: false
+  activity: false
 # A page left out of meta.json pages while the collector it shows is off.
 page_collectors:
   /components: catalog
   /support_window: support_windows
   /platform: modularization
+  /activity: activity
 # The repo-health snapshot this repository collects from the GitHub API (scripts/collect_health.py) for a tenant
 # with no upstream snapshot of its own. Off by default: openedx reads openedx/wg-maintenance instead.
 snapshot:
@@ -54,3 +57,14 @@ snapshot:
     enabled: true
     max_links: 25
     timeout_seconds: 5
+# Pull request activity across the org (collectors/activity): flow, responsiveness and contributors by month.
+# Collected on the daily full run only; the repos are the ones `snapshot` tracks.
+activity:
+  # How far back the charts reach; a younger org starts at its first pull request.
+  history_days: 730
+  # A repo with no merge or new pull request for this long is quiet (or stalled, when someone is waiting).
+  quiet_days: 30
+  # An open pull request with no answer from anyone but its author for this long counts as waiting.
+  waiting_days: 14
+  # The window of the headline numbers and the per-repo columns.
+  recent_days: 90

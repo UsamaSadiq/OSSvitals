@@ -77,10 +77,10 @@ def test_default_collectors_are_exactly_the_maintenance_collectors():
     assert list(_defaults()["collectors"]) == list(COLLECTORS)
 
 
-def test_openedx_keeps_every_collector_and_page():
+def test_openedx_keeps_every_collector_and_page_but_activity():
     values = load_settings("openedx")
-    assert enabled_collectors(values) == list(_defaults()["collectors"])
-    assert published_pages(values) == _defaults()["pages"]
+    assert enabled_collectors(values) == [name for name in _defaults()["collectors"] if name != "activity"]
+    assert published_pages(values) == [page for page in _defaults()["pages"] if page != "/activity"]
 
 
 def test_a_tenant_on_the_defaults_publishes_no_page_for_an_ecosystem_collector():
@@ -112,7 +112,7 @@ def test_views_ignore_the_files_of_collectors_that_are_off():
 
     keys = maintenance_keys({"uv": {}}, {"c": {}}, ["waves", "fix_prs"])
     assert keys == ["fix_prs.json", "waves/uv.json"]
-    assert len(maintenance_keys({"uv": {}}, {"c": {}})) == 11
+    assert len(maintenance_keys({"uv": {}}, {"c": {}})) == 12
 
 
 def test_freshness_checks_only_the_files_of_collectors_that_are_on(monkeypatch):
