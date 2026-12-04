@@ -40,6 +40,8 @@ export interface SiteMeta {
   home?: string;
   logo?: BrandImage;
   artwork?: BrandImage;
+  /** Icon paths by full repository name (org/repo). */
+  repoIcons?: Readonly<Record<string, string>>;
   githubOrg?: string;
   unmaintainedGroup?: string;
   scoresFileUrl?: string;

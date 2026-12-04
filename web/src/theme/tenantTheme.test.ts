@@ -103,6 +103,13 @@ describe("brand images and font in meta.json", () => {
     expect(branding.font).toBe("source-sans-3");
   });
 
+  it("keeps repo icons the site serves and drops the rest", () => {
+    const branding = withBranding({
+      repo_icons: { "is-kit": "/brand/necoz/repos/is-kit.png", evil: "https://example.com/x.png", "a/b": "/brand/necoz/x.png" },
+    });
+    expect(branding.repo_icons).toEqual({ "is-kit": "/brand/necoz/repos/is-kit.png" });
+  });
+
   it("drops images from anywhere else and fonts the site does not bundle", () => {
     const branding = withBranding({
       logo: { src: "https://example.com/x.png", alt: "x" },

@@ -42,4 +42,5 @@ export const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
 export const TENANT_FONTS = ["source-sans-3"] as const;
 export type TenantFont = (typeof TENANT_FONTS)[number];
 
-export const BRAND_IMAGE_PATH = /^\/brand\/[a-z0-9-]+\/[a-z0-9_-]+\.(png|svg|webp)$/;
+export const REPO_SHORT_NAME = /^[A-Za-z0-9._-]+$/;
+export const BRAND_IMAGE_PATH = /^\/brand\/[a-z0-9-]+\/([a-z0-9-]+\/)?[a-z0-9_-]+\.(png|svg|webp)$/;

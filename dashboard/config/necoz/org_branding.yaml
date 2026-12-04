@@ -16,6 +16,11 @@ artwork:
   src: "/brand/necoz/come-on.webp"
   alt: "Necoz artwork: a UFO beaming up cats under the words Come on!"
 font: source-sans-3
+# Each project's own icon, from its site's favicon; safe-paste has none yet.
+repo_icons:
+  changelog-bot: "/brand/necoz/repos/changelog-bot.png"
+  is-kit: "/brand/necoz/repos/is-kit.png"
+  type-tune: "/brand/necoz/repos/type-tune.png"
 # Necoz's own palette, as on dev.to/necoz, is-kit.dev and the type-tune site: leaf green #7caa4a on a green-black
 # #171917, with the avatar's lime #d8f860 as the highlight on dark and its cyan beams on light, where lime is too faint.
 theme:

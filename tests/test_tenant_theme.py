@@ -112,6 +112,6 @@ def test_every_brand_image_ships_with_the_site():
     public = ROOT / "web" / "public"
     for org in load_index():
         branding = _branding(org)
-        for image in (branding.get(key) for key in ("logo", "artwork")):
-            if image:
-                assert (public / image["src"].lstrip("/")).is_file(), f"{org}: {image['src']}"
+        images = [image["src"] for image in (branding.get(key) for key in ("logo", "artwork")) if image]
+        for src in [*images, *(branding.get("repo_icons") or {}).values()]:
+            assert (public / src.lstrip("/")).is_file(), f"{org}: {src}"

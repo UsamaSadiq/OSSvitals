@@ -1,5 +1,6 @@
+import { HOME_PATH } from "./homePath";
+
 export const HOME_STORAGE_KEY = "ossvitals-home";
-export const HOME_PATH = /^\/[a-z_]*$/;
 
 /** The page "/" opened on last visit, so a returning visitor's nav and landing page are right before meta.json loads. */
 export function rememberedHome(storage: Storage | undefined = globalThis.localStorage): string | undefined {

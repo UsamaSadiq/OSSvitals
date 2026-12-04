@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { httpUrl, optionalHttpUrl } from "./httpUrl.ts";
-import { HOME_PATH } from "./rememberedHome.ts";
-import { BRAND_IMAGE_PATH, HEX_COLOUR, TENANT_FONTS, THEME_TOKENS } from "../theme/themeTokens.ts";
+import { HOME_PATH } from "./homePath.ts";
+import { BRAND_IMAGE_PATH, REPO_SHORT_NAME, HEX_COLOUR, TENANT_FONTS, THEME_TOKENS } from "../theme/themeTokens.ts";
 
 // Zod's eval feature probe trips the CSP (script-src 'self') even though it catches the error.
 z.config({ jitless: true });
@@ -70,6 +70,19 @@ const brandImageSchema = z
   .optional()
   .catch(undefined);
 
+/** Entries that are not a repository name and a brand image path are dropped, like a bad theme colour. */
+const repoIconsSchema = z
+  .record(z.string(), z.unknown())
+  .transform((icons) =>
+    Object.fromEntries(
+      Object.entries(icons).filter(
+        (entry): entry is [string, string] => REPO_SHORT_NAME.test(entry[0]) && typeof entry[1] === "string" && BRAND_IMAGE_PATH.test(entry[1]),
+      ),
+    ),
+  )
+  .optional()
+  .catch(undefined);
+
 const brandingSchema = z.looseObject({
   name: z.string(),
   short_name: z.string(),
@@ -82,6 +95,7 @@ const brandingSchema = z.looseObject({
   logo: brandImageSchema,
   artwork: brandImageSchema,
   font: z.enum(TENANT_FONTS).optional().catch(undefined),
+  repo_icons: repoIconsSchema,
 });
 
 const featureFlagsSchema = z.looseObject({

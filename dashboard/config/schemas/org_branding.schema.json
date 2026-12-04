@@ -162,7 +162,7 @@
       "properties": {
         "src": {
           "type": "string",
-          "pattern": "^/brand/[a-z0-9-]+/[a-z0-9_-]+\\.(png|svg|webp)$",
+          "pattern": "^/brand/[a-z0-9-]+/([a-z0-9-]+/)?[a-z0-9_-]+\\.(png|svg|webp)$",
           "description": "A file under web/public/brand/; the site's CSP only loads its own images."
         },
         "alt": {
@@ -181,7 +181,7 @@
       "properties": {
         "src": {
           "type": "string",
-          "pattern": "^/brand/[a-z0-9-]+/[a-z0-9_-]+\\.(png|svg|webp)$",
+          "pattern": "^/brand/[a-z0-9-]+/([a-z0-9-]+/)?[a-z0-9_-]+\\.(png|svg|webp)$",
           "description": "A file under web/public/brand/; the site's CSP only loads its own images."
         },
         "alt": {
@@ -195,6 +195,17 @@
         "source-sans-3"
       ],
       "description": "A font bundled with the site (web/src/theme/themeTokens.ts TENANT_FONTS) to use instead of Inter."
+    },
+    "repo_icons": {
+      "type": "object",
+      "description": "Icons for this tenant's repositories, by repository name without the org; shown before the name wherever it appears.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9._-]+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^/brand/[a-z0-9-]+/([a-z0-9-]+/)?[a-z0-9_-]+\\.(png|svg|webp)$"
+      }
     }
   },
   "additionalProperties": true

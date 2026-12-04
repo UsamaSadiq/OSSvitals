@@ -509,6 +509,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.repo-name__icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.35em;
+  vertical-align: -0.125em;
+  border-radius: 3px;
+  object-fit: contain;
+}
+
 .repo-name__org {
   color: var(--muted);
   font-weight: 400;
