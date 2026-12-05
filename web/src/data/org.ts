@@ -3,6 +3,13 @@ export const FALLBACK_ORG = "openedx";
 const ROOT_DOMAIN = "ossvitals.org";
 const ORG_ALIASES: Record<string, string> = { next: "openedx" };
 
+/** `<org>-preview.ossvitals.org` serves a draft tenant for its maintainers to review before it is public. */
+export const PREVIEW_SUFFIX = "-preview";
+
+function previewedOrg(subdomain: string): string | null {
+  return subdomain.endsWith(PREVIEW_SUFFIX) ? subdomain.slice(0, -PREVIEW_SUFFIX.length) : null;
+}
+
 function subdomainOf(hostname: string): string | null {
   const host = hostname.toLowerCase();
   const suffix = `.${ROOT_DOMAIN}`;
@@ -14,7 +21,7 @@ function subdomainOf(hostname: string): string | null {
 export function resolveOrg(hostname: string, defaultOrg: string = FALLBACK_ORG): string {
   const subdomain = subdomainOf(hostname);
   if (!subdomain) return defaultOrg;
-  return ORG_ALIASES[subdomain] ?? subdomain;
+  return ORG_ALIASES[subdomain] ?? previewedOrg(subdomain) ?? subdomain;
 }
 
 export function currentOrg(): string {
