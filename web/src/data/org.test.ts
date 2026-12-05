@@ -7,6 +7,7 @@ describe("resolveOrg", () => {
     ["next.ossvitals.org", "openedx"],
     ["edly.ossvitals.org", "edly"],
     ["EDLY.OSSVitals.org", "edly"],
+    ["necoz-preview.ossvitals.org", "necoz"],
   ])("maps %s to %s", (hostname, org) => {
     expect(resolveOrg(hostname)).toBe(org);
   });
