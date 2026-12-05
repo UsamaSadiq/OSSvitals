@@ -112,6 +112,14 @@ function xScale(snapshots: readonly GradeSnapshot[], stacked: "area" | "bars") {
   return { label: null, domain: snapshots.map((snapshot) => snapshot.day), padding: 0.3, tickFormat: monthDay };
 }
 
+const MAX_WHOLE_TICKS = 10;
+
+/** Repository counts are whole numbers; a small axis would otherwise tick at halves. */
+export function wholeTicks(ymax: number): { ticks?: number[] } {
+  if (ymax > MAX_WHOLE_TICKS) return {};
+  return { ticks: Array.from({ length: ymax + 1 }, (_, value) => value) };
+}
+
 export function gradeHistoryChart(history: GradeHistory): Chart {
   const snapshots = gradeSnapshots(history);
   const bands = gradeBands(snapshots);
@@ -127,7 +135,7 @@ export function gradeHistoryChart(history: GradeHistory): Chart {
         marginLeft: 56,
         marginBottom: 40,
         x: xScale(snapshots, stacked),
-        y: { label: "Repositories", domain: [0, ymax], nice: true, grid: true },
+        y: { label: "Repositories", domain: [0, ymax], nice: true, grid: true, ...wholeTicks(ymax) },
         color: { type: "identity" },
       },
       marks: [

@@ -9,12 +9,14 @@ export interface Series {
   key: string;
   label: string;
   fill: string;
+  /** Drawn as a line, so the legend shows a line rather than a square. */
+  line?: boolean;
   /** A second cue besides colour, for lines that share a chart. */
   dashed?: boolean;
 }
 
-export const OPENED: Series = { key: "opened", label: "Opened", fill: "var(--chart-bar)" };
-export const MERGED: Series = { key: "merged", label: "Merged", fill: "var(--cat-2)", dashed: true };
+export const OPENED: Series = { key: "opened", label: "Opened", fill: "var(--chart-bar)", line: true };
+export const MERGED: Series = { key: "merged", label: "Merged", fill: "var(--cat-2)", line: true, dashed: true };
 export const NEW_AUTHORS: Series = { key: "new", label: "First pull request", fill: "var(--cat-2)" };
 export const RETURNING_AUTHORS: Series = { key: "returning", label: "Returning", fill: "var(--cat-7)" };
 

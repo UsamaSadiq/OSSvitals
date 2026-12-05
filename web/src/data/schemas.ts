@@ -89,6 +89,24 @@ const repoIconsSchema = z
   .optional()
   .catch(undefined);
 
+const voiceText = z.string().min(1).optional().catch(undefined);
+
+/** The tenant's own wording; each key falls back to the neutral default on its own rather than failing meta. */
+const voiceSchema = z
+  .object({
+    all_clear: voiceText,
+    not_found_title: voiceText,
+    not_found_body: voiceText,
+    responsiveness: voiceText,
+    invite: z
+      .object({ label: z.string().min(1), url: z.string().regex(/^https:\/\//) })
+      .optional()
+      .catch(undefined),
+    playful: z.boolean().optional().catch(undefined),
+  })
+  .optional()
+  .catch(undefined);
+
 const brandingSchema = z.looseObject({
   name: z.string(),
   short_name: z.string(),
@@ -102,6 +120,7 @@ const brandingSchema = z.looseObject({
   artwork: brandImageSchema,
   font: z.enum(TENANT_FONTS).optional().catch(undefined),
   repo_icons: repoIconsSchema,
+  voice: voiceSchema,
 });
 
 const featureFlagsSchema = z.looseObject({

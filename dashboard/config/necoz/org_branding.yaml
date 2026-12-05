@@ -1,6 +1,6 @@
 name: "Necoz Repository Health"
 short_name: "Necoz"
-tagline: "Health insights for the necoz-oss open source projects"
+tagline: "Small. Simple. Useful. Health insights for the necoz-oss projects"
 site_title: "Necoz Repo Health"
 provenance:
   checks_name: "OSSvitals repo health"
@@ -15,6 +15,16 @@ artwork:
   src: "/brand/necoz/come-on.webp"
   alt: "Necoz artwork: a UFO beaming up cats under the words Come on!"
 font: source-sans-3
+# Necoz's own words (its profile README and DEV page) where the site would otherwise be neutral.
+voice:
+  all_clear: "Nothing needs attention. Good cats."
+  not_found_title: "This page got beamed up"
+  not_found_body: "The UFO took it somewhere we cannot follow."
+  responsiveness: "Be a Good Cat: a quick, kind first reply."
+  invite:
+    label: "Come on in: find a good first issue"
+    url: "https://github.com/search?q=org%3Anecoz-oss+is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22&type=issues"
+  playful: true
 # Each project's own icon, from its site's favicon; safe-paste has none yet.
 repo_icons:
   changelog-bot: "/brand/necoz/repos/changelog-bot.png"
@@ -81,4 +91,4 @@ theme:
 footer:
   source_url: "https://github.com/UsamaSadiq/OSSvitals"
   privacy_url: "https://github.com/UsamaSadiq/OSSvitals/blob/main/docs/PRIVACY.md"
-  notice: "Community project run with the Necoz maintainers' agreement. Project names belong to their owners."
+  notice: "Community project run with the Necoz maintainers' agreement. Project names belong to their owners. Stay a Good Cat!"

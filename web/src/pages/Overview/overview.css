@@ -113,6 +113,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.triage-card--clear .triage-card__icon {
+  color: var(--success);
+}
+
 .triage-card__description {
   color: var(--muted);
   font-size: var(--fs-small);

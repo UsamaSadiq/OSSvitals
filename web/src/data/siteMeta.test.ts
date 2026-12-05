@@ -36,6 +36,7 @@ describe("toSiteMeta", () => {
         privacyUrl: "https://github.com/UsamaSadiq/OSSvitals/blob/main/docs/PRIVACY.md",
         notice: "Unofficial community project, not affiliated with Axim Collaborative. Open edX is a registered trademark of Axim Collaborative.",
       },
+      voice: {},
       featureFlags: { enableMaintainerViews: false, enableWeeklyBulletinExport: true, enableMyReposFilter: true, enablePrTemplateGenerator: true },
       freshness: { level: "fresh" },
       snapshotDate: "2026-10-02",

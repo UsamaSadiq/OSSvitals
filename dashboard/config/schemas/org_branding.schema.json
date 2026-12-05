@@ -205,6 +205,55 @@
         "type": "string",
         "pattern": "^/brand/[a-z0-9-]+/([a-z0-9-]+/)?[a-z0-9_-]+\\.(png|svg|webp)$"
       }
+    },
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The tenant's own wording and playful touches; every key is optional and an absent one keeps the neutral default.",
+      "properties": {
+        "all_clear": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shown on an Overview triage card whose count is zero."
+        },
+        "not_found_title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Heading of the page-not-found page; with artwork set, the artwork is shown too."
+        },
+        "not_found_body": {
+          "type": "string",
+          "minLength": 1
+        },
+        "responsiveness": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A line under the Activity page's Responsiveness heading."
+        },
+        "invite": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "url"
+          ],
+          "description": "Turns the Activity artwork into a link for newcomers.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "playful": {
+          "type": "boolean",
+          "description": "A small tilt on the header icon when its link is hovered or focused."
+        }
+      }
     }
   },
   "additionalProperties": true
