@@ -44,9 +44,8 @@ jobs:
           python scripts/collect_maintenance.py --org "$ORG" --out-dir "$OUT/maintenance"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build scores and views
+      - name: Build views
         run: |
-          python scripts/build_scores.py --org "$ORG" --out-dir "$OUT/scores"
           python scripts/build_views.py --org "$ORG" --out-dir "$DATA/$ORG/views" --maintenance-dir "$OUT/maintenance"
           cp -R "$OUT/maintenance" "$DATA/$ORG/maintenance"
         env:
@@ -60,16 +59,12 @@ jobs:
         working-directory: web
         run: |
           npm ci
+          npm run check
           npm run validate-data -- --org "$ORG" --allow-optional
           VITE_DEFAULT_ORG="$ORG" npm run build
           printf '\nhttps://%s-preview.ossvitals.org/*\n  X-Robots-Tag: noindex\n' "$ORG" >> dist/_headers
-          jq -n --arg org "$ORG" '{
-            name: "ossvitals-preview-\($org)",
-            compatibility_date: "2026-09-01",
-            assets: { directory: "./dist", not_found_handling: "single-page-application" },
-            workers_dev: false,
-            routes: [{ pattern: "\($org)-preview.ossvitals.org", custom_domain: true }]
-          }' > wrangler.preview.json
+          jq --arg org "$ORG" '.name = "ossvitals-preview-\($org)" | .routes = [{ pattern: "\($org)-preview.ossvitals.org", custom_domain: true }]' \
+            wrangler.json > wrangler.preview.json
       - uses: cloudflare/wrangler-action@v4
         with:
           wranglerVersion: "4.146.0"
