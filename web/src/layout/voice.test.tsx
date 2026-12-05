@@ -69,7 +69,7 @@ describe("small honest fixes", () => {
     expect(listsOverlap([row("a")], [row("z")])).toBe(false);
     const names = (rows: readonly { repo_name: string }[]) => rows.map((r) => r.repo_name);
     const top = ["r1", "r2", "r3", "r4", "r5"].map(row);
-    const bottom = ["r3", "r4", "r5", "r6", "r7"].map(row);
+    const bottom = ["r7", "r6", "r5", "r4", "r3"].map(row);
     expect(names(rankedUnion(top, bottom))).toEqual(["r1", "r2", "r3", "r4", "r5", "r6", "r7"]);
   });
 

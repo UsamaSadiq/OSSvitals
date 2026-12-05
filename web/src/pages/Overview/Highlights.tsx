@@ -56,9 +56,11 @@ export function listsOverlap(top: readonly Highlight[], bottom: readonly Highlig
   return bottom.some((row) => topNames.has(row.repo_name));
 }
 
+/** `bottom` arrives worst first, so its extra rows are reversed to continue `top`'s best-first order. */
 export function rankedUnion(top: readonly Highlight[], bottom: readonly Highlight[]): Highlight[] {
   const topNames = new Set(top.map((row) => row.repo_name));
-  return [...top, ...bottom.filter((row) => !topNames.has(row.repo_name))];
+  const lowerRanks = bottom.filter((row) => !topNames.has(row.repo_name)).reverse();
+  return [...top, ...lowerRanks];
 }
 
 function TopAndBottom({ highlights }: { highlights: OverviewView["highlights"] }) {
