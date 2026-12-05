@@ -34,15 +34,15 @@ class Pull:
         return self.created <= moment and (ended is None or ended > moment)
 
 
-def _login(actor: dict[str, Any] | None) -> str:
+def login_of(actor: dict[str, Any] | None) -> str:
     return ((actor or {}).get("login") or "").lower()
 
 
 def _is_person_other_than(actor: dict[str, Any] | None, author: str | None, automation: Automation) -> bool:
-    return not automation.is_automation(actor) and _login(actor) != author
+    return not automation.is_automation(actor) and login_of(actor) != author
 
 
-def _is_maintainer_reply(item: dict[str, Any], author: str | None, automation: Automation, maintainers: frozenset[str]) -> bool:
+def is_maintainer_reply(item: dict[str, Any], author: str | None, automation: Automation, maintainers: frozenset[str]) -> bool:
     """Another contributor asking for an update is not an answer: only maintainers' comments and reviews count."""
     actor = item.get("author")
     return _is_maintainer(actor, item.get("authorAssociation"), maintainers) and _is_person_other_than(actor, author, automation)
@@ -51,9 +51,9 @@ def _is_maintainer_reply(item: dict[str, Any], author: str | None, automation: A
 def _reply_times(node: dict[str, Any], author: str | None, automation: Automation, maintainers: frozenset[str]) -> list[datetime | None]:
     comments = ((node.get("comments") or {}).get("nodes")) or []
     reviews = ((node.get("reviews") or {}).get("nodes")) or []
-    times = [parse_github_dt(item.get("createdAt")) for item in comments if _is_maintainer_reply(item, author, automation, maintainers)]
-    times += [parse_github_dt(item.get("submittedAt")) for item in reviews if _is_maintainer_reply(item, author, automation, maintainers)]
-    if node.get("mergedAt") and _login(node.get("mergedBy")) != author:
+    times = [parse_github_dt(item.get("createdAt")) for item in comments if is_maintainer_reply(item, author, automation, maintainers)]
+    times += [parse_github_dt(item.get("submittedAt")) for item in reviews if is_maintainer_reply(item, author, automation, maintainers)]
+    if node.get("mergedAt") and login_of(node.get("mergedBy")) != author:
         times.append(parse_github_dt(node.get("mergedAt")))
     return times
 
@@ -66,7 +66,7 @@ def first_response(node: dict[str, Any], author: str | None, automation: Automat
 
 def _is_maintainer(actor: dict[str, Any] | None, association: str | None, maintainers: frozenset[str]) -> bool:
     """Members who keep their org membership private look like outsiders to the API; ``maintainers`` names them."""
-    return association in MAINTAINER_ASSOCIATIONS or _login(actor) in maintainers
+    return association in MAINTAINER_ASSOCIATIONS or login_of(actor) in maintainers
 
 
 def parse_pull(repo: str, node: dict[str, Any], automation: Automation, maintainers: frozenset[str] = frozenset()) -> Pull | None:
@@ -74,7 +74,7 @@ def parse_pull(repo: str, node: dict[str, Any], automation: Automation, maintain
     if created is None:
         return None
     actor = node.get("author")
-    author = _login(actor) or None
+    author = login_of(actor) or None
     return Pull(
         repo=repo,
         number=int(node.get("number") or 0),

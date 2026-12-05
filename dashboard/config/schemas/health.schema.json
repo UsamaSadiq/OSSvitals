@@ -206,6 +206,15 @@
             "type": "string"
           },
           "uniqueItems": true
+        },
+        "invite_labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Open issues with any of these labels are listed for newcomers on the Activity page; empty turns the list off."
         }
       }
     },

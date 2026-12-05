@@ -31,6 +31,7 @@ from collectors import (
     upgrade_jobs,
     waves,
 )
+from collectors.activity import invites as activity_invites
 from collectors.activity import report as activity_report
 from collectors.activity.source import pull_nodes
 from collectors.fleet.errors import public_message
@@ -848,6 +849,17 @@ def select_collectors(requested: list[str] | None, *, merge_run: bool, enabled: 
     return [name for name in (MERGEABLE if merge_run else COLLECTORS) if name in enabled]
 
 
+def _activity_invites(owner: str, repos: list[str], settings: activity_report.ActivitySettings) -> dict[str, Any] | None:
+    """A failed issue search leaves the newcomer list out rather than holding back the pull request measures."""
+    if not settings.invite_labels:
+        return None
+    try:
+        return activity_invites.collect(owner, repos, settings.invite_labels, settings.automation, settings.maintainers)
+    except Exception as error:  # noqa: BLE001 - the pull request measures still publish
+        print(f"::warning::Activity: newcomer issues left out: {public_message(error)}")
+        return None
+
+
 def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     """Org-wide only: new and returning authors need every repo's history at once, so a --merge run never reaches it."""
     health = load_settings(target.org)
@@ -860,7 +872,8 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
         print(f"::warning::Activity: {public_message(error)}; kept the published file.")
         return 0
-    built = activity_report.build(target.github_org, repos, collected.pulls, generated_at, settings, collected.skipped)
+    invites = _activity_invites(target.github_org, repos, settings)
+    built = activity_report.build(target.github_org, repos, collected.pulls, generated_at, settings, collected.skipped, invites)
     sections = {name: value for name, value in built.items() if name != "repos"}
     content = publish.payload(
         built["repos"],

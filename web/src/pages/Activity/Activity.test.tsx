@@ -125,4 +125,38 @@ describe("Activity", () => {
     expect(screen.getByText("Waiting on a reply")).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
   });
+
+  it("lists good first issues, free ones first, and links each to GitHub", async () => {
+    const invite = (number: number, opened: string, assigned: boolean) => ({
+      repo: "acme/busy",
+      number,
+      title: `Fix thing ${number}`,
+      url: `https://github.com/acme/busy/issues/${number}`,
+      labels: ["good first issue"],
+      opened,
+      assigned,
+      replied: number === 2,
+    });
+    setView(report({ invites: { labels: ["good first issue", "help wanted"], issues: [invite(1, "2026-12-01", true), invite(2, "2026-11-20", false)] } }));
+    renderRoute("/activity");
+    const section = (await screen.findByRole("heading", { name: "Good first issues" })).closest("section")!;
+    const links = within(section).getAllByRole("link").filter((link) => link.getAttribute("href")?.includes("/issues/"));
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["https://github.com/acme/busy/issues/2", "https://github.com/acme/busy/issues/1"]);
+    expect(within(section).getByText(/1 is free to pick up/)).toBeInTheDocument();
+    expect(within(section).getByText("opened 14 days ago")).toBeInTheDocument();
+    expect(within(section).getByText("Taken")).toBeInTheDocument();
+    expect(within(section).getByText("a maintainer has replied")).toBeInTheDocument();
+  });
+
+  it("says so when no issue is labelled for newcomers", async () => {
+    setView(report({ invites: { labels: ["good first issue"], issues: [] } }));
+    renderRoute("/activity");
+    expect(await screen.findByText("No issues are labelled for newcomers right now.")).toBeInTheDocument();
+  });
+
+  it("leaves the section out without invites", async () => {
+    renderRoute("/activity");
+    await screen.findByRole("heading", { name: "Pull requests" });
+    expect(screen.queryByRole("heading", { name: "Good first issues" })).not.toBeInTheDocument();
+  });
 });
