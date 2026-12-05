@@ -50,10 +50,15 @@ function Movers({ overview }: { overview: OverviewView }) {
 
 type Highlight = OverviewView["highlights"]["top"][number];
 
-/** With few repositories the top and bottom lists hold the same ones, so one ranked list says it once. */
+/** With few repositories the top and bottom lists share some, so one ranked list of both says each once. */
 export function listsOverlap(top: readonly Highlight[], bottom: readonly Highlight[]): boolean {
   const topNames = new Set(top.map((row) => row.repo_name));
   return bottom.some((row) => topNames.has(row.repo_name));
+}
+
+export function rankedUnion(top: readonly Highlight[], bottom: readonly Highlight[]): Highlight[] {
+  const topNames = new Set(top.map((row) => row.repo_name));
+  return [...top, ...bottom.filter((row) => !topNames.has(row.repo_name))];
 }
 
 function TopAndBottom({ highlights }: { highlights: OverviewView["highlights"] }) {
@@ -61,7 +66,7 @@ function TopAndBottom({ highlights }: { highlights: OverviewView["highlights"] }
     return (
       <div>
         <h3>Ranked by score</h3>
-        <RepoPillList rows={highlights.top} label="Ranked by score" />
+        <RepoPillList rows={rankedUnion(highlights.top, highlights.bottom)} label="Ranked by score" />
       </div>
     );
   }

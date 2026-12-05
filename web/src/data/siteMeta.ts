@@ -20,7 +20,7 @@ function voiceOf(voice: MetaView["branding"]["voice"]): SiteMeta["voice"] {
 }
 
 function repoIconsByFullName(icons: Record<string, string> | undefined, org: string | undefined): Record<string, string> | undefined {
-  if (!icons || !org) return undefined;
+  if (!icons || !org || Object.keys(icons).length === 0) return undefined;
   return Object.fromEntries(Object.entries(icons).map(([repo, src]) => [`${org}/${repo}`, src]));
 }
 

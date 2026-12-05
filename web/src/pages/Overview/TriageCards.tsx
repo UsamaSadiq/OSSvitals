@@ -57,7 +57,7 @@ export const DEFAULT_ALL_CLEAR = "Nothing to act on right now.";
 
 /** A zero is good news only when the data behind it is current; a stale zero may just be a missed run. */
 export function isAllClear(count: number, freshness: FreshnessLevel | undefined): boolean {
-  return count === 0 && freshness !== "stale" && freshness !== "critical";
+  return count === 0 && freshness === "fresh";
 }
 
 function TriageCard({ item, count }: { item: TriageItem; count: number | null }) {

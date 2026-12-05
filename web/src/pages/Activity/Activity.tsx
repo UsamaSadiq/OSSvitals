@@ -150,11 +150,7 @@ function repoColumns(days: number): Column<ActivityRepo>[] {
     {
       key: "status",
       header: "Status",
-      cell: (row) => (
-        <span>
-          <Badge tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Badge>
-        </span>
-      ),
+      cell: (row) => <Badge tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Badge>,
       sortValue: (row) => row.status,
     },
     { key: "prs", header: `PRs (${days}d)`, cell: (row) => formatNumber(row.prs_recent), sortValue: (row) => row.prs_recent, numeric: true },
@@ -167,6 +163,11 @@ function repoColumns(days: number): Column<ActivityRepo>[] {
   ];
 }
 
+function statusDescription(thresholds: ActivityView["thresholds"]): string {
+  if (!thresholds) return Object.values(STATUS).map((status) => `${status.label}: ${status.help}`).join(" ");
+  return `Waiting on a reply: a contributor's ready pull request has had no maintainer reply for over ${thresholds.waiting_days} days. Active: a person merged or a maintainer replied in the last ${thresholds.quiet_days} days. Quiet: neither, which is what a finished, stable project looks like.`;
+}
+
 function Repositories({ view }: { view: ActivityView }) {
   const thresholds = view.thresholds;
   const days = thresholds?.recent_days ?? 90;
@@ -177,11 +178,7 @@ function Repositories({ view }: { view: ActivityView }) {
         caption="Repositories"
         headingLevel={2}
         count={repos.length}
-        description={
-          thresholds
-            ? `Waiting on a reply: a contributor's ready pull request has had no maintainer reply for over ${thresholds.waiting_days} days. Active: a person merged or a maintainer replied in the last ${thresholds.quiet_days} days. Quiet: neither, which is what a finished, stable project looks like.`
-            : undefined
-        }
+        description={statusDescription(thresholds)}
         columns={repoColumns(days)}
         rows={repos}
         rowKey={(row) => row.repo_name}
@@ -233,12 +230,15 @@ function ActivityContent() {
   return <Report view={activity.data} />;
 }
 
+function ArtImage({ artwork, alt }: { artwork: BrandImage; alt: string }) {
+  return <img className="activity-intro__art" src={artwork.src} alt={alt} width={160} height={160} />;
+}
+
 function Artwork({ artwork, invite }: { artwork: BrandImage; invite: Voice["invite"] }) {
-  const image = <img className="activity-intro__art" src={artwork.src} alt={artwork.alt} width={160} height={160} />;
-  if (!invite) return image;
+  if (!invite) return <ArtImage artwork={artwork} alt={artwork.alt} />;
   return (
     <a className="activity-intro__invite" href={invite.url}>
-      {image}
+      <ArtImage artwork={artwork} alt="" />
       <span className="activity-intro__invite-label">{invite.label}</span>
     </a>
   );

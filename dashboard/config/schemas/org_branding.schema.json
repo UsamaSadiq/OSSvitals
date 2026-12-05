@@ -251,7 +251,7 @@
         },
         "playful": {
           "type": "boolean",
-          "description": "Small one-shot motion on the header icon and artwork."
+          "description": "A small tilt on the header icon when its link is hovered or focused."
         }
       }
     }
