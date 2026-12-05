@@ -685,3 +685,32 @@ h3 {
     display: block;
   }
 }
+
+.not-found--art {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.not-found__art {
+  flex: none;
+  width: 10rem;
+  height: 10rem;
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 40rem) {
+  .not-found--art {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.header__wordmark--playful .header__logo {
+  transition: transform 200ms ease-out;
+}
+
+.header__wordmark--playful:hover .header__logo,
+.header__wordmark--playful:focus-visible .header__logo {
+  transform: rotate(-8deg) scale(1.08);
+}

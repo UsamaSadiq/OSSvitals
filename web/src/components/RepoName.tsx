@@ -9,12 +9,18 @@ export function splitRepoName(name: string): { org: string; short: string } {
   return { org: name.slice(0, slash + 1), short: name.slice(slash + 1) };
 }
 
+/** A tenant with repo icons keeps the slot for repos without one, so names line up in lists. */
+function RepoIcon({ src }: { src: string | undefined }) {
+  if (!src) return <span className="repo-name__icon repo-name__icon--blank" aria-hidden="true" />;
+  return <img className="repo-name__icon" src={src} alt="" width={20} height={20} />;
+}
+
 export function RepoName({ name }: { name: string }) {
   const { org, short } = splitRepoName(name);
-  const icon = useSiteMeta().repoIcons?.[name];
+  const { repoIcons } = useSiteMeta();
   return (
     <span className="repo-name">
-      {icon && <img className="repo-name__icon" src={icon} alt="" width={16} height={16} />}
+      {repoIcons && <RepoIcon src={repoIcons[name]} />}
       {org && <span className="repo-name__org">{org}</span>}
       <span className="repo-name__short">{short}</span>
     </span>

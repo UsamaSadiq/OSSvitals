@@ -439,7 +439,7 @@ describe("Repo Detail page", () => {
     expect(within(files).getByText(/7 pts since 2026-10-01/)).toHaveTextContent("▲ Up 7 pts since 2026-10-01");
     expect(within(files).getByRole("img", { name: "File Existence pass rate over 2 snapshots" })).toBeInTheDocument();
     const readme = within(cards).getByRole("group", { name: "README" });
-    expect(within(readme).getByText("100% pass")).toHaveClass("badge--good");
+    expect(within(readme).getByText("2 of 2 pass")).toHaveClass("badge--good");
     expect(within(readme).queryByRole("img")).toBeNull();
     expect(within(readme).queryByText(/since/)).toBeNull();
     const docs = within(cards).getByRole("group", { name: "Documentation" });

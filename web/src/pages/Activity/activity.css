@@ -33,11 +33,16 @@
   border-radius: 2px;
 }
 
+.activity-legend__swatch--line,
 .activity-legend__swatch--dashed {
   width: 1.5rem;
   height: 0;
-  border-top: 2px dashed;
+  border-top: 2px solid;
   border-radius: 0;
+}
+
+.activity-legend__swatch--dashed {
+  border-top-style: dashed;
 }
 
 .activity-columns {
@@ -100,5 +105,44 @@
   .activity-intro__art {
     width: 5rem;
     height: 5rem;
+  }
+}
+
+.activity-intro__invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 10rem;
+  color: var(--primary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.activity-intro__invite:hover .activity-intro__invite-label,
+.activity-intro__invite:focus-visible .activity-intro__invite-label {
+  text-decoration: underline;
+}
+
+.activity-intro__invite .activity-intro__art {
+  transition: transform 200ms ease-out;
+}
+
+.activity-intro__invite:hover .activity-intro__art,
+.activity-intro__invite:focus-visible .activity-intro__art {
+  transform: translateY(-4px);
+}
+
+.activity-motto {
+  margin: -0.25rem 0 0.5rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-intro__invite .activity-intro__art {
+    transition: none;
   }
 }

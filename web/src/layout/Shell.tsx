@@ -15,7 +15,7 @@ import { useSiteMeta } from "./siteMeta";
 const NAV_ID = "site-nav";
 
 export function Shell() {
-  const { shortName, logo, loadError } = useSiteMeta();
+  const { shortName, logo, voice, loadError } = useSiteMeta();
   const [menuOpen, setMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const palette = useCommandPalette();
@@ -46,7 +46,7 @@ export function Shell() {
         >
           Menu
         </button>
-        <Link to="/" className="header__wordmark">
+        <Link to="/" className={voice.playful ? "header__wordmark header__wordmark--playful" : "header__wordmark"}>
           <span className="header__name">{shortName}</span>
           {logo && <img className="header__logo" src={logo.src} alt="" width={28} height={28} />}
         </Link>

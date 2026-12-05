@@ -48,20 +48,47 @@ function Movers({ overview }: { overview: OverviewView }) {
   );
 }
 
+type Highlight = OverviewView["highlights"]["top"][number];
+
+/** With few repositories the top and bottom lists share some, so one ranked list of both says each once. */
+export function listsOverlap(top: readonly Highlight[], bottom: readonly Highlight[]): boolean {
+  const topNames = new Set(top.map((row) => row.repo_name));
+  return bottom.some((row) => topNames.has(row.repo_name));
+}
+
+export function rankedUnion(top: readonly Highlight[], bottom: readonly Highlight[]): Highlight[] {
+  const topNames = new Set(top.map((row) => row.repo_name));
+  return [...top, ...bottom.filter((row) => !topNames.has(row.repo_name))];
+}
+
+function TopAndBottom({ highlights }: { highlights: OverviewView["highlights"] }) {
+  if (listsOverlap(highlights.top, highlights.bottom)) {
+    return (
+      <div>
+        <h3>Ranked by score</h3>
+        <RepoPillList rows={rankedUnion(highlights.top, highlights.bottom)} label="Ranked by score" />
+      </div>
+    );
+  }
+  return (
+    <div className="two-columns">
+      <div>
+        <h3>Top 5</h3>
+        <RepoPillList rows={highlights.top} label="Top 5" />
+      </div>
+      <div>
+        <h3>Bottom 5</h3>
+        <RepoPillList rows={highlights.bottom} label="Bottom 5" />
+      </div>
+    </div>
+  );
+}
+
 export function Highlights({ overview }: { overview: OverviewView }) {
   return (
     <section className="overview-section" aria-labelledby="highlights-heading">
       <h2 id="highlights-heading">Highlights</h2>
-      <div className="two-columns">
-        <div>
-          <h3>Top 5</h3>
-          <RepoPillList rows={overview.highlights.top} label="Top 5" />
-        </div>
-        <div>
-          <h3>Bottom 5</h3>
-          <RepoPillList rows={overview.highlights.bottom} label="Bottom 5" />
-        </div>
-      </div>
+      <TopAndBottom highlights={overview.highlights} />
       <Movers overview={overview} />
     </section>
   );

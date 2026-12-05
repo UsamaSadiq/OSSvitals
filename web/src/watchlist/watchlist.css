@@ -28,7 +28,7 @@
   background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
 
-.watch-button[aria-pressed="true"] .watch-button__icon {
+.watch-button--pop .watch-button__icon {
   color: var(--warn);
   fill: currentColor;
 }
@@ -46,4 +46,14 @@
 
 .watch-button--compact:hover {
   color: var(--text);
+}
+
+.watch-button--pop .watch-button__icon {
+  animation: watch-pop 160ms ease-out;
+}
+
+@keyframes watch-pop {
+  50% {
+    transform: scale(1.3);
+  }
 }

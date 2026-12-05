@@ -24,8 +24,13 @@ export interface RepoRates {
 const ARROWS: Record<TrendDirection, string> = { up: "▲", down: "▼", flat: "" };
 const SPOKEN: Record<TrendDirection, string> = { up: "Up ", down: "Down ", flat: "" };
 
+/** Below this many measured checks a percentage overstates one result; the count says it plainly. */
+const FEW_CHECKS = 3;
+
 export function passRateChip(card: CategoryCard): { status: string; label: string } {
   if (card.pass_rate === null) return { status: "unknown", label: "no data" };
+  const measured = card.pass + card.fail;
+  if (measured < FEW_CHECKS) return { status: card.level, label: `${card.pass} of ${measured} pass` };
   return { status: card.level, label: `${toFixedHalfEven(card.pass_rate, 0)}% pass` };
 }
 
