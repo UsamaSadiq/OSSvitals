@@ -3,7 +3,6 @@ import { EmptyState } from "../../components/EmptyState";
 import { RepoName } from "../../components/RepoName";
 import type { ActivityView } from "../../data/schemas";
 import { formatCount } from "../../format";
-import { useSiteMeta } from "../../layout/siteMeta";
 
 type Invites = NonNullable<ActivityView["invites"]>;
 export type Invite = Invites["issues"][number];
@@ -50,7 +49,6 @@ function InviteItem({ issue, asOf }: { issue: Invite; asOf: string | undefined }
 }
 
 export function FirstIssues({ view }: { view: ActivityView }) {
-  const { voice } = useSiteMeta();
   const invites = view.invites;
   if (!invites || invites.labels.length === 0) return null;
   const issues = sortInvites(invites.issues);
@@ -73,9 +71,9 @@ export function FirstIssues({ view }: { view: ActivityView }) {
           ))}
         </ul>
       )}
-      {voice.invite && (
+      {invites.search_url && (
         <p className="caption">
-          <a href={voice.invite.url}>See them all on GitHub</a>
+          <a href={invites.search_url}>See them all on GitHub</a>
         </p>
       )}
     </section>

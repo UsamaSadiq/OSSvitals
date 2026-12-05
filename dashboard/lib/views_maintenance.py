@@ -9,6 +9,7 @@ import pandas as pd
 
 from dashboard.lib import catalog, maintenance
 from dashboard.lib.health_settings import enabled_collectors, load_settings
+from dashboard.lib.redaction import DEFAULT_REPLACEMENT, compile_patterns, redact
 from dashboard.lib.schema import REPO_COL
 from dashboard.lib.upgrades import campaign_gaps, campaign_rule, done_rule, gaps
 from dashboard.lib.views_common import BuildContext, envelope, records
@@ -303,6 +304,17 @@ ACTIVITY_SOURCE = "Pull requests, comments and reviews, and open issues labelled
 ACTIVITY_SECTIONS = ("since", "until", "thresholds", "note", "skipped_repos", "totals", "months", "funnel", "first_prs")
 
 
+def _visible_invites(ctx: BuildContext, invites: dict[str, Any] | None) -> dict[str, Any] | None:
+    """An issue in a repo the tenant redacts is left out whole: redacting only its name would keep its title."""
+    if not invites:
+        return invites
+    config = ctx.config("redact")
+    patterns = compile_patterns(config)
+    replacement = config.get("replacement", DEFAULT_REPLACEMENT)
+    kept = [issue for issue in invites.get("issues", []) if redact(issue.get("repo", ""), patterns, replacement) == issue.get("repo", "")]
+    return {**invites, "issues": kept}
+
+
 def build_activity(ctx: BuildContext) -> dict[str, Any]:
     """Unavailable for a tenant whose activity collector is off or has not published yet. ``invites`` is None
     when the file predates them or the issue search failed."""
@@ -316,7 +328,7 @@ def build_activity(ctx: BuildContext) -> dict[str, Any]:
         available=True,
         **_stamps(payload),
         **{section: meta[section] for section in ACTIVITY_SECTIONS},
-        invites=meta.get("invites"),
+        invites=_visible_invites(ctx, meta.get("invites")),
         repos=payload["records"],
     )
 

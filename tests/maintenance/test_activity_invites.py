@@ -117,3 +117,10 @@ def test_a_capped_search_is_marked_truncated():
     assert invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)["truncated"] is True
     run_all, _ = run_returning(issue(1))
     assert invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run_all)["truncated"] is False
+
+
+def test_the_search_link_matches_the_listed_labels():
+    url = invites.search_url("necoz-oss", LABELS)
+    assert url.startswith("https://github.com/search?type=issues&q=org%3Anecoz-oss+is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22%2C%22help+wanted%22")
+    run, _ = run_returning(issue(1))
+    assert invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)["search_url"] == url

@@ -484,3 +484,17 @@ def test_every_scored_repo_gets_a_badge(tmp_path_factory, built):
     written = sorted(path.relative_to(out_dir / "badges").as_posix() for path in (out_dir / "badges").rglob("*.json"))
     assert written == sorted(f"{name}.json" for name in data.scored["repo_name"])
     assert json.loads(next((out_dir / "badges").rglob("*.json")).read_text(encoding="utf-8"))["label"] == "OSSvitals health"
+
+
+def test_activity_leaves_out_invites_of_redacted_repos(built, monkeypatch):
+    from dashboard.lib import maintenance as maintenance_files
+    from dashboard.lib.views_maintenance import ACTIVITY_SECTIONS, build_activity
+
+    data, _ = built
+    issue = lambda repo: {"repo": repo, "title": "t", "url": f"https://github.com/{repo}/issues/1"}  # noqa: E731
+    invites = {"labels": ["good first issue"], "issues": [issue("o/public"), issue("o/client-secret")]}
+    payload = {"metadata": {"generated_at": "2026-12-04T00:00:00+00:00", **dict.fromkeys(ACTIVITY_SECTIONS), "invites": invites}, "records": []}
+    ctx = BuildContext(data=data, generated_at=GENERATED_AT, maintenance={maintenance_files.ACTIVITY: payload})
+    original = BuildContext.config
+    monkeypatch.setattr(BuildContext, "config", lambda self, section: {"patterns": ["client-.*"]} if section == "redact" else original(self, section))
+    assert [item["repo"] for item in build_activity(ctx)["invites"]["issues"]] == ["o/public"]

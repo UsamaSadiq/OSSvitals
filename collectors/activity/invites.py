@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import quote_plus
 from typing import Any, Callable, Sequence
 
 from collectors.activity.pulls import is_maintainer_reply, login_of
@@ -40,6 +41,10 @@ def without_handles(title: str) -> str:
 def search_query(owner: str, labels: Sequence[str]) -> str:
     quoted = ",".join(f'"{label}"' for label in labels)
     return f"org:{owner} is:issue is:open label:{quoted} sort:created-desc"
+
+
+def search_url(owner: str, labels: Sequence[str]) -> str:
+    return f"https://github.com/search?type=issues&q={quote_plus(search_query(owner, labels))}"
 
 
 def _matched_labels(node: dict[str, Any], wanted: Sequence[str]) -> list[str]:
@@ -87,4 +92,5 @@ def collect(
         "labels": list(labels),
         "issues": [item for item in parsed if item is not None and item["repo"].lower() in tracked],
         "truncated": int(found.get("issueCount") or 0) > len(nodes),
+        "search_url": search_url(owner, labels),
     }

@@ -795,6 +795,8 @@ const activityRepoSchema = z.looseObject({
 
 const GITHUB_ISSUE_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+$/;
 
+const GITHUB_SEARCH_URL = /^https:\/\/github\.com\/search\?/;
+
 const inviteSchema = z.looseObject({
   repo: z.string(),
   number: int,
@@ -808,7 +810,7 @@ const inviteSchema = z.looseObject({
 
 /** A malformed list hides the section rather than the whole Activity page. */
 const invitesSchema = z
-  .looseObject({ labels: z.array(z.string()), issues: z.array(inviteSchema), truncated: z.boolean().optional() })
+  .looseObject({ labels: z.array(z.string()), issues: z.array(inviteSchema), truncated: z.boolean().optional(), search_url: z.string().regex(GITHUB_SEARCH_URL).optional() })
   .nullable()
   .optional()
   .catch(null);
