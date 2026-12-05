@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `preview-tenant.yml`: on demand, collects a draft health tenant in the job and deploys a build of the site with its data bundled to its own Worker at `<org>-preview.ossvitals.org`, noindexed and unlisted, so its maintainers can review it before it is public. The web app maps `<org>-preview` hosts to `<org>`.
 - A health tenant can open on a page other than the Overview: `home` in its `health.yaml` (default `/`) must be a published page; `/` then redirects there, that page's nav section goes first, and the Overview moves to `/overview`.
 - Tenant brand images and font: `logo` (header icon after the short name, and the tab icon), `artwork` (beside the Activity intro) and `font` in `org_branding.yaml`. Images ship under `web/public/brand/<org>/`; the font is one the site bundles (Source Sans 3 is now bundled and only downloaded where a tenant uses it). Necoz opens on Activity, shows its pixel-cat icon, the "Come on!" UFO artwork and is-kit.dev's Source Sans 3.
 - Activity has a nav icon.

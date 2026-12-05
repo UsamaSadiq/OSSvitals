@@ -1,0 +1,75 @@
+name: Preview a draft tenant
+
+# Collects a draft tenant here and serves it, with its data bundled, at <org>-preview.ossvitals.org
+# from its own Worker, so its maintainers can review it before it is public. Nothing reaches the
+# data branch or R2, the landing page does not list it, and every response carries noindex.
+on:
+  workflow_dispatch:
+    inputs:
+      org:
+        description: Draft health tenant to preview
+        required: true
+        default: necoz
+
+concurrency:
+  group: preview-tenant-${{ github.event.inputs.org }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      ORG: ${{ github.event.inputs.org }}
+      OUT: ${{ github.workspace }}/out
+      DATA: ${{ github.workspace }}/web/public/data
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse anything but a draft health tenant
+        run: |
+          [[ "$ORG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Not an org slug: $ORG"; exit 1; }
+          jq -e --arg org "$ORG" '.[$org] | .kind == "health" and .visibility == "draft"' dashboard/config/tenants.json \
+            || { echo "$ORG is not a draft health tenant in tenants.json"; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-collectors.txt
+      - name: Collect
+        run: |
+          python scripts/collect_health.py --org "$ORG" --out-dir "$OUT/snapshot"
+          python scripts/collect_maintenance.py --org "$ORG" --out-dir "$OUT/maintenance"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build views
+        run: |
+          python scripts/build_views.py --org "$ORG" --out-dir "$DATA/$ORG/views" --maintenance-dir "$OUT/maintenance"
+          cp -R "$OUT/maintenance" "$DATA/$ORG/maintenance"
+        env:
+          DASHBOARD_DATA_FIXTURE: ${{ github.workspace }}/out/snapshot
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the site
+        working-directory: web
+        run: |
+          npm ci
+          npm run check
+          npm run validate-data -- --org "$ORG" --allow-optional
+          VITE_DEFAULT_ORG="$ORG" npm run build
+          printf '\nhttps://%s-preview.ossvitals.org/*\n  X-Robots-Tag: noindex\n' "$ORG" >> dist/_headers
+          jq --arg org "$ORG" '.name = "ossvitals-preview-\($org)" | .routes = [{ pattern: "\($org)-preview.ossvitals.org", custom_domain: true }]' \
+            wrangler.json > wrangler.preview.json
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          wranglerVersion: "4.146.0"
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: web
+          command: deploy --config wrangler.preview.json
+      - run: echo "Preview at https://$ORG-preview.ossvitals.org" >> "$GITHUB_STEP_SUMMARY"

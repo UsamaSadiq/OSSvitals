@@ -110,8 +110,9 @@ describe("Footer", () => {
 });
 
 describe("shouldNoindex", () => {
-  it("is true only for next. hostnames", () => {
+  it("is true only for next. and preview hostnames", () => {
     expect(shouldNoindex("next.ossvitals.org")).toBe(true);
+    expect(shouldNoindex("necoz-preview.ossvitals.org")).toBe(true);
     expect(shouldNoindex("openedx.ossvitals.org")).toBe(false);
     expect(shouldNoindex("localhost")).toBe(false);
   });
