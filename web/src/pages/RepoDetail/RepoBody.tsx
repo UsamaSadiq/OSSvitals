@@ -10,6 +10,7 @@ import { categoryOptions, checkRows } from "./checkRows";
 import { ChecksSection } from "./ChecksSection";
 import { MetricBars } from "./MetricBars";
 import { rawField, type RepoDetail, type RepoRecord } from "./repoDetailData";
+import { ReadmeBadge } from "./ReadmeBadge";
 import { RepoHeader } from "./RepoHeader";
 import { CATALOG_PATH, usePageListed } from "../../layout/siteMeta";
 import { repoSections, SECTION_IDS, SectionNav } from "./SectionNav";
@@ -92,6 +93,7 @@ export function RepoBody({ repo, record, detail, detailView }: RepoBodyProps) {
       <Anchor id={SECTION_IDS.checks}>
         <Checks repo={repo} record={record} cardNames={detail.category_cards.map((card) => card.name)} fixPrs={detail.fix_prs ?? {}} />
       </Anchor>
+      <ReadmeBadge key={repo} repo={repo} grade={record.score_letter} />
     </>
   );
 }

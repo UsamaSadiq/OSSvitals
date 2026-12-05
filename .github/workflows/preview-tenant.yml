@@ -61,7 +61,7 @@ jobs:
           npm ci
           npm run check
           npm run validate-data -- --org "$ORG" --allow-optional
-          VITE_DEFAULT_ORG="$ORG" npm run build
+          VITE_DEFAULT_ORG="$ORG" VITE_SITE_ORIGIN="https://$ORG-preview.ossvitals.org" npm run build
           printf '\nhttps://%s-preview.ossvitals.org/*\n  X-Robots-Tag: noindex\n' "$ORG" >> dist/_headers
           jq --arg org "$ORG" '.name = "ossvitals-preview-\($org)" | .routes = [{ pattern: "\($org)-preview.ossvitals.org", custom_domain: true }]' \
             wrangler.json > wrangler.preview.json

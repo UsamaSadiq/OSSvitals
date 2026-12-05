@@ -15,6 +15,9 @@ artwork:
   src: "/brand/necoz/come-on.webp"
   alt: "Necoz artwork: a UFO beaming up cats under the words Come on!"
 font: source-sans-3
+# The link-preview card, from scripts/render_share_card.py.
+share:
+  image: "/brand/necoz/share.png"
 # Necoz's own words (its profile README and DEV page) where the site would otherwise be neutral.
 voice:
   all_clear: "Nothing needs attention. Good cats."
