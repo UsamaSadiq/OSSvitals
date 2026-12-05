@@ -1,6 +1,7 @@
 """Open issues labelled for newcomers. Each one's title, number, labels and age are published; no login is."""
 from __future__ import annotations
 
+import re
 from typing import Any, Callable, Sequence
 
 from collectors.activity.pulls import is_maintainer_reply, login_of
@@ -11,6 +12,7 @@ from collectors.health.timing import parse_github_dt
 QUERY = """
 query($q: String!) {
   search(query: $q, type: ISSUE, first: 100) {
+    issueCount
     nodes {
       ... on Issue {
         number title url createdAt
@@ -26,6 +28,13 @@ query($q: String!) {
 """
 
 Run = Callable[[str, dict[str, str]], dict[str, Any]]
+
+HANDLE = re.compile(r"(?<![\w.])@[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
+
+
+def without_handles(title: str) -> str:
+    """A title can @-mention an account; the published copy must name none."""
+    return HANDLE.sub("@…", title)
 
 
 def search_query(owner: str, labels: Sequence[str]) -> str:
@@ -52,7 +61,7 @@ def invite(node: dict[str, Any], wanted: Sequence[str], automation: Automation, 
     return {
         "repo": repo,
         "number": int(node.get("number") or 0),
-        "title": str(node.get("title") or ""),
+        "title": without_handles(str(node.get("title") or "")),
         "url": str(node.get("url") or ""),
         "labels": _matched_labels(node, wanted),
         "opened": opened.date().isoformat(),
@@ -69,8 +78,13 @@ def collect(
     maintainers: frozenset[str],
     run: Run = gh_graphql,
 ) -> dict[str, Any]:
-    """Newest first: one search page of 100, kept to the repos the dashboard tracks."""
+    """Newest first: one search page of 100, kept to the repos the dashboard tracks; ``truncated`` when the org has more."""
     tracked = {f"{owner}/{name}".lower() for name in repos}
     found = (run(QUERY, {"q": search_query(owner, labels)}).get("search")) or {}
-    parsed = (invite(node, labels, automation, maintainers) for node in found.get("nodes") or [] if node)
-    return {"labels": list(labels), "issues": [item for item in parsed if item is not None and item["repo"].lower() in tracked]}
+    nodes = found.get("nodes") or []
+    parsed = (invite(node, labels, automation, maintainers) for node in nodes if node)
+    return {
+        "labels": list(labels),
+        "issues": [item for item in parsed if item is not None and item["repo"].lower() in tracked],
+        "truncated": int(found.get("issueCount") or 0) > len(nodes),
+    }

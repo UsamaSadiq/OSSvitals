@@ -24,3 +24,8 @@ def test_badges_skip_unusable_names():
     scored = pd.DataFrame({"repo_name": ["o/a", "bad"], "score_letter": ["B", "C"]})
     assert badges.badges(scored) == {Path("badges/o/a.json"): badges.badge("B")}
     assert badges.badges(pd.DataFrame()) == {}
+
+
+def test_a_redacted_repo_gets_no_badge():
+    scored = pd.DataFrame({"repo_name": ["o/public", "o/secret"], "score_letter": ["A", "B"]})
+    assert list(badges.badges(scored, lambda repo: "secret" in repo)) == [Path("badges/o/public.json")]

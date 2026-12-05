@@ -63,7 +63,7 @@ h1 {{ font-size: 104px; font-weight: 800; line-height: 1; letter-spacing: -1px; 
 <div class="text">
   <div class="brand">{image_tag(branding.get('logo', {}).get('src'), 'logo')}<h1>{title}</h1></div>
   <p class="tagline">{tagline}</p>
-  <p class="what">Repository health and activity, updated daily<br>{html.escape(org)}.ossvitals.org</p>
+  <p class="what">Repository health and activity, updated daily</p>
 </div>
 {image_tag((branding.get('artwork') or {}).get('src'), 'art')}
 </body></html>"""

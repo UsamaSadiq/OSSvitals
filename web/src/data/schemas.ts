@@ -808,7 +808,7 @@ const inviteSchema = z.looseObject({
 
 /** A malformed list hides the section rather than the whole Activity page. */
 const invitesSchema = z
-  .looseObject({ labels: z.array(z.string()), issues: z.array(inviteSchema) })
+  .looseObject({ labels: z.array(z.string()), issues: z.array(inviteSchema), truncated: z.boolean().optional() })
   .nullable()
   .optional()
   .catch(null);

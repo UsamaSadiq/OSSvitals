@@ -96,6 +96,8 @@ A draft tenant (`"visibility": "draft"` in `tenants.json`, no `access`) keeps it
 
 To let its maintainers review it first, run the `Preview a draft tenant` workflow with the org: it collects the tenant in the job, bundles its data into a build of the site and deploys that to its own Worker, `ossvitals-preview-<org>`, at `https://<org>-preview.ossvitals.org` (the web app maps `<org>-preview` hosts to `<org>` and marks them noindex). Nothing reaches the `data` branch or R2, and the landing page does not list it. The preview is unlisted and noindexed but not behind sign-in: anyone with the link can open it, so run it only for an org that has agreed to be named. It is a snapshot of the day it ran; run it again to refresh it. Once the tenant is public, delete the preview Worker in the Cloudflare dashboard.
 
+README badges are `views/badges/<owner>/<repo>.json`, one per scored repository. Both publishing workflows clear that folder on the `data` branch before copying, so a repository that leaves scoring loses its badge there; `sync_r2.sh` only uploads, so delete its object from `ossvitals-data` by hand.
+
 To publish it: remove `visibility` (or set it to `public`), add its host to `web/wrangler.json` and its entry to `sites/landing/public/index.html`, then run its collector.
 
 ### Private tenants

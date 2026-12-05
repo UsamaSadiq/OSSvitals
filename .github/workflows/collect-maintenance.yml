@@ -123,6 +123,7 @@ jobs:
             git clone --depth 1 --branch data "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data-branch || return 1
             mkdir -p "data-branch/$ORG/maintenance" "data-branch/$ORG/views" || return 1
             cp -R "$OUT_DIR"/. "data-branch/$ORG/maintenance/" || return 1
+            rm -rf "data-branch/$ORG/views/badges"
             cp -R "$VIEWS_DIR"/. "data-branch/$ORG/views/" || return 1
             git -C data-branch add "$ORG/maintenance" "$ORG/views" || return 1
             if git -C data-branch diff --cached --quiet; then

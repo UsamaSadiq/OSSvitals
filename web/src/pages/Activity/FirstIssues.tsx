@@ -59,7 +59,9 @@ export function FirstIssues({ view }: { view: ActivityView }) {
     <section className="activity-section" id="first-issues" aria-labelledby="activity-first-issues">
       <h2 id="activity-first-issues">Good first issues</h2>
       <p className="caption">
-        Open issues labelled {labelList(invites.labels)}, newest first. {issues.length > 0 && `${formatCount(free, "is", "are")} free to pick up. `}
+        Open issues labelled {labelList(invites.labels)}, free ones first, then the newest.{" "}
+        {invites.truncated && "Only the newest 100 across the org are read, so older ones may be missing. "}
+        {issues.length > 0 && `${formatCount(free, "is", "are")} free to pick up. `}
         Say hello on the issue before you start, so nobody works on the same one twice.
       </p>
       {issues.length === 0 ? (

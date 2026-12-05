@@ -109,6 +109,7 @@ jobs:
             python scripts/build_views.py --org "$ORG" --out-dir "$OUT_DIR/views" \
               --maintenance-dir "data-branch/$ORG/maintenance" || return 1
             mkdir -p "data-branch/$ORG" || return 1
+            rm -rf "data-branch/$ORG/views/badges"
             cp -R "$OUT_DIR"/. "data-branch/$ORG/" || return 1
             git -C data-branch add "$ORG" || return 1
             if git -C data-branch diff --cached --quiet; then

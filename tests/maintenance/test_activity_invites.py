@@ -102,3 +102,18 @@ def test_a_failed_search_leaves_the_list_out(monkeypatch, capsys):
 def test_build_publishes_the_invites():
     built = report.build("o", ["a"], [], NOW, report.ActivitySettings(), invites={"labels": ["x"], "issues": []})
     assert built["invites"] == {"labels": ["x"], "issues": []}
+
+
+def test_titles_lose_any_handle_they_mention():
+    node = {**issue(), "title": "Port @alice-dev's fix, ask @bob; mail a@b.io"}
+    title = invites.invite(node, LABELS, AUTOMATION, frozenset())["title"]
+    assert title == "Port @…'s fix, ask @…; mail a@b.io"
+
+
+def test_a_capped_search_is_marked_truncated():
+    def run(query, variables):
+        return {"search": {"issueCount": 150, "nodes": [issue(1)]}}
+
+    assert invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)["truncated"] is True
+    run_all, _ = run_returning(issue(1))
+    assert invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run_all)["truncated"] is False

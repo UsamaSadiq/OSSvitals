@@ -507,7 +507,7 @@ def write_views(ctx: BuildContext, out_dir: Path) -> list[Path]:
         path = out_dir / filename
         path.write_text(dumps(redact(build(ctx), patterns, replacement)), encoding="utf-8")
         written.append(path)
-    for relative, payload in badges.badges(ctx.data.scored).items():
+    for relative, payload in badges.badges(ctx.data.scored, lambda repo: redact(repo, patterns, replacement) != repo).items():
         path = out_dir / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(dumps(payload), encoding="utf-8")

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import pandas as pd
 
@@ -31,8 +31,10 @@ def badge_path(repo: str) -> Path | None:
     return Path("badges", parts[0], f"{parts[1]}.json")
 
 
-def badges(scored: pd.DataFrame) -> dict[Path, dict[str, Any]]:
+def badges(scored: pd.DataFrame, hidden: Callable[[str], bool] = lambda repo: False) -> dict[Path, dict[str, Any]]:
+    """A repo the tenant redacts gets no badge: its name would show in the file's public path."""
     if scored.empty or "score_letter" not in scored.columns:
         return {}
-    pairs = ((badge_path(str(repo)), badge(letter)) for repo, letter in scored[[REPO_COL, "score_letter"]].itertuples(index=False))
+    rows = scored[[REPO_COL, "score_letter"]].itertuples(index=False)
+    pairs = ((badge_path(str(repo)), badge(letter)) for repo, letter in rows if not hidden(str(repo)))
     return {path: payload for path, payload in pairs if path is not None}
