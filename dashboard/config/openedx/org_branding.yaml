@@ -24,3 +24,6 @@ footer:
   source_url: "https://github.com/UsamaSadiq/OSSvitals"
   privacy_url: "https://github.com/UsamaSadiq/OSSvitals/blob/main/docs/PRIVACY.md"
   notice: "Unofficial community project, not affiliated with Axim Collaborative. Open edX is a registered trademark of Axim Collaborative."
+# The link-preview card, from scripts/render_share_card.py; this tenant deploys from its own build to its own Worker.
+share:
+  image: "/brand/openedx/share.png"

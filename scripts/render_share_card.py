@@ -17,6 +17,9 @@ from typing import Any
 import yaml
 from playwright.sync_api import sync_playwright
 
+from dashboard.lib.health_settings import enabled_collectors, load_settings
+from scripts.list_tenants import load_index
+
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "web" / "public"
 FONT = ROOT / "web" / "node_modules" / "@fontsource-variable" / "source-sans-3" / "files" / "source-sans-3-latin-wght-normal.woff2"
@@ -41,8 +44,24 @@ def image_tag(src: str | None, css_class: str) -> str:
     return f'<img class="{css_class}" src="{data_uri(path)}" alt="">' if path else ""
 
 
-def card_html(org: str, branding: dict[str, Any]) -> str:
-    colors = {**DEFAULT_COLORS, **((branding.get("theme") or {}).get("dark") or {})}
+def palette(branding: dict[str, Any]) -> dict[str, str]:
+    """The tenant's dark theme, or its brand colours for a tenant without one."""
+    brand = branding.get("colors") or {}
+    from_brand = {key: value for key, value in {"page": brand.get("primary"), "primary": brand.get("accent")}.items() if value}
+    return {**DEFAULT_COLORS, **from_brand, **((branding.get("theme") or {}).get("dark") or {})}
+
+
+def what_it_shows(org: str) -> str:
+    kind = load_index()[org]["kind"]
+    if kind == "fleet":
+        return "Fork status against upstream, updated daily"
+    if "activity" in enabled_collectors(load_settings(org)):
+        return "Repository health and activity, updated daily"
+    return "Repository health, graded daily"
+
+
+def card_html(org: str, branding: dict[str, Any], what: str) -> str:
+    colors = palette(branding)
     title = html.escape(str(branding.get("short_name") or branding.get("name") or org))
     tagline = html.escape(str(branding.get("tagline") or ""))
     font = f"@font-face {{ font-family: card; src: url({data_uri(FONT)}) format('woff2'); font-weight: 200 900; }}" if FONT.is_file() else ""
@@ -61,9 +80,9 @@ h1 {{ font-size: 104px; font-weight: 800; line-height: 1; letter-spacing: -1px; 
 .art {{ width: 380px; height: 380px; border-radius: 24px; border: 2px solid {colors['border']}; object-fit: cover; }}
 </style></head><body>
 <div class="text">
-  <div class="brand">{image_tag(branding.get('logo', {}).get('src'), 'logo')}<h1>{title}</h1></div>
+  <div class="brand">{image_tag((branding.get('logo') or {}).get('src'), 'logo')}<h1>{title}</h1></div>
   <p class="tagline">{tagline}</p>
-  <p class="what">Repository health and activity, updated daily</p>
+  <p class="what">{html.escape(what)}</p>
 </div>
 {image_tag((branding.get('artwork') or {}).get('src'), 'art')}
 </body></html>"""
@@ -79,7 +98,7 @@ def main() -> int:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
-        page.set_content(card_html(args.org, branding), wait_until="load")
+        page.set_content(card_html(args.org, branding, what_it_shows(args.org)), wait_until="load")
         page.screenshot(path=str(target))
         browser.close()
     print(f"Wrote {target.relative_to(ROOT)}")

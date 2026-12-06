@@ -22,9 +22,9 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
-  # A tenant's own build reads its share card from its published meta.json: deploy again once build-scores publishes.
+  # A tenant's own build reads its share card from its published meta.json: deploy again once that is republished.
   workflow_run:
-    workflows: ["Build scores"]
+    workflows: ["Build scores", "Collect fleet status"]
     types: [completed]
     branches: [main]
 

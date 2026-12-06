@@ -8,15 +8,7 @@
   "workers_dev": false,
   "routes": [
     {
-      "pattern": "openedx.ossvitals.org",
-      "custom_domain": true
-    },
-    {
       "pattern": "next.ossvitals.org",
-      "custom_domain": true
-    },
-    {
-      "pattern": "moneta.ossvitals.org",
       "custom_domain": true
     }
   ]
