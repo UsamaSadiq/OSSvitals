@@ -61,11 +61,15 @@ def share_image(org: str) -> str | None:
     return (branding.get("share") or {}).get("image") or None
 
 
+REPUBLISHER = {"health": "Build scores", "fleet": "Collect fleet status"}
+
+
 def own_sites(index: dict[str, Any], image_of: Callable[[str], str | None] = share_image) -> list[dict[str, str]]:
     """Public tenants deployed from their own single-tenant build, so link previews carry their share card; the
-    shared web Worker must not route their hosts. Each comes with the image its build must put in index.html."""
+    shared web Worker must not route their hosts. Each comes with the image its build must put in index.html and the
+    workflow that republishes the meta.json it is read from."""
     images = ((org, image_of(org)) for org in orgs_with(index))
-    return [{"org": org, "image": image} for org, image in images if image]
+    return [{"org": org, "image": image, "republisher": REPUBLISHER[index[org]["kind"]]} for org, image in images if image]
 
 
 def orgs_with_own_site(index: dict[str, Any], image_of: Callable[[str], str | None] = share_image) -> list[str]:

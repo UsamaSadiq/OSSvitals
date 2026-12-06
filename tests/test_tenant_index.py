@@ -5,10 +5,11 @@ from urllib.parse import urlparse
 from collectors.fleet.settings import load_settings
 from dashboard.lib.config import CONFIG_DIR
 import pytest
+import yaml
 from jsonschema import ValidationError
 
 from dashboard.lib.schema import validate_config_data
-from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_of_kind, orgs_with, orgs_with_own_site, own_sites, visibility_of
+from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_of_kind, orgs_with, orgs_with_own_site, REPUBLISHER, own_sites, visibility_of
 
 ROOT = Path(__file__).resolve().parents[1]
 WRANGLER = ROOT / "web" / "wrangler.json"
@@ -170,4 +171,16 @@ def test_only_public_tenants_with_a_share_card_get_their_own_build():
     index = {"a": {"kind": "health", "site": "x"}, "b": {"kind": "health", "site": "y"}, "c": {"kind": "health", "site": "z", "visibility": "draft"}}
     image_of = lambda org: None if org == "a" else f"/brand/{org}/share.png"  # noqa: E731
     assert orgs_with_own_site(index, image_of) == ["b"]
-    assert own_sites(index, image_of) == [{"org": "b", "image": "/brand/b/share.png"}]
+    assert own_sites(index, image_of) == [{"org": "b", "image": "/brand/b/share.png", "republisher": "Build scores"}]
+
+
+def test_an_own_site_names_the_workflow_that_republishes_its_card():
+    index = {"h": {"kind": "health", "site": "x"}, "f": {"kind": "fleet", "site": "y"}}
+    sites = own_sites(index, lambda org: f"/brand/{org}/share.png")
+    assert {site["org"]: site["republisher"] for site in sites} == {"h": "Build scores", "f": "Collect fleet status"}
+
+
+def test_every_republisher_is_a_workflow_deploy_web_runs_after():
+    triggers = yaml.safe_load(Path(".github/workflows/deploy-web.yml").read_text())[True]["workflow_run"]["workflows"]
+    names = {yaml.safe_load(path.read_text())["name"] for path in Path(".github/workflows").glob("*.yml")}
+    assert set(REPUBLISHER.values()) <= set(triggers) & names

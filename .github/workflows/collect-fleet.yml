@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "23 7 * * *"
   workflow_dispatch:
+  # A branding change (a new share card) must reach meta.json, which a fleet tenant's own site is built from.
+  push:
+    branches: [main]
+    paths:
+      - dashboard/config/*/org_branding.yaml
 
 permissions:
   contents: write

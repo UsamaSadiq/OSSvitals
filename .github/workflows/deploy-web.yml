@@ -117,17 +117,27 @@ jobs:
       - run: VITE_DEFAULT_ORG="$ORG" VITE_SITE_ORIGIN="https://$ORG.ossvitals.org" npm run build
         env:
           VITE_DATA_BASE: https://data.ossvitals.org
-      # The card comes from the bundled meta.json, so a build before the tenant's data is published would quietly ship
-      # the generic one. Only a run after build-scores or collect-fleet has republished meta.json can hold it to the configured image.
+      # The card comes from the bundled meta.json, so a build before the tenant's data carries it would quietly ship the
+      # generic one. Until then the host stays on the shared Worker, which keeps a custom domain its config drops: the run
+      # after the tenant's own republisher (build-scores or collect-fleet) brings the site up, or fails if the card is not exact.
       - name: Check the share card
+        id: card
         run: |
-          expected="https://$ORG.ossvitals.org/brand/$ORG/"
-          if [ "$EVENT" = "workflow_run" ]; then expected="https://$ORG.ossvitals.org$IMAGE"; fi
-          grep -qF "property=\"og:image\" content=\"$expected" dist/index.html
+          if grep -qF "property=\"og:image\" content=\"https://$ORG.ossvitals.org$IMAGE\"" dist/index.html; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = "workflow_run" ] && [ "$TRIGGER" = "$REPUBLISHER" ]; then
+            echo "::error::$ORG's build does not carry $IMAGE after its data was republished"
+            exit 1
+          else
+            echo "::notice::$ORG's published meta.json has no card yet; its host stays on the shared Worker until the run after build-scores or collect-fleet"
+          fi
         env:
           EVENT: ${{ github.event_name }}
-      - run: scripts/tenant-wrangler.sh "ossvitals-$ORG" "$ORG.ossvitals.org" > wrangler.tenant.json
-      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+          TRIGGER: ${{ github.event.workflow_run.name }}
+          REPUBLISHER: ${{ matrix.republisher }}
+      - if: steps.card.outputs.ready == 'true'
+        run: scripts/tenant-wrangler.sh "ossvitals-$ORG" "$ORG.ossvitals.org" > wrangler.tenant.json
+      - if: steps.card.outputs.ready == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@v4
         with:
           wranglerVersion: "4.146.0"
