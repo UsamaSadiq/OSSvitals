@@ -396,3 +396,26 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.readme-badge {
+  margin-top: 2rem;
+}
+
+.readme-badge__sample {
+  display: block;
+  margin: 0.25rem 0 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.readme-badge__code {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-small);
+  resize: none;
+}

@@ -299,12 +299,13 @@ def build_platform(ctx: BuildContext) -> dict[str, Any]:
     )
 
 
-ACTIVITY_SOURCE = "Pull requests, comments and reviews from the GitHub API"
+ACTIVITY_SOURCE = "Pull requests, comments and reviews, and open issues labelled for newcomers, from the GitHub API"
 ACTIVITY_SECTIONS = ("since", "until", "thresholds", "note", "skipped_repos", "totals", "months", "funnel", "first_prs")
 
 
 def build_activity(ctx: BuildContext) -> dict[str, Any]:
-    """Unavailable for a tenant whose activity collector is off or has not published yet."""
+    """Unavailable for a tenant whose activity collector is off or has not published yet. ``invites`` is None
+    when the file predates them or the issue search failed."""
     payload = ctx.maintenance.get(maintenance.ACTIVITY)
     if payload is None:
         return envelope(ctx, ACTIVITY_SOURCE, available=False)
@@ -315,6 +316,7 @@ def build_activity(ctx: BuildContext) -> dict[str, Any]:
         available=True,
         **_stamps(payload),
         **{section: meta[section] for section in ACTIVITY_SECTIONS},
+        invites=meta.get("invites"),
         repos=payload["records"],
     )
 

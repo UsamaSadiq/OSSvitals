@@ -793,6 +793,28 @@ const activityRepoSchema = z.looseObject({
   last_merge: isoString.nullable(),
 });
 
+const GITHUB_ISSUE_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+$/;
+
+const GITHUB_SEARCH_URL = /^https:\/\/github\.com\/search\?/;
+
+const inviteSchema = z.looseObject({
+  repo: z.string(),
+  number: int,
+  title: z.string(),
+  url: z.string().regex(GITHUB_ISSUE_URL),
+  labels: z.array(z.string()),
+  opened: isoString,
+  assigned: z.boolean(),
+  replied: z.boolean(),
+});
+
+/** A malformed list hides the section rather than the whole Activity page. */
+const invitesSchema = z
+  .looseObject({ labels: z.array(z.string()), issues: z.array(inviteSchema), truncated: z.boolean().optional(), search_url: z.string().regex(GITHUB_SEARCH_URL).optional() })
+  .nullable()
+  .optional()
+  .catch(null);
+
 export const FIRST_PR_OUTCOMES = ["merged", "closed", "open_answered", "open_recent", "waiting"] as const;
 
 export const activitySchema = view({
@@ -829,6 +851,7 @@ export const activitySchema = view({
       answered_share: nullableNumber,
     })
     .optional(),
+  invites: invitesSchema,
   repos: z.array(activityRepoSchema).optional(),
 });
 

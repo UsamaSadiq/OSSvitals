@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 import pandas as pd
 
-from dashboard.lib import activity
+from dashboard.lib import activity, badges
 from dashboard.lib.activity import SIGNALS, org_total_values, unmeasured_columns
 from dashboard.lib.attention import needing_attention
 from dashboard.lib.bulletin import generate_weekly_bulletin
@@ -506,5 +506,10 @@ def write_views(ctx: BuildContext, out_dir: Path) -> list[Path]:
     for filename, build in BUILDERS.items():
         path = out_dir / filename
         path.write_text(dumps(redact(build(ctx), patterns, replacement)), encoding="utf-8")
+        written.append(path)
+    for relative, payload in badges.badges(ctx.data.scored, lambda repo: redact(repo, patterns, replacement) != repo).items():
+        path = out_dir / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(dumps(payload), encoding="utf-8")
         written.append(path)
     return written

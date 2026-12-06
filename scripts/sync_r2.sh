@@ -19,5 +19,6 @@ upload() {
 }
 
 # Each org's views/meta.json goes last: the site trusts the data host for an org only once its meta.json checks out.
-find . -type f -name '*.json' ! -path '*/views/meta.json' | upload
+# README badges are served from the data branch on GitHub, not R2: one file per repo would multiply the writes of every sync.
+find . -type f -name '*.json' ! -path '*/views/meta.json' ! -path '*/views/badges/*' | upload
 find . -type f -path '*/views/meta.json' | upload

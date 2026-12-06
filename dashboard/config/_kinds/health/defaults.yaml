@@ -75,3 +75,5 @@ activity:
   recent_days: 90
   # Maintainers whose org membership is private, so the API reports them as outside contributors.
   maintainer_logins: []
+  # Open issues with any of these labels are listed for newcomers on the Activity page.
+  invite_labels: ["good first issue", "help wanted"]

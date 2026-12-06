@@ -254,6 +254,25 @@
           "description": "A small tilt on the header icon when its link is hovered or focused."
         }
       }
+    },
+    "share": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image"
+      ],
+      "properties": {
+        "image": {
+          "type": "string",
+          "pattern": "^/brand/[a-z0-9-]+/[a-z0-9_-]+\\.(png|jpg)$",
+          "description": "A 1200x630 PNG or JPEG under web/public/brand/, as scripts/render_share_card.py writes it."
+        },
+        "description": {
+          "type": "string",
+          "description": "The link preview's text; the tagline when left out."
+        }
+      },
+      "description": "The link-preview card social sites and chat apps show for a single-tenant build (VITE_DEFAULT_ORG)."
     }
   },
   "additionalProperties": true

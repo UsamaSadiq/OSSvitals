@@ -31,12 +31,14 @@ from collectors import (
     upgrade_jobs,
     waves,
 )
+from collectors.activity import invites as activity_invites
 from collectors.activity import report as activity_report
 from collectors.activity.source import pull_nodes
 from collectors.fleet.errors import public_message
 from collectors.health.settings import SnapshotSettings
 from dashboard.lib.clock import now_utc
 from dashboard.lib.config import DEFAULT_ORG, get_config
+from dashboard.lib.redaction import redact_for_org
 from dashboard.lib.health_settings import enabled_collectors, load_settings
 
 UPGRADE_JOBS_FILE = "upgrade_jobs.json"
@@ -848,6 +850,19 @@ def select_collectors(requested: list[str] | None, *, merge_run: bool, enabled: 
     return [name for name in (MERGEABLE if merge_run else COLLECTORS) if name in enabled]
 
 
+def _activity_invites(org: str, owner: str, repos: list[str], settings: activity_report.ActivitySettings) -> dict[str, Any] | None:
+    """A failed issue search leaves the newcomer list out rather than holding back the pull request measures. A repo
+    the tenant redacts is left out before the search: redacting its name later would still publish its titles."""
+    if not settings.invite_labels:
+        return None
+    shown = [name for name in repos if redact_for_org(f"{owner}/{name}", org) == f"{owner}/{name}"]
+    try:
+        return activity_invites.collect(owner, shown, settings.invite_labels, settings.automation, settings.maintainers)
+    except Exception as error:  # noqa: BLE001 - the pull request measures still publish
+        print(f"::warning::Activity: newcomer issues left out: {public_message(error)}")
+        return None
+
+
 def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     """Org-wide only: new and returning authors need every repo's history at once, so a --merge run never reaches it."""
     health = load_settings(target.org)
@@ -860,7 +875,8 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
         print(f"::warning::Activity: {public_message(error)}; kept the published file.")
         return 0
-    built = activity_report.build(target.github_org, repos, collected.pulls, generated_at, settings, collected.skipped)
+    invites = _activity_invites(target.org, target.github_org, repos, settings)
+    built = activity_report.build(target.github_org, repos, collected.pulls, generated_at, settings, collected.skipped, invites)
     sections = {name: value for name, value in built.items() if name != "repos"}
     content = publish.payload(
         built["repos"],

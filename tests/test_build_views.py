@@ -31,7 +31,7 @@ def built(tmp_path_factory):
             config.get_config("campaigns").get("campaigns", {}),
         )
         write_views(BuildContext(data=data, generated_at=GENERATED_AT, maintenance=maintenance), out_dir)
-    files = {path.name: json.loads(path.read_text(encoding="utf-8")) for path in out_dir.iterdir()}
+    files = {path.name: json.loads(path.read_text(encoding="utf-8")) for path in out_dir.iterdir() if path.is_file()}
     return data, files
 
 
@@ -463,3 +463,25 @@ def test_activity_carries_every_section_and_the_repo_rows(built):
     assert view["collected_at"] == "2026-12-04T00:00:00+00:00"
     assert all(view[name] == {"value": name} for name in ACTIVITY_SECTIONS)
     assert view["repos"] == [{"repo_name": "o/a"}]
+
+
+def test_activity_invites_are_none_for_a_file_that_predates_them(built):
+    from dashboard.lib import maintenance as maintenance_files
+    from dashboard.lib.views_maintenance import ACTIVITY_SECTIONS, build_activity
+
+    data, _ = built
+    payload = {"metadata": {"generated_at": "2026-12-04T00:00:00+00:00", **dict.fromkeys(ACTIVITY_SECTIONS)}, "records": []}
+    ctx = BuildContext(data=data, generated_at=GENERATED_AT, maintenance={maintenance_files.ACTIVITY: payload})
+    assert build_activity(ctx)["invites"] is None
+    payload["metadata"]["invites"] = {"labels": ["good first issue"], "issues": []}
+    assert build_activity(ctx)["invites"] == {"labels": ["good first issue"], "issues": []}
+
+
+def test_every_scored_repo_gets_a_badge(tmp_path_factory, built):
+    data, _ = built
+    out_dir = tmp_path_factory.mktemp("badged")
+    write_views(BuildContext(data=data, generated_at=GENERATED_AT, maintenance={}), out_dir)
+    written = sorted(path.relative_to(out_dir / "badges").as_posix() for path in (out_dir / "badges").rglob("*.json"))
+    assert written == sorted(f"{name}.json" for name in data.scored["repo_name"])
+    assert json.loads(next((out_dir / "badges").rglob("*.json")).read_text(encoding="utf-8"))["label"] == "OSSvitals health"
+

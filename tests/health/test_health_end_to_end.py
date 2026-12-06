@@ -62,7 +62,7 @@ def views(acme_config, tmp_path, monkeypatch):
     monkeypatch.setenv(fixtures.FIXTURE_DIR_ENV, str(snapshot_dir))
     out = tmp_path / "views"
     write_views(BuildContext(data=score_org(ORG), generated_at=NOW), out)
-    return {path.name: json.loads(path.read_text(encoding="utf-8")) for path in out.iterdir()}
+    return {path.name: json.loads(path.read_text(encoding="utf-8")) for path in out.iterdir() if path.is_file()}
 
 
 def test_every_view_is_written_for_the_collected_org(views):

@@ -27,3 +27,20 @@ export function resolveOrg(hostname: string, defaultOrg: string = FALLBACK_ORG):
 export function currentOrg(): string {
   return resolveOrg(window.location.hostname, import.meta.env.VITE_DEFAULT_ORG || FALLBACK_ORG);
 }
+
+/** The public `data` branch: badges stay off R2, which every sync rewrites in full. */
+const BADGE_HOST = "https://raw.githubusercontent.com/UsamaSadiq/OSSvitals/data";
+
+/** Where a tenant lives once public; a README badge must never point at a preview host. */
+export function publicSiteOrigin(org: string): string {
+  return `https://${org}.${ROOT_DOMAIN}`;
+}
+
+export function publicBadgeDataUrl(org: string, repo: string): string {
+  return `${BADGE_HOST}/${org}/views/badges/${repo.split("/").map(encodeURIComponent).join("/")}.json`;
+}
+
+export function isPreviewHost(hostname: string): boolean {
+  const subdomain = subdomainOf(hostname);
+  return subdomain !== null && previewedOrg(subdomain) !== null;
+}
