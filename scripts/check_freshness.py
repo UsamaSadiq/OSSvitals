@@ -72,13 +72,22 @@ def max_age_days(file: str) -> int:
     return MONTHLY_FILES.get(file, DEFAULT_MAX_AGE_DAYS)
 
 
-def _upstream_sources(org: str, cfg: dict) -> list[tuple[str, str, callable, int]]:
-    """The sources a tenant's data_source.yaml names; one it leaves out is not checked rather than failing every tenant."""
+def _scores_sources(cfg: dict) -> list[tuple[str, str, callable, int]]:
+    url = cfg.get("scores_url")
+    return [("pre-computed scores", url, lambda url: _metadata_date(url, "snapshot_timestamp"), DEFAULT_MAX_AGE_DAYS)] if url else []
+
+
+def _maintenance_sources(org: str, cfg: dict) -> list[tuple[str, str, callable, int]]:
+    files = _maintenance_files(org)
     base = str(cfg.get("maintenance_base_url") or "").rstrip("/")
+    return [(name, f"{base}/{file}", _generated_at, max_age_days(file)) for name, file in files] if base else []
+
+
+def _upstream_sources(org: str, cfg: dict) -> list[tuple[str, str, callable, int]]:
     sources = [
         ("repo health CSV", cfg["csv_url"], lambda url: _csv_timestamp(url), DEFAULT_MAX_AGE_DAYS),
-        *((("pre-computed scores", cfg["scores_url"], lambda url: _metadata_date(url, "snapshot_timestamp"), DEFAULT_MAX_AGE_DAYS),) if cfg.get("scores_url") else ()),
-        *((name, f"{base}/{file}", _generated_at, max_age_days(file)) for name, file in (_maintenance_files(org) if base else [])),
+        *_scores_sources(cfg),
+        *_maintenance_sources(org, cfg),
     ]
     return [(f"{org} {name}", url, read, limit) for name, url, read, limit in sources]
 

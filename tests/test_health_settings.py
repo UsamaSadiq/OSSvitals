@@ -133,18 +133,19 @@ def test_broken_health_settings_are_reported_as_stale_not_raised(monkeypatch):
         raise HealthConfigError("bad")
 
     monkeypatch.setattr(freshness, "load_settings", broken)
-    monkeypatch.setattr(freshness, "get_config", lambda section, org: {"csv_url": "u", "scores_url": "s", "maintenance_base_url": "m"})
+    monkeypatch.setattr(freshness, "get_config", lambda section, org: {"csv_url": "u", "scores_url": "s"})
     [result] = freshness._upstream_statuses("newtenant", None)
     assert result.name == "newtenant health settings"
 
 
-def test_every_public_health_tenant_names_absolute_freshness_sources():
+def test_every_public_health_tenant_names_the_freshness_sources_it_publishes():
     import scripts.check_freshness as freshness
 
     for org in orgs_of_kind(load_index(), "health"):
         cfg = get_config("data_source", org)
-        urls = [url for _, url, _, _ in freshness._upstream_sources(org, cfg)] if cfg.get("csv_url") else []
-        assert all(url.startswith("https://") for url in urls), org
+        assert cfg.get("scores_url"), org
+        assert cfg.get("maintenance_base_url") or not freshness._maintenance_files(org), org
+        assert all(url.startswith("https://") for _, url, _, _ in freshness._upstream_sources(org, cfg)), org
 
 
 def test_a_tenant_without_scores_or_maintenance_urls_checks_only_its_csv(monkeypatch):
