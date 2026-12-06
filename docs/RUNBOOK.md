@@ -98,7 +98,7 @@ To let its maintainers review it first, run the `Preview a draft tenant` workflo
 
 README badges are `views/badges/<owner>/<repo>.json`, one per scored repository, served to shields.io from the `data` branch on GitHub. `sync_r2.sh` leaves them out, since it rewrites every file on each sync. Both publishing workflows clear that folder before copying, so a repository that leaves scoring loses its badge.
 
-To publish it: remove `visibility` (or set it to `public`), add its host to `web/wrangler.json` and its entry to `sites/landing/public/index.html`, then run its collector.
+To publish it: remove `visibility` (or set it to `public`) and add its entry to `sites/landing/public/index.html`; add its host to `web/wrangler.json` only when it has no share card (`share.image`), since a tenant with one gets its own Worker. Before merging, dispatch `collect-health.yml` (for a `snapshot.collect` tenant) and a full `collect-maintenance.yml` run from the branch, so its snapshot and maintenance files are on the `data` branch: the merge's build-scores run then builds its views and the deploy-web run after it brings the host up. Then delete the preview Worker with `npx wrangler delete --name ossvitals-preview-<org>`.
 
 ### Private tenants
 

@@ -46,7 +46,7 @@ async function connect(path: string): Promise<Client> {
 }
 
 describe("mcp worker", () => {
-  it("initialises, lists list_tenants and the health tools and returns both tenants", async () => {
+  it("initialises, lists list_tenants and the health tools and returns every public tenant", async () => {
     const client = await connect("/openedx/mcp");
     expect(client.getServerVersion()?.name).toBe("ossvitals");
     const { tools } = await client.listTools();
@@ -64,7 +64,7 @@ describe("mcp worker", () => {
     const result = await client.callTool({ name: "list_tenants", arguments: {} });
     const content = result.content as { type: string; text: string }[];
     const listing = JSON.parse(content[0]?.text ?? "[]") as Record<string, unknown>[];
-    expect(listing.map((entry) => entry.org)).toEqual(["openedx", "moneta"]);
+    expect(listing.map((entry) => entry.org)).toEqual(["openedx", "moneta", "necoz"]);
     expect(listing[0]).toMatchObject({
       kind: "health",
       name: "openedx name",
