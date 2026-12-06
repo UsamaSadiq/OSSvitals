@@ -11,16 +11,20 @@ import argparse
 import base64
 import html
 import mimetypes
+import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
 from playwright.sync_api import sync_playwright
 
-from dashboard.lib.health_settings import enabled_collectors, load_settings
-from scripts.list_tenants import load_index
-
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from dashboard.lib.health_settings import enabled_collectors, load_settings  # noqa: E402
+from scripts.list_tenants import load_index  # noqa: E402
+
 PUBLIC = ROOT / "web" / "public"
 FONT = ROOT / "web" / "node_modules" / "@fontsource-variable" / "source-sans-3" / "files" / "source-sans-3-latin-wght-normal.woff2"
 WIDTH, HEIGHT = 1200, 630

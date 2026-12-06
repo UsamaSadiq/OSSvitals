@@ -118,7 +118,7 @@ jobs:
         env:
           VITE_DATA_BASE: https://data.ossvitals.org
       # The card comes from the bundled meta.json, so a build before the tenant's data is published would quietly ship
-      # the generic one. Only a run after build-scores has republished meta.json can hold it to the configured image.
+      # the generic one. Only a run after build-scores or collect-fleet has republished meta.json can hold it to the configured image.
       - name: Check the share card
         run: |
           expected="https://$ORG.ossvitals.org/brand/$ORG/"
