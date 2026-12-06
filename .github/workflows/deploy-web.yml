@@ -22,9 +22,9 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
-  # A tenant's own build reads its share card from its published meta.json: deploy again once build-scores publishes.
+  # A tenant's own build reads its share card from its published meta.json: deploy again once that is republished.
   workflow_run:
-    workflows: ["Build scores"]
+    workflows: ["Build scores", "Collect fleet status"]
     types: [completed]
     branches: [main]
 
@@ -117,17 +117,30 @@ jobs:
       - run: VITE_DEFAULT_ORG="$ORG" VITE_SITE_ORIGIN="https://$ORG.ossvitals.org" npm run build
         env:
           VITE_DATA_BASE: https://data.ossvitals.org
-      # The card comes from the bundled meta.json, so a build before the tenant's data is published would quietly ship
-      # the generic one. Only a run after build-scores has republished meta.json can hold it to the configured image.
+      # The card comes from the tenant's published meta.json. Until that carries it, the tenant is not deployed to its own
+      # Worker: its host keeps whatever serves it now (the shared Worker keeps a custom domain its config drops). A build
+      # that loses a published card is a regression and fails on every run.
       - name: Check the share card
+        id: card
         run: |
-          expected="https://$ORG.ossvitals.org/brand/$ORG/"
-          if [ "$EVENT" = "workflow_run" ]; then expected="https://$ORG.ossvitals.org$IMAGE"; fi
-          grep -qF "property=\"og:image\" content=\"$expected" dist/index.html
+          published=$(jq -r '.branding.share.image // empty' "public/data/$ORG/views/meta.json" 2>/dev/null || true)
+          if [ "$published" = "$IMAGE" ]; then
+            grep -qF "property=\"og:image\" content=\"https://$ORG.ossvitals.org$IMAGE\"" dist/index.html \
+              || { echo "::error::$ORG's published meta.json names $IMAGE but the build did not put it in index.html"; exit 1; }
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$TRIGGER" = "$REPUBLISHER" ] && [ "$CONCLUSION" = "success" ]; then
+            echo "::error::$REPUBLISHER succeeded but $ORG's published meta.json names '${published:-no card}', not $IMAGE"
+            exit 1
+          else
+            echo "::notice::$ORG's published meta.json does not name $IMAGE yet, so its own Worker is not deployed; the run after $REPUBLISHER deploys it"
+          fi
         env:
-          EVENT: ${{ github.event_name }}
-      - run: scripts/tenant-wrangler.sh "ossvitals-$ORG" "$ORG.ossvitals.org" > wrangler.tenant.json
-      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+          TRIGGER: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          REPUBLISHER: ${{ matrix.republisher }}
+      - if: steps.card.outputs.ready == 'true'
+        run: scripts/tenant-wrangler.sh "ossvitals-$ORG" "$ORG.ossvitals.org" > wrangler.tenant.json
+      - if: steps.card.outputs.ready == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@v4
         with:
           wranglerVersion: "4.146.0"
