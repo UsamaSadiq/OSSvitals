@@ -181,6 +181,7 @@ def test_an_own_site_names_the_workflow_that_republishes_its_card():
 
 
 def test_every_republisher_is_a_workflow_deploy_web_runs_after():
-    triggers = yaml.safe_load(Path(".github/workflows/deploy-web.yml").read_text())[True]["workflow_run"]["workflows"]
-    names = {yaml.safe_load(path.read_text())["name"] for path in Path(".github/workflows").glob("*.yml")}
+    workflows = ROOT / ".github" / "workflows"
+    triggers = yaml.safe_load((workflows / "deploy-web.yml").read_text())[True]["workflow_run"]["workflows"]
+    names = {yaml.safe_load(path.read_text())["name"] for path in workflows.glob("*.yml")}
     assert set(REPUBLISHER.values()) <= set(triggers) & names
