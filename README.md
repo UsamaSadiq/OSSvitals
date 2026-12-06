@@ -7,6 +7,7 @@ OSSvitals grades the repository health of a GitHub organization, every day, on a
 **Live tenants:**
 - Open edX: https://openedx.ossvitals.org/ (169 repositories)
 - Moneta: https://moneta.ossvitals.org/
+- Necoz: https://necoz.ossvitals.org/
 
 OSSvitals is an unofficial community project. It is not affiliated with or endorsed by Axim Collaborative or any tenant organization. Open edX is a registered trademark of Axim Collaborative.
 
@@ -25,7 +26,7 @@ Every check, weight, threshold and score for public repositories stays open and 
 Scores are not estimates. They are computed by that published method from real data that the repo health checks collect from every repository through daily jobs. Labels such as "at risk" describe what those checks measure, not a judgement of any project or person. The dashboard is provided without warranty; to report an error or ask for a correction, open an issue on this repository.
 
 ## Connect an agent
-The published data is also served over the Model Context Protocol, read-only and without auth, at `https://mcp.ossvitals.org/<tenant>/mcp` (for example `openedx` or `moneta`). Add it as a custom connector in claude.ai, or in Claude Code:
+The published data is also served over the Model Context Protocol, read-only and without auth, at `https://mcp.ossvitals.org/<tenant>/mcp` (for example `openedx`, `moneta` or `necoz`). Add it as a custom connector in claude.ai, or in Claude Code:
 
 ```bash
 claude mcp add --transport http ossvitals https://mcp.ossvitals.org/openedx/mcp

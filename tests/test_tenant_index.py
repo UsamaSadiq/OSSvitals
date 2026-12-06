@@ -9,7 +9,7 @@ import yaml
 from jsonschema import ValidationError
 
 from dashboard.lib.schema import validate_config_data
-from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_of_kind, orgs_with, orgs_with_own_site, REPUBLISHER, own_sites, visibility_of
+from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_collecting_snapshots, orgs_of_kind, orgs_with, orgs_with_own_site, REPUBLISHER, own_sites, visibility_of
 
 ROOT = Path(__file__).resolve().parents[1]
 WRANGLER = ROOT / "web" / "wrangler.json"
@@ -76,8 +76,10 @@ def test_draft_sites_are_routed_by_neither_worker():
     assert not _hosts(_draft(index)) & (_routes(WRANGLER) | _routes(GATE_WRANGLER))
 
 
-def test_openedx_is_the_only_health_tenant_until_the_health_module_takes_an_org():
-    assert orgs_of_kind(load_index(), "health") == ["openedx"]
+def test_every_public_health_tenant_but_openedx_collects_its_own_snapshot():
+    """openedx reads the Maintenance Working Group's published snapshot; any other health tenant has none to read."""
+    index = load_index()
+    assert set(orgs_of_kind(index, "health")) - {"openedx"} == set(orgs_collecting_snapshots(index))
 
 
 def test_orgs_of_kind_lists_only_that_kind_in_order():
@@ -159,7 +161,7 @@ def test_necoz_collects_from_the_necoz_oss_org_not_the_unrelated_user():
     from dashboard.lib.config import get_config
 
     assert get_config("data_source", "necoz")["github_org"] == "necoz-oss"
-    assert load_index()["necoz"]["visibility"] == "draft"
+    assert visibility_of(load_index()["necoz"]) == PUBLIC
 
 
 def test_a_tenant_with_its_own_build_is_left_off_the_shared_worker():

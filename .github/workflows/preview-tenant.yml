@@ -9,7 +9,6 @@ on:
       org:
         description: Draft health tenant to preview
         required: true
-        default: necoz
 
 concurrency:
   group: preview-tenant-${{ github.event.inputs.org }}
