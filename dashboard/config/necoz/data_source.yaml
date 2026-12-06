@@ -1,9 +1,11 @@
-# Draft: collected locally with scripts/collect_health.py. Once the tenant is public, collect-health.yml
-# publishes the snapshot of the public necoz-oss repositories at these URLs.
+# collect-health.yml publishes the snapshot of the public necoz-oss repositories, and build-scores.yml and
+# collect-maintenance.yml the rest, at these URLs.
 csv_url: "https://raw.githubusercontent.com/UsamaSadiq/OSSvitals/data/necoz/snapshot/dashboard_main.csv"
 history_csv_url: "https://raw.githubusercontent.com/UsamaSadiq/OSSvitals/data/necoz/snapshot/dashboard_history.csv"
 history_repo: "UsamaSadiq/OSSvitals"
 history_path: "necoz/snapshot/dashboard_main.csv"
+scores_url: "https://raw.githubusercontent.com/UsamaSadiq/OSSvitals/data/necoz/scores.json"
+maintenance_base_url: "https://raw.githubusercontent.com/UsamaSadiq/OSSvitals/data/necoz/maintenance"
 site_url: "https://necoz.ossvitals.org"
 # github.com/necoz is an unrelated user account; the project's org is necoz-oss.
 github_org: "necoz-oss"

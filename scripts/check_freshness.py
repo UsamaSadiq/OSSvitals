@@ -73,11 +73,12 @@ def max_age_days(file: str) -> int:
 
 
 def _upstream_sources(org: str, cfg: dict) -> list[tuple[str, str, callable, int]]:
-    base = str(cfg.get("maintenance_base_url", "")).rstrip("/")
+    """The sources a tenant's data_source.yaml names; one it leaves out is not checked rather than failing every tenant."""
+    base = str(cfg.get("maintenance_base_url") or "").rstrip("/")
     sources = [
         ("repo health CSV", cfg["csv_url"], lambda url: _csv_timestamp(url), DEFAULT_MAX_AGE_DAYS),
-        ("pre-computed scores", cfg["scores_url"], lambda url: _metadata_date(url, "snapshot_timestamp"), DEFAULT_MAX_AGE_DAYS),
-        *((name, f"{base}/{file}", _generated_at, max_age_days(file)) for name, file in _maintenance_files(org)),
+        *((("pre-computed scores", cfg["scores_url"], lambda url: _metadata_date(url, "snapshot_timestamp"), DEFAULT_MAX_AGE_DAYS),) if cfg.get("scores_url") else ()),
+        *((name, f"{base}/{file}", _generated_at, max_age_days(file)) for name, file in (_maintenance_files(org) if base else [])),
     ]
     return [(f"{org} {name}", url, read, limit) for name, url, read, limit in sources]
 

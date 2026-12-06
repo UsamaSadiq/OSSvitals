@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from jsonschema import ValidationError
 
-from dashboard.lib.config import read_config_file
+from dashboard.lib.config import get_config, read_config_file
 from dashboard.lib.health_settings import (
     UNFIT_HOMES,
     HealthConfigError,
@@ -133,9 +133,25 @@ def test_broken_health_settings_are_reported_as_stale_not_raised(monkeypatch):
         raise HealthConfigError("bad")
 
     monkeypatch.setattr(freshness, "load_settings", broken)
-    monkeypatch.setattr(freshness, "get_config", lambda section, org: {"csv_url": "u", "scores_url": "s"})
+    monkeypatch.setattr(freshness, "get_config", lambda section, org: {"csv_url": "u", "scores_url": "s", "maintenance_base_url": "m"})
     [result] = freshness._upstream_statuses("newtenant", None)
     assert result.name == "newtenant health settings"
+
+
+def test_every_public_health_tenant_names_absolute_freshness_sources():
+    import scripts.check_freshness as freshness
+
+    for org in orgs_of_kind(load_index(), "health"):
+        cfg = get_config("data_source", org)
+        urls = [url for _, url, _, _ in freshness._upstream_sources(org, cfg)] if cfg.get("csv_url") else []
+        assert all(url.startswith("https://") for url in urls), org
+
+
+def test_a_tenant_without_scores_or_maintenance_urls_checks_only_its_csv(monkeypatch):
+    import scripts.check_freshness as freshness
+
+    monkeypatch.setattr(freshness, "_maintenance_files", lambda org: [("activity", "activity.json")])
+    assert [name for name, _, _, _ in freshness._upstream_sources("t", {"csv_url": "https://x/c.csv"})] == ["t repo health CSV"]
 
 
 def test_the_site_opens_on_the_overview_by_default():
