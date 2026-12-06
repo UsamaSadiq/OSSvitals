@@ -22,6 +22,11 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+  # A tenant's own build reads its share card from its published meta.json: deploy again once build-scores publishes.
+  workflow_run:
+    workflows: ["Build scores"]
+    types: [completed]
+    branches: [main]
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('deploy-web-pr-{0}', github.ref) || 'deploy-web' }}
@@ -66,7 +71,7 @@ jobs:
   own-sites:
     runs-on: ubuntu-latest
     outputs:
-      orgs: ${{ steps.list.outputs.orgs }}
+      sites: ${{ steps.list.outputs.sites }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -75,20 +80,25 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - id: list
-        run: echo "orgs=$(python scripts/list_tenants.py --own-site)" >> "$GITHUB_OUTPUT"
+        run: |
+          sites=$(python scripts/list_tenants.py --own-site)
+          echo "sites=$sites" >> "$GITHUB_OUTPUT"
+        env:
+          PYTHONPATH: ${{ github.workspace }}
 
   # A public tenant with a share card gets its own build (VITE_DEFAULT_ORG), so the link previews crawlers read from
   # index.html are its own, and its own Worker on its host; the shared Worker above serves the rest.
   deploy-own-site:
     needs: [deploy, own-sites]
-    if: needs.own-sites.outputs.orgs != '[]'
+    if: needs.own-sites.outputs.sites != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        org: ${{ fromJSON(needs.own-sites.outputs.orgs) }}
+        include: ${{ fromJSON(needs.own-sites.outputs.sites) }}
     env:
       ORG: ${{ matrix.org }}
+      IMAGE: ${{ matrix.image }}
     defaults:
       run:
         working-directory: web
@@ -107,8 +117,9 @@ jobs:
       - run: VITE_DEFAULT_ORG="$ORG" VITE_SITE_ORIGIN="https://$ORG.ossvitals.org" npm run build
         env:
           VITE_DATA_BASE: https://data.ossvitals.org
-      # The share card comes from the views bundled above; without them the build would quietly keep the generic one.
-      - run: grep -q "property=\"og:image\" content=\"https://$ORG.ossvitals.org/brand/" dist/index.html
+      # The card comes from the bundled meta.json: before the tenant's data is published, or while it still carries an
+      # older card, the build would quietly ship the wrong one.
+      - run: grep -qF "property=\"og:image\" content=\"https://$ORG.ossvitals.org$IMAGE\"" dist/index.html
       - run: scripts/tenant-wrangler.sh "ossvitals-$ORG" "$ORG.ossvitals.org" > wrangler.tenant.json
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@v4

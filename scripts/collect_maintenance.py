@@ -888,8 +888,8 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
 
 
 def collect_invites(out_dir: Path, scope: Scope, target: Target) -> int:
-    """Org-wide and daily only: one search for the whole org. A repo the tenant redacts is never searched, since
-    redacting its name later would still publish its issue titles."""
+    """Org-wide and daily only: one search for the whole org. Issues of a repo the tenant redacts are filtered out of
+    its results before anything is written, since redacting the repo's name later would still publish their titles."""
     health = load_settings(target.org)
     tracked = SnapshotSettings.from_config(health)
     maintainers = activity_report.ActivitySettings.from_config(health["activity"], tracked.automation).maintainers

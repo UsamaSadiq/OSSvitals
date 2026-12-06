@@ -56,15 +56,20 @@ def orgs_collecting_snapshots(index: dict[str, Any], health_settings: HealthSett
     return [org for org in orgs_of_kind(index, "health") if collects_snapshot(org, health_settings)]
 
 
-def has_share_card(org: str) -> bool:
+def share_image(org: str) -> str | None:
     branding = read_config_file(CONFIG_DIR / org / "org_branding.yaml") or {}
-    return bool((branding.get("share") or {}).get("image"))
+    return (branding.get("share") or {}).get("image") or None
 
 
-def orgs_with_own_site(index: dict[str, Any], share_card: Callable[[str], bool] = has_share_card) -> list[str]:
+def own_sites(index: dict[str, Any], image_of: Callable[[str], str | None] = share_image) -> list[dict[str, str]]:
     """Public tenants deployed from their own single-tenant build, so link previews carry their share card; the
-    shared web Worker must not route their hosts."""
-    return [org for org in orgs_with(index) if share_card(org)]
+    shared web Worker must not route their hosts. Each comes with the image its build must put in index.html."""
+    images = ((org, image_of(org)) for org in orgs_with(index))
+    return [{"org": org, "image": image} for org, image in images if image]
+
+
+def orgs_with_own_site(index: dict[str, Any], image_of: Callable[[str], str | None] = share_image) -> list[str]:
+    return [site["org"] for site in own_sites(index, image_of)]
 
 
 def main() -> int:
@@ -72,10 +77,10 @@ def main() -> int:
     parser.add_argument("--kind", choices=["health", "fleet"])
     parser.add_argument("--visibility", choices=[PUBLIC, PRIVATE, DRAFT], default=PUBLIC)
     parser.add_argument("--snapshot", action="store_true", help="Only public health tenants with snapshot.collect on.")
-    parser.add_argument("--own-site", action="store_true", help="Only public tenants with a share card, deployed from their own build.")
+    parser.add_argument("--own-site", action="store_true", help="Public tenants with a share card, deployed from their own build, as {org, image} objects.")
     args = parser.parse_args()
     if args.own_site:
-        print(json.dumps(orgs_with_own_site(load_index())))
+        print(json.dumps(own_sites(load_index())))
         return 0
     if args.snapshot and (args.kind or args.visibility != PUBLIC):
         parser.error("--snapshot lists public health tenants only; drop --kind and --visibility")

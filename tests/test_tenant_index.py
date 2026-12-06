@@ -8,7 +8,7 @@ import pytest
 from jsonschema import ValidationError
 
 from dashboard.lib.schema import validate_config_data
-from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_of_kind, orgs_with, orgs_with_own_site, visibility_of
+from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_of_kind, orgs_with, orgs_with_own_site, own_sites, visibility_of
 
 ROOT = Path(__file__).resolve().parents[1]
 WRANGLER = ROOT / "web" / "wrangler.json"
@@ -168,4 +168,6 @@ def test_a_tenant_with_its_own_build_is_left_off_the_shared_worker():
 
 def test_only_public_tenants_with_a_share_card_get_their_own_build():
     index = {"a": {"kind": "health", "site": "x"}, "b": {"kind": "health", "site": "y"}, "c": {"kind": "health", "site": "z", "visibility": "draft"}}
-    assert orgs_with_own_site(index, share_card=lambda org: org != "a") == ["b"]
+    image_of = lambda org: None if org == "a" else f"/brand/{org}/share.png"  # noqa: E731
+    assert orgs_with_own_site(index, image_of) == ["b"]
+    assert own_sites(index, image_of) == [{"org": "b", "image": "/brand/b/share.png"}]
