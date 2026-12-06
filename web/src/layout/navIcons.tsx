@@ -27,6 +27,7 @@ const PAGE_ICONS: Record<string, PageIcon> = {
   "/failing_checks": XCircleIcon,
   "/what_changed": HistoryIcon,
   "/activity": PulseIcon,
+  "/first_issues": ChecklistIcon,
   "/needing_attention": AlertIcon,
   "/at_risk": ShieldIcon,
   "/ownership_views": UsersIcon,

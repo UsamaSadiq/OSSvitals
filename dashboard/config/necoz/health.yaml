@@ -4,6 +4,7 @@ snapshot:
   collect: true
 collectors:
   activity: true
+  invites: true
 home: /activity
 pages:
   - /

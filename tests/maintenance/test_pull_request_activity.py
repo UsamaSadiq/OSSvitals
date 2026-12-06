@@ -272,7 +272,6 @@ def necoz_like(monkeypatch):
     monkeypatch.setattr(collect_maintenance, "_org_repos", lambda scope, target: repos)
     monkeypatch.setattr(collect_maintenance, "pull_nodes", fake_nodes)
     monkeypatch.setattr(collect_maintenance, "now_utc", lambda: NOW)
-    monkeypatch.setattr(collect_maintenance.activity_invites, "collect", lambda *args, **kwargs: {"labels": ["good first issue"], "issues": []})
     return seen
 
 

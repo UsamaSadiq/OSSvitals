@@ -56,8 +56,9 @@ describe("checkViews", () => {
     expect(results.filter((result) => result.outcome === "fail").map(({ file, required }) => [file, required])).toEqual([["updates.json", false]]);
   });
 
-  it("requires every health view but the late activity one", async () => {
-    const results = (await checkViews("health", readFrom({}))).filter((result) => result.file !== "activity.json");
+  it("requires every health view but the late opt-in ones", async () => {
+    const late = new Set(["activity.json", "first_issues.json"]);
+    const results = (await checkViews("health", readFrom({}))).filter((result) => !late.has(result.file));
     expect(results.length).toBeGreaterThan(0);
     expect(results.every((result) => result.outcome === "fail" && result.message?.endsWith("missing"))).toBe(true);
   });

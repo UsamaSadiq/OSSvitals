@@ -9,6 +9,7 @@ pages:
   - /failing_checks
   - /what_changed
   - /activity
+  - /first_issues
   - /needing_attention
   - /at_risk
   - /ownership_views
@@ -37,12 +38,15 @@ collectors:
   extension_points: false
   upgrade_cost: false
   activity: false
+  # Open issues labelled for newcomers, from one daily GitHub search per org.
+  invites: false
 # A page left out of meta.json pages while the collector it shows is off.
 page_collectors:
   /components: catalog
   /support_window: support_windows
   /platform: modularization
   /activity: activity
+  /first_issues: invites
 # The repo-health snapshot this repository collects from the GitHub API (scripts/collect_health.py) for a tenant
 # with no upstream snapshot of its own. Off by default: openedx reads openedx/wg-maintenance instead.
 snapshot:
@@ -75,5 +79,6 @@ activity:
   recent_days: 90
   # Maintainers whose org membership is private, so the API reports them as outside contributors.
   maintainer_logins: []
-  # Open issues with any of these labels are listed for newcomers on the Activity page.
-  invite_labels: ["good first issue", "help wanted"]
+# The invites collector: open issues with any of these labels are listed for newcomers.
+invites:
+  labels: ["good first issue", "help wanted"]

@@ -21,6 +21,7 @@ export const PORTED_PAGES: Record<string, PageComponent> = {
   "/platform": lazyPage(() => import("./Platform/Platform"), (m) => m.Platform),
   "/ownership_views": lazyPage(() => import("./Owners/Owners"), (m) => m.Owners),
   "/activity": lazyPage(() => import("./Activity/Activity"), (m) => m.Activity),
+  "/first_issues": lazyPage(() => import("./FirstIssues/FirstIssues"), (m) => m.FirstIssues),
   "/repo_detail": lazyPage(() => import("./RepoDetail/RepoDetail"), (m) => m.RepoDetail),
 };
 

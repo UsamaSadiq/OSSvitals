@@ -25,6 +25,7 @@ describe("Nav", () => {
       "Failing Checks",
       "What Changed",
       "Activity",
+      "Good First Issues",
       "Needing Attention",
       "At Risk",
       "Owners",

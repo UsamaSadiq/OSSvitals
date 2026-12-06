@@ -14,12 +14,9 @@ from collectors.activity.source import TooManyPulls
 from collectors.fleet.errors import public_message
 from collectors.health.automation import Automation
 
-SOURCE = "GitHub GraphQL API: pull requests, their first comments, reviews and merges; open issues labelled for newcomers"
-VERSION = 2
-NOTE = (
-    "Pull requests, plus the open issues labelled for newcomers; other issues and discussions are not collected. "
-    "Counts and medians; no account is named."
-)
+SOURCE = "GitHub GraphQL API: pull requests, their first comments, reviews and merges"
+VERSION = 3
+NOTE = "Pull requests only: issues and discussions are not collected. Counts and medians; no account is named."
 
 PullSource = Callable[[str, str, datetime], list[dict[str, Any]]]
 
@@ -31,7 +28,6 @@ class ActivitySettings:
     automation: Automation = Automation()
     maintainers: frozenset[str] = frozenset()
     thresholds: Thresholds = Thresholds()
-    invite_labels: tuple[str, ...] = ("good first issue", "help wanted")
 
     @classmethod
     def from_config(cls, block: dict[str, Any], automation: Automation) -> ActivitySettings:
@@ -45,7 +41,6 @@ class ActivitySettings:
                 waiting_days=int(block.get("waiting_days", 14)),
                 recent_days=int(block.get("recent_days", 90)),
             ),
-            invite_labels=tuple(str(label) for label in block.get("invite_labels", cls.invite_labels)),
         )
 
     def chart_start(self, now: datetime) -> datetime:
@@ -101,7 +96,6 @@ def build(
     now: datetime,
     settings: ActivitySettings,
     skipped: Sequence[str] = (),
-    invites: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     start = window_start(pulls, settings.chart_start(now))
     thresholds = settings.thresholds
@@ -117,6 +111,5 @@ def build(
         "months": measures.monthly(pulls, months_between(start, now), now),
         "funnel": measures.funnel(pulls, start),
         "first_prs": measures.first_prs(pulls, start, now, thresholds),
-        "invites": invites,
         "repos": repo_rows,
     }

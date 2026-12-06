@@ -42,7 +42,8 @@
         "platform_trends",
         "extension_points",
         "upgrade_cost",
-        "activity"
+        "activity",
+        "invites"
       ],
       "properties": {
         "upgrade_jobs": {
@@ -80,6 +81,9 @@
         },
         "activity": {
           "type": "boolean"
+        },
+        "invites": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -99,7 +103,8 @@
           "fix_prs",
           "support_windows",
           "modularization",
-          "activity"
+          "activity",
+          "invites"
         ]
       }
     },
@@ -206,15 +211,25 @@
             "type": "string"
           },
           "uniqueItems": true
-        },
-        "invite_labels": {
+        }
+      }
+    },
+    "invites": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "labels"
+      ],
+      "properties": {
+        "labels": {
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1
           },
+          "minItems": 1,
           "uniqueItems": true,
-          "description": "Open issues with any of these labels are listed for newcomers on the Activity page; empty turns the list off."
+          "description": "Open issues with any of these labels are listed for newcomers."
         }
       }
     },

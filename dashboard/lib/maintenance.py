@@ -28,6 +28,7 @@ PLATFORM_TRENDS = "platform_trends.json"
 EXTENSION_POINTS = "extension_points.json"
 UPGRADE_COST = "upgrade_cost.json"
 ACTIVITY = "activity.json"
+INVITES = "invites.json"
 FIXTURE_SUBDIR = "maintenance"
 
 
