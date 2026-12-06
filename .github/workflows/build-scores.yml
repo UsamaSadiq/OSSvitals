@@ -29,6 +29,7 @@ on:
       - dashboard/lib/views_maintenance.py
       - dashboard/lib/redaction.py
       - dashboard/config/*/redact.yaml
+      - dashboard/config/*/org_branding.yaml
       - dashboard/lib/health_settings.py
       - dashboard/lib/kinds.py
       - dashboard/lib/config.py

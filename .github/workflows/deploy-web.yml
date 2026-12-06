@@ -117,9 +117,15 @@ jobs:
       - run: VITE_DEFAULT_ORG="$ORG" VITE_SITE_ORIGIN="https://$ORG.ossvitals.org" npm run build
         env:
           VITE_DATA_BASE: https://data.ossvitals.org
-      # The card comes from the bundled meta.json: before the tenant's data is published, or while it still carries an
-      # older card, the build would quietly ship the wrong one.
-      - run: grep -qF "property=\"og:image\" content=\"https://$ORG.ossvitals.org$IMAGE\"" dist/index.html
+      # The card comes from the bundled meta.json, so a build before the tenant's data is published would quietly ship
+      # the generic one. Only a run after build-scores has republished meta.json can hold it to the configured image.
+      - name: Check the share card
+        run: |
+          expected="https://$ORG.ossvitals.org/brand/$ORG/"
+          if [ "$EVENT" = "workflow_run" ]; then expected="https://$ORG.ossvitals.org$IMAGE"; fi
+          grep -qF "property=\"og:image\" content=\"$expected" dist/index.html
+        env:
+          EVENT: ${{ github.event_name }}
       - run: scripts/tenant-wrangler.sh "ossvitals-$ORG" "$ORG.ossvitals.org" > wrangler.tenant.json
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@v4
