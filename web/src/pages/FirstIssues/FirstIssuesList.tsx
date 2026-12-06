@@ -1,11 +1,11 @@
 import { Badge } from "../../components/Badge";
 import { EmptyState } from "../../components/EmptyState";
 import { RepoName } from "../../components/RepoName";
-import type { ActivityView } from "../../data/schemas";
+import type { FirstIssue, FirstIssuesView } from "../../data/schemas";
 import { formatCount } from "../../format";
+import "./firstIssues.css";
 
-type Invites = NonNullable<ActivityView["invites"]>;
-export type Invite = Invites["issues"][number];
+export type Invite = FirstIssue;
 
 const DAY_MS = 86_400_000;
 
@@ -48,17 +48,16 @@ function InviteItem({ issue, asOf }: { issue: Invite; asOf: string | undefined }
   );
 }
 
-export function FirstIssues({ view }: { view: ActivityView }) {
-  const invites = view.invites;
-  if (!invites || invites.labels.length === 0) return null;
-  const issues = sortInvites(invites.issues);
+/** The list and its caption, under a heading the page supplies. */
+export function FirstIssuesList({ view }: { view: FirstIssuesView }) {
+  const labels = view.labels ?? [];
+  const issues = sortInvites(view.issues ?? []);
   const free = issues.filter((issue) => !issue.assigned).length;
   return (
-    <section className="activity-section" id="first-issues" aria-labelledby="activity-first-issues">
-      <h2 id="activity-first-issues">Good first issues</h2>
+    <>
       <p className="caption">
-        Open issues labelled {labelList(invites.labels)}, free ones first, then the newest.{" "}
-        {invites.truncated && "Only the newest 100 across the org are read, so older ones may be missing. "}
+        Open issues labelled {labelList(labels)}, free ones first, then the newest.{" "}
+        {view.truncated && "Only the newest 1,000 across the org are read, so older ones may be missing. "}
         {issues.length > 0 && `${formatCount(free, "is", "are")} free to pick up. `}
         Say hello on the issue before you start, so nobody works on the same one twice.
       </p>
@@ -67,15 +66,15 @@ export function FirstIssues({ view }: { view: ActivityView }) {
       ) : (
         <ul className="first-issues">
           {issues.map((issue) => (
-            <InviteItem key={issue.url} issue={issue} asOf={view.until} />
+            <InviteItem key={issue.url} issue={issue} asOf={view.collected_at ?? undefined} />
           ))}
         </ul>
       )}
-      {invites.search_url && (
+      {view.search_url && (
         <p className="caption">
-          <a href={invites.search_url}>See them all on GitHub</a>
+          <a href={view.search_url}>See them all on GitHub</a>
         </p>
       )}
-    </section>
+    </>
   );
 }

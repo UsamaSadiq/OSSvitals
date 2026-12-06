@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activitySchema } from "../../data/schemas";
-import { labelList, openedText, sortInvites, type Invite } from "./FirstIssues";
+import { firstIssuesSchema } from "../../data/schemas";
+import { labelList, openedText, sortInvites, type Invite } from "./FirstIssuesList";
 
 function invite(number: number, opened: string, assigned = false): Invite {
   return { repo: "o/a", number, title: "t", url: `https://github.com/o/a/issues/${number}`, labels: [], opened, assigned, replied: false };
@@ -23,9 +23,9 @@ describe("first issues", () => {
     expect(labelList(["good first issue", "help wanted"])).toBe("“good first issue” or “help wanted”");
   });
 
-  it("drops a malformed list instead of failing the page", () => {
+  it("rejects an issue link that is not a GitHub issue", () => {
     const base = { metadata: { schema_version: 1, org: "o", generated_at: "2026-12-06T00:00:00Z", snapshot_timestamp: null, source: "x" }, available: true };
-    const bad = activitySchema.safeParse({ ...base, invites: { labels: [], issues: [{ ...invite(1, "2026-12-01"), url: "javascript:alert(1)" }] } });
-    expect(bad.success && bad.data.invites).toBeNull();
+    const bad = firstIssuesSchema.safeParse({ ...base, labels: [], issues: [{ ...invite(1, "2026-12-01"), url: "javascript:alert(1)" }] });
+    expect(bad.success).toBe(false);
   });
 });

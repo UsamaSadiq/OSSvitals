@@ -1,7 +1,9 @@
 import json
+
+import pytest
 from datetime import datetime, timezone
 
-from collectors.activity import invites, report
+from collectors.invites import issues as invites
 from collectors.health.automation import Automation
 from scripts import collect_maintenance
 
@@ -33,7 +35,7 @@ def run_returning(*nodes):
 
     def run(query, variables):
         calls.append(variables)
-        return {"search": {"nodes": list(nodes)}}
+        return {"search": {"issueCount": len(nodes), "nodes": list(nodes)}}
 
     return run, calls
 
@@ -75,35 +77,6 @@ def test_collect_keeps_tracked_repos_and_marks_assigned_issues():
     assert calls[0]["q"].startswith("org:necoz-oss ")
 
 
-def test_settings_read_the_invite_labels():
-    settings = report.ActivitySettings.from_config({"invite_labels": ["first-timers-only"]}, AUTOMATION)
-    assert settings.invite_labels == ("first-timers-only",)
-    assert report.ActivitySettings.from_config({}, AUTOMATION).invite_labels == LABELS
-
-
-def _settings(labels):
-    return report.ActivitySettings(invite_labels=labels)
-
-
-def test_empty_labels_turn_the_list_off_without_a_search(monkeypatch):
-    monkeypatch.setattr(invites, "collect", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("searched")))
-    assert collect_maintenance._activity_invites("necoz", "necoz-oss", ["a"], _settings(())) is None
-
-
-def test_a_failed_search_leaves_the_list_out(monkeypatch, capsys):
-    def broken(*args, **kwargs):
-        raise RuntimeError("gh api graphql failed")
-
-    monkeypatch.setattr(invites, "collect", broken)
-    assert collect_maintenance._activity_invites("necoz", "necoz-oss", ["a"], _settings(LABELS)) is None
-    assert "newcomer issues left out" in capsys.readouterr().out
-
-
-def test_build_publishes_the_invites():
-    built = report.build("o", ["a"], [], NOW, report.ActivitySettings(), invites={"labels": ["x"], "issues": []})
-    assert built["invites"] == {"labels": ["x"], "issues": []}
-
-
 def test_titles_lose_any_handle_they_mention():
     node = {**issue(), "title": "Port @alice-dev's fix, ask @bob; mail a@b.io"}
     title = invites.invite(node, LABELS, AUTOMATION, frozenset())["title"]
@@ -126,9 +99,80 @@ def test_the_search_link_matches_the_listed_labels():
     assert invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)["search_url"] == url
 
 
-def test_a_redacted_repo_is_never_searched(monkeypatch):
+def test_every_page_is_read():
+    pages = {None: ([issue(1)], True, "c1"), "c1": ([issue(2)], False, None)}
+    calls = []
+
+    def run(query, variables):
+        calls.append(variables.get("after"))
+        nodes, more, cursor = pages[variables.get("after")]
+        return {"search": {"issueCount": 2, "pageInfo": {"hasNextPage": more, "endCursor": cursor}, "nodes": nodes}}
+
+    found = invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)
+    assert [item["number"] for item in found["issues"]] == [1, 2]
+    assert calls == [None, "c1"] and found["truncated"] is False
+
+
+def test_reading_stops_at_the_page_limit(monkeypatch):
+    monkeypatch.setattr(invites, "PAGE_LIMIT", 2)
+
+    def run(query, variables):
+        return {"search": {"issueCount": 500, "pageInfo": {"hasNextPage": True, "endCursor": "x"}, "nodes": [issue(1)]}}
+
+    assert invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)["truncated"] is True
+
+
+@pytest.fixture
+def necoz_org(monkeypatch):
+    repos = [{"name": "a"}, {"name": "client-acme"}, {"name": "old", "archived": True}]
+    monkeypatch.setattr(collect_maintenance, "_org_repos", lambda scope, target: repos)
+    monkeypatch.setattr(collect_maintenance, "now_utc", lambda: NOW)
+
+
+def _collect(tmp_path):
+    return collect_maintenance.collect_invites(tmp_path, scope=None, target=collect_maintenance.Target("necoz", "necoz-oss"))
+
+
+def test_the_collector_publishes_records_and_sections(tmp_path, necoz_org, monkeypatch):
     seen = {}
+
+    def fake(owner, repos, labels, automation, maintainers):
+        seen.update(repos=repos, labels=labels)
+        return {"labels": list(labels), "issues": [invites.invite(issue(1), labels, AUTOMATION, frozenset())], "truncated": False, "search_url": "https://github.com/search?q=x"}
+
+    monkeypatch.setattr(collect_maintenance.invite_issues, "collect", fake)
     monkeypatch.setattr(collect_maintenance, "redact_for_org", lambda value, org: value.replace("client-acme", "[redacted]"))
-    monkeypatch.setattr(invites, "collect", lambda owner, repos, *rest: seen.setdefault("repos", repos))
-    collect_maintenance._activity_invites("necoz", "o", ["public", "client-acme"], _settings(LABELS))
-    assert seen["repos"] == ["public"]
+    assert _collect(tmp_path) == 0
+    published = json.loads((tmp_path / collect_maintenance.INVITES_FILE).read_text(encoding="utf-8"))
+    assert seen == {"repos": ["a"], "labels": LABELS}
+    assert [row["number"] for row in published["records"]] == [1]
+    assert published["metadata"]["labels"] == list(LABELS) and published["metadata"]["truncated"] is False
+    assert published["metadata"]["collector_version"] == invites.VERSION
+    assert "ann" not in json.dumps(published)
+
+
+def test_the_collector_keeps_the_published_file_when_github_fails(tmp_path, necoz_org, monkeypatch, capsys):
+    (tmp_path / collect_maintenance.INVITES_FILE).write_text("{}", encoding="utf-8")
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("gh api graphql failed")
+
+    monkeypatch.setattr(collect_maintenance.invite_issues, "collect", broken)
+    assert _collect(tmp_path) == 0
+    assert (tmp_path / collect_maintenance.INVITES_FILE).read_text(encoding="utf-8") == "{}"
+    assert "kept the published file" in capsys.readouterr().out
+
+
+def test_invites_never_run_on_a_merge_run():
+    assert "invites" not in collect_maintenance.MERGEABLE
+
+
+def test_an_issue_repeated_across_pages_is_kept_once():
+    pages = {None: ([issue(1), issue(2)], True, "c1"), "c1": ([issue(2), issue(3)], True, None)}
+
+    def run(query, variables):
+        nodes, more, cursor = pages[variables.get("after")]
+        return {"search": {"issueCount": 3, "pageInfo": {"hasNextPage": more, "endCursor": cursor}, "nodes": nodes}}
+
+    found = invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)
+    assert [item["number"] for item in found["issues"]] == [1, 2, 3]

@@ -63,8 +63,7 @@ jobs:
           npm run validate-data -- --org "$ORG" --allow-optional
           VITE_DEFAULT_ORG="$ORG" VITE_SITE_ORIGIN="https://$ORG-preview.ossvitals.org" npm run build
           printf '\nhttps://%s-preview.ossvitals.org/*\n  X-Robots-Tag: noindex\n' "$ORG" >> dist/_headers
-          jq --arg org "$ORG" '.name = "ossvitals-preview-\($org)" | .routes = [{ pattern: "\($org)-preview.ossvitals.org", custom_domain: true }]' \
-            wrangler.json > wrangler.preview.json
+          scripts/tenant-wrangler.sh "ossvitals-preview-$ORG" "$ORG-preview.ossvitals.org" > wrangler.preview.json
       - uses: cloudflare/wrangler-action@v4
         with:
           wranglerVersion: "4.146.0"

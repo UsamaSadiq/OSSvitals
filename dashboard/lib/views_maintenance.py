@@ -46,6 +46,7 @@ def maintenance_keys(
         "extension_points": [maintenance.EXTENSION_POINTS],
         "upgrade_cost": [maintenance.UPGRADE_COST],
         "activity": [maintenance.ACTIVITY],
+        "invites": [maintenance.INVITES],
         "waves": [maintenance.wave_file(wave_id) for wave_id in waves_config],
         "campaigns": [maintenance.campaign_file(campaign_id) for campaign_id in campaigns_config or {}],
     }
@@ -299,13 +300,12 @@ def build_platform(ctx: BuildContext) -> dict[str, Any]:
     )
 
 
-ACTIVITY_SOURCE = "Pull requests, comments and reviews, and open issues labelled for newcomers, from the GitHub API"
+ACTIVITY_SOURCE = "Pull requests, comments and reviews from the GitHub API"
 ACTIVITY_SECTIONS = ("since", "until", "thresholds", "note", "skipped_repos", "totals", "months", "funnel", "first_prs")
 
 
 def build_activity(ctx: BuildContext) -> dict[str, Any]:
-    """Unavailable for a tenant whose activity collector is off or has not published yet. ``invites`` is None
-    when the file predates them or the issue search failed."""
+    """Unavailable for a tenant whose activity collector is off or has not published yet."""
     payload = ctx.maintenance.get(maintenance.ACTIVITY)
     if payload is None:
         return envelope(ctx, ACTIVITY_SOURCE, available=False)
@@ -316,8 +316,27 @@ def build_activity(ctx: BuildContext) -> dict[str, Any]:
         available=True,
         **_stamps(payload),
         **{section: meta[section] for section in ACTIVITY_SECTIONS},
-        invites=meta.get("invites"),
         repos=payload["records"],
+    )
+
+
+FIRST_ISSUES_SOURCE = "Open issues labelled for newcomers, from the GitHub API"
+FIRST_ISSUES_SECTIONS = ("labels", "truncated", "search_url")
+
+
+def build_first_issues(ctx: BuildContext) -> dict[str, Any]:
+    """Unavailable for a tenant whose invites collector is off or has not published yet."""
+    payload = ctx.maintenance.get(maintenance.INVITES)
+    if payload is None:
+        return envelope(ctx, FIRST_ISSUES_SOURCE, available=False)
+    meta = payload["metadata"]
+    return envelope(
+        ctx,
+        FIRST_ISSUES_SOURCE,
+        available=True,
+        **_stamps(payload),
+        **{section: meta[section] for section in FIRST_ISSUES_SECTIONS},
+        issues=payload["records"],
     )
 
 

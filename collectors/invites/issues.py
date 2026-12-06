@@ -10,10 +10,15 @@ from collectors.health.automation import Automation
 from collectors.health.source import gh_graphql
 from collectors.health.timing import parse_github_dt
 
+SOURCE = "GitHub GraphQL API: open issues labelled for newcomers"
+VERSION = 1
+PAGE_LIMIT = 10
+
 QUERY = """
-query($q: String!) {
-  search(query: $q, type: ISSUE, first: 100) {
+query($q: String!, $after: String) {
+  search(query: $q, type: ISSUE, first: 100, after: $after) {
     issueCount
+    pageInfo { hasNextPage endCursor }
     nodes {
       ... on Issue {
         number title url createdAt
@@ -75,6 +80,25 @@ def invite(node: dict[str, Any], wanted: Sequence[str], automation: Automation, 
     }
 
 
+def _search(query: str, run: Run) -> tuple[list[dict[str, Any]], int]:
+    """Every page GitHub serves, up to the 1,000 results its search API returns at most. Cursors are positions, so an
+    issue opened mid-read pushes one onto the next page again: each URL is kept once."""
+    by_url: dict[str, dict[str, Any]] = {}
+    after: str | None = None
+    count = 0
+    for _ in range(PAGE_LIMIT):
+        found = (run(QUERY, {"q": query, **({"after": after} if after else {})}).get("search")) or {}
+        for node in found.get("nodes") or []:
+            if node:
+                by_url.setdefault(str(node.get("url")), node)
+        count = int(found.get("issueCount") or 0)
+        info = found.get("pageInfo") or {}
+        after = info.get("endCursor")
+        if not info.get("hasNextPage") or not after:
+            break
+    return list(by_url.values()), count
+
+
 def collect(
     owner: str,
     repos: Sequence[str],
@@ -83,14 +107,13 @@ def collect(
     maintainers: frozenset[str],
     run: Run = gh_graphql,
 ) -> dict[str, Any]:
-    """Newest first: one search page of 100, kept to the repos the dashboard tracks; ``truncated`` when the org has more."""
+    """Newest first, kept to the repos the dashboard tracks; ``truncated`` when the org has more than were read."""
     tracked = {f"{owner}/{name}".lower() for name in repos}
-    found = (run(QUERY, {"q": search_query(owner, labels)}).get("search")) or {}
-    nodes = found.get("nodes") or []
-    parsed = (invite(node, labels, automation, maintainers) for node in nodes if node)
+    nodes, count = _search(search_query(owner, labels), run)
+    parsed = (invite(node, labels, automation, maintainers) for node in nodes)
     return {
         "labels": list(labels),
         "issues": [item for item in parsed if item is not None and item["repo"].lower() in tracked],
-        "truncated": int(found.get("issueCount") or 0) > len(nodes),
+        "truncated": count > len(nodes),
         "search_url": search_url(owner, labels),
     }

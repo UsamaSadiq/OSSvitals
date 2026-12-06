@@ -808,13 +808,6 @@ const inviteSchema = z.looseObject({
   replied: z.boolean(),
 });
 
-/** A malformed list hides the section rather than the whole Activity page. */
-const invitesSchema = z
-  .looseObject({ labels: z.array(z.string()), issues: z.array(inviteSchema), truncated: z.boolean().optional(), search_url: z.string().regex(GITHUB_SEARCH_URL).optional() })
-  .nullable()
-  .optional()
-  .catch(null);
-
 export const FIRST_PR_OUTCOMES = ["merged", "closed", "open_answered", "open_recent", "waiting"] as const;
 
 export const activitySchema = view({
@@ -851,8 +844,17 @@ export const activitySchema = view({
       answered_share: nullableNumber,
     })
     .optional(),
-  invites: invitesSchema,
   repos: z.array(activityRepoSchema).optional(),
+});
+
+export const firstIssuesSchema = view({
+  available: z.boolean(),
+  collected_at: isoString.nullable().optional(),
+  refreshed_at: isoString.nullable().optional(),
+  labels: z.array(z.string()).optional(),
+  truncated: z.boolean().optional(),
+  search_url: z.string().regex(GITHUB_SEARCH_URL).optional(),
+  issues: z.array(inviteSchema).optional(),
 });
 
 export const VIEW_SCHEMAS = {
@@ -875,6 +877,7 @@ export const VIEW_SCHEMAS = {
   platform: platformSchema,
   repo_detail: repoDetailSchema,
   activity: activitySchema,
+  first_issues: firstIssuesSchema,
 } as const;
 
 export type ViewName = keyof typeof VIEW_SCHEMAS;
@@ -904,6 +907,8 @@ export type UpgradesView = View<"upgrades">;
 export type SupportWindowView = View<"support_window">;
 export type PlatformView = View<"platform">;
 export type ActivityView = View<"activity">;
+export type FirstIssuesView = View<"first_issues">;
+export type FirstIssue = z.infer<typeof inviteSchema>;
 export type ActivityMonth = z.infer<typeof activityMonthSchema>;
 export type ActivityRepo = z.infer<typeof activityRepoSchema>;
 export type RepoActivityStatus = ActivityRepo["status"];

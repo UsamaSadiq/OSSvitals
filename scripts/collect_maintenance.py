@@ -31,8 +31,8 @@ from collectors import (
     upgrade_jobs,
     waves,
 )
-from collectors.activity import invites as activity_invites
 from collectors.activity import report as activity_report
+from collectors.invites import issues as invite_issues
 from collectors.activity.source import pull_nodes
 from collectors.fleet.errors import public_message
 from collectors.health.settings import SnapshotSettings
@@ -54,6 +54,7 @@ PLATFORM_TRENDS_FILE = "platform_trends.json"
 EXTENSION_POINTS_FILE = "extension_points.json"
 UPGRADE_COST_FILE = "upgrade_cost.json"
 ACTIVITY_FILE = "activity.json"
+INVITES_FILE = "invites.json"
 TUTOR_DEFAULTS = "tutor/templates/config/defaults.yml"
 OPENEDX_RELEASE_PATTERN = r'OPENEDX_COMMON_VERSION: "([^"]+)"'
 RELEASE_TAG_PATTERN = r"^([a-z]+)\.1$"
@@ -72,8 +73,18 @@ COLLECTORS = (
     "extension_points",
     "upgrade_cost",
     "activity",
+    "invites",
 )
-ORG_WIDE = ("upgrade_jobs", "support_windows", "modularization", "platform_trends", "extension_points", "upgrade_cost", "activity")
+ORG_WIDE = (
+    "upgrade_jobs",
+    "support_windows",
+    "modularization",
+    "platform_trends",
+    "extension_points",
+    "upgrade_cost",
+    "activity",
+    "invites",
+)
 MERGEABLE = tuple(name for name in COLLECTORS if name not in ORG_WIDE)
 
 Records = list[dict[str, Any]]
@@ -850,19 +861,6 @@ def select_collectors(requested: list[str] | None, *, merge_run: bool, enabled: 
     return [name for name in (MERGEABLE if merge_run else COLLECTORS) if name in enabled]
 
 
-def _activity_invites(org: str, owner: str, repos: list[str], settings: activity_report.ActivitySettings) -> dict[str, Any] | None:
-    """A failed issue search leaves the newcomer list out rather than holding back the pull request measures. A repo
-    the tenant redacts is left out before the search: redacting its name later would still publish its titles."""
-    if not settings.invite_labels:
-        return None
-    shown = [name for name in repos if redact_for_org(f"{owner}/{name}", org) == f"{owner}/{name}"]
-    try:
-        return activity_invites.collect(owner, shown, settings.invite_labels, settings.automation, settings.maintainers)
-    except Exception as error:  # noqa: BLE001 - the pull request measures still publish
-        print(f"::warning::Activity: newcomer issues left out: {public_message(error)}")
-        return None
-
-
 def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     """Org-wide only: new and returning authors need every repo's history at once, so a --merge run never reaches it."""
     health = load_settings(target.org)
@@ -875,8 +873,7 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
         print(f"::warning::Activity: {public_message(error)}; kept the published file.")
         return 0
-    invites = _activity_invites(target.org, target.github_org, repos, settings)
-    built = activity_report.build(target.github_org, repos, collected.pulls, generated_at, settings, collected.skipped, invites)
+    built = activity_report.build(target.github_org, repos, collected.pulls, generated_at, settings, collected.skipped)
     sections = {name: value for name, value in built.items() if name != "repos"}
     content = publish.payload(
         built["repos"],
@@ -887,6 +884,33 @@ def collect_activity(out_dir: Path, scope: Scope, target: Target) -> int:
     )
     publish.write(out_dir / ACTIVITY_FILE, content, org=target.org)
     print(f"Activity: {len(collected.pulls)} pull requests across {len(repos) - len(collected.skipped)} repos since {built['since']}")
+    return 0
+
+
+def collect_invites(out_dir: Path, scope: Scope, target: Target) -> int:
+    """Org-wide and daily only: one search for the whole org. Issues of a repo the tenant redacts are filtered out of
+    its results before anything is written, since redacting the repo's name later would still publish their titles."""
+    health = load_settings(target.org)
+    tracked = SnapshotSettings.from_config(health)
+    maintainers = activity_report.ActivitySettings.from_config(health["activity"], tracked.automation).maintainers
+    labels = tuple(health["invites"]["labels"])
+    generated_at = now_utc()
+    try:
+        repos = sorted(repo["name"] for repo in _org_repos(scope, target) if tracked.tracks(repo))
+        shown = [name for name in repos if redact_for_org(f"{target.github_org}/{name}", target.org) == f"{target.github_org}/{name}"]
+        found = invite_issues.collect(target.github_org, shown, labels, tracked.automation, maintainers)
+    except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
+        print(f"::warning::Invites: {public_message(error)}; kept the published file.")
+        return 0
+    content = publish.payload(
+        found["issues"],
+        generated_at=generated_at,
+        source=invite_issues.SOURCE,
+        collector_version=invite_issues.VERSION,
+        **{name: value for name, value in found.items() if name != "issues"},
+    )
+    publish.write(out_dir / INVITES_FILE, content, org=target.org)
+    print(f"Invites: {len(found['issues'])} open issues labelled {', '.join(labels)}")
     return 0
 
 
@@ -906,6 +930,7 @@ def main() -> int:
         "extension_points": collect_extension_points,
         "upgrade_cost": collect_upgrade_cost,
         "activity": collect_activity,
+        "invites": collect_invites,
     }
     target = _target(args.org)
     scope = Scope(repos=args.repo, merge=args.merge)

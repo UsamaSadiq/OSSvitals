@@ -14,7 +14,7 @@ interface Check {
 }
 
 /** Views added after a tenant last published: absent until its next build-scores run, and only read by an opt-in page. */
-const LATE_HEALTH_VIEWS: ReadonlySet<ViewName> = new Set<ViewName>(["activity"]);
+const LATE_HEALTH_VIEWS: ReadonlySet<ViewName> = new Set<ViewName>(["activity", "first_issues"]);
 
 const HEALTH_CHECKS: Check[] = VIEW_NAMES.map((name) => ({
   file: viewFileName(name),

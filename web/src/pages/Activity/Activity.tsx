@@ -29,7 +29,7 @@ import {
   STATUS,
   type Series,
 } from "./activityRows";
-import { FirstIssues } from "./FirstIssues";
+import { FirstIssuesSection } from "../FirstIssues/FirstIssues";
 import "./activity.css";
 
 function swatchClass(series: Series): string {
@@ -215,7 +215,7 @@ function Report({ view }: { view: ActivityView }) {
         chart={responseChart(months)}
         motto={voice.responsiveness}
       />
-      <FirstIssues view={view} />
+      <FirstIssuesSection />
       <Newcomers view={view} />
       <Repositories view={view} />
     </>

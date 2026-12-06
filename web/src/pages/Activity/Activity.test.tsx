@@ -77,6 +77,11 @@ function setView(view: ActivityView) {
   views.current = { activity: ready(view) };
 }
 
+function setFirstIssues(fields: Record<string, unknown>) {
+  const view = { metadata: metadata("Open issues"), available: true, collected_at: "2026-12-04T09:00:00+00:00", ...fields };
+  views.current = { ...views.current, first_issues: ready(view) };
+}
+
 beforeEach(() => setView(report()));
 
 describe("Activity", () => {
@@ -137,7 +142,7 @@ describe("Activity", () => {
       assigned,
       replied: number === 2,
     });
-    setView(report({ invites: { labels: ["good first issue", "help wanted"], issues: [invite(1, "2026-12-01", true), invite(2, "2026-11-20", false)] } }));
+    setFirstIssues({ labels: ["good first issue", "help wanted"], issues: [invite(1, "2026-12-01", true), invite(2, "2026-11-20", false)] });
     renderRoute("/activity");
     const section = (await screen.findByRole("heading", { name: "Good first issues" })).closest("section")!;
     const links = within(section).getAllByRole("link").filter((link) => link.getAttribute("href")?.includes("/issues/"));
@@ -149,12 +154,13 @@ describe("Activity", () => {
   });
 
   it("says so when no issue is labelled for newcomers", async () => {
-    setView(report({ invites: { labels: ["good first issue"], issues: [] } }));
+    setFirstIssues({ labels: ["good first issue"], issues: [] });
     renderRoute("/activity");
     expect(await screen.findByText("No issues are labelled for newcomers right now.")).toBeInTheDocument();
   });
 
-  it("leaves the section out without invites", async () => {
+  it("leaves the section out when the list is missing or broken", async () => {
+    views.current = { ...views.current, first_issues: { status: "error", data: undefined, error: new Error("bad") } };
     renderRoute("/activity");
     await screen.findByRole("heading", { name: "Pull requests" });
     expect(screen.queryByRole("heading", { name: "Good first issues" })).not.toBeInTheDocument();

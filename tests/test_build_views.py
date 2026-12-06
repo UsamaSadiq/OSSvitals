@@ -465,18 +465,6 @@ def test_activity_carries_every_section_and_the_repo_rows(built):
     assert view["repos"] == [{"repo_name": "o/a"}]
 
 
-def test_activity_invites_are_none_for_a_file_that_predates_them(built):
-    from dashboard.lib import maintenance as maintenance_files
-    from dashboard.lib.views_maintenance import ACTIVITY_SECTIONS, build_activity
-
-    data, _ = built
-    payload = {"metadata": {"generated_at": "2026-12-04T00:00:00+00:00", **dict.fromkeys(ACTIVITY_SECTIONS)}, "records": []}
-    ctx = BuildContext(data=data, generated_at=GENERATED_AT, maintenance={maintenance_files.ACTIVITY: payload})
-    assert build_activity(ctx)["invites"] is None
-    payload["metadata"]["invites"] = {"labels": ["good first issue"], "issues": []}
-    assert build_activity(ctx)["invites"] == {"labels": ["good first issue"], "issues": []}
-
-
 def test_every_scored_repo_gets_a_badge(tmp_path_factory, built):
     data, _ = built
     out_dir = tmp_path_factory.mktemp("badged")
@@ -485,3 +473,21 @@ def test_every_scored_repo_gets_a_badge(tmp_path_factory, built):
     assert written == sorted(f"{name}.json" for name in data.scored["repo_name"])
     assert json.loads(next((out_dir / "badges").rglob("*.json")).read_text(encoding="utf-8"))["label"] == "OSSvitals health"
 
+
+
+def test_first_issues_are_unavailable_without_their_maintenance_file(built):
+    _, files = built
+    assert files["first_issues.json"]["available"] is False
+
+
+def test_first_issues_carry_the_records_and_sections(built):
+    from dashboard.lib import maintenance as maintenance_files
+    from dashboard.lib.views_maintenance import build_first_issues
+
+    data, _ = built
+    meta = {"generated_at": "2026-12-06T00:00:00+00:00", "labels": ["good first issue"], "truncated": False, "search_url": "https://github.com/search?q=x"}
+    payload = {"metadata": meta, "records": [{"repo": "o/a", "number": 1}]}
+    ctx = BuildContext(data=data, generated_at=GENERATED_AT, maintenance={maintenance_files.INVITES: payload})
+    view = build_first_issues(ctx)
+    assert view["available"] is True and view["collected_at"] == meta["generated_at"]
+    assert view["labels"] == ["good first issue"] and view["issues"] == [{"repo": "o/a", "number": 1}]

@@ -5,19 +5,28 @@ on:
     paths:
       - web/**
       - scripts/data_branch_export.sh
+      - scripts/list_tenants.py
       - dashboard/config/tenants.json
+      - dashboard/config/*/org_branding.yaml
       - .github/workflows/deploy-web.yml
   push:
     branches: [main]
     paths:
       - web/**
       - scripts/data_branch_export.sh
+      - scripts/list_tenants.py
       - dashboard/config/tenants.json
+      - dashboard/config/*/org_branding.yaml
       - .github/workflows/deploy-web.yml
   # Daily redeploy so the bundled fallback copy of the data never lags the data branch by more than a day.
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+  # A tenant's own build reads its share card from its published meta.json: deploy again once build-scores publishes.
+  workflow_run:
+    workflows: ["Build scores"]
+    types: [completed]
+    branches: [main]
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('deploy-web-pr-{0}', github.ref) || 'deploy-web' }}
@@ -58,3 +67,71 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: web
           command: deploy
+
+  own-sites:
+    runs-on: ubuntu-latest
+    outputs:
+      sites: ${{ steps.list.outputs.sites }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - id: list
+        run: |
+          sites=$(python scripts/list_tenants.py --own-site)
+          echo "sites=$sites" >> "$GITHUB_OUTPUT"
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+
+  # A public tenant with a share card gets its own build (VITE_DEFAULT_ORG), so the link previews crawlers read from
+  # index.html are its own, and its own Worker on its host; the shared Worker above serves the rest.
+  deploy-own-site:
+    needs: [deploy, own-sites]
+    if: needs.own-sites.outputs.sites != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.own-sites.outputs.sites) }}
+    env:
+      ORG: ${{ matrix.org }}
+      IMAGE: ${{ matrix.image }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Fetch data
+        working-directory: .
+        run: scripts/data_branch_export.sh web/public/data
+      - run: npm run validate-data -- --allow-optional
+      - run: VITE_DEFAULT_ORG="$ORG" VITE_SITE_ORIGIN="https://$ORG.ossvitals.org" npm run build
+        env:
+          VITE_DATA_BASE: https://data.ossvitals.org
+      # The card comes from the bundled meta.json, so a build before the tenant's data is published would quietly ship
+      # the generic one. Only a run after build-scores has republished meta.json can hold it to the configured image.
+      - name: Check the share card
+        run: |
+          expected="https://$ORG.ossvitals.org/brand/$ORG/"
+          if [ "$EVENT" = "workflow_run" ]; then expected="https://$ORG.ossvitals.org$IMAGE"; fi
+          grep -qF "property=\"og:image\" content=\"$expected" dist/index.html
+        env:
+          EVENT: ${{ github.event_name }}
+      - run: scripts/tenant-wrangler.sh "ossvitals-$ORG" "$ORG.ossvitals.org" > wrangler.tenant.json
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          wranglerVersion: "4.146.0"
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: web
+          command: deploy --config wrangler.tenant.json
