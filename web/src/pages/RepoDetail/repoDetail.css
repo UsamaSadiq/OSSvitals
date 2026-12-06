@@ -402,31 +402,10 @@
 }
 
 .readme-badge__sample {
-  display: inline-flex;
-  overflow: hidden;
+  display: block;
   margin: 0.25rem 0 0.75rem;
   border-radius: var(--radius-sm);
-  color: #fff;
-  font-family: Verdana, "DejaVu Sans", sans-serif;
-  font-size: 11px;
-  line-height: 20px;
 }
-
-.readme-badge__sample-label {
-  padding: 0 0.5rem;
-  background: #555;
-}
-
-.readme-badge__sample-grade {
-  padding: 0 0.5rem;
-  background: #9f9f9f;
-}
-
-.readme-badge__sample-grade--a { background: #4c1; }
-.readme-badge__sample-grade--b { background: #97ca00; }
-.readme-badge__sample-grade--c { background: #dfb317; }
-.readme-badge__sample-grade--d { background: #fe7d37; }
-.readme-badge__sample-grade--f { background: #e05d44; }
 
 .readme-badge__code {
   display: block;

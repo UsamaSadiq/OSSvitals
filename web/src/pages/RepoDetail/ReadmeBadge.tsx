@@ -17,14 +17,28 @@ const COPY_STATUS: Record<CopyState, string> = {
   failed: "Copy failed. Select the text above and copy it.",
 };
 
+const SAMPLE_COLORS: Record<string, string> = { a: "#4c1", b: "#97ca00", c: "#dfb317", d: "#fe7d37", f: "#e05d44", unknown: "#9f9f9f" };
+const LABEL_WIDTH = 104;
+const VALUE_WIDTH = 64;
+
+/** Drawn as an image, like the badge GitHub shows: its colours are shields.io's, not the site's. */
 function BadgeSample({ grade }: { grade: string }) {
   const known = isGrade(grade);
-  const modifier = known ? grade.toLowerCase() : "unknown";
+  const message = known ? `grade ${grade}` : "not graded";
+  const width = LABEL_WIDTH + VALUE_WIDTH;
   return (
-    <span className="readme-badge__sample" aria-hidden="true">
-      <span className="readme-badge__sample-label">{BADGE_ALT}</span>
-      <span className={`readme-badge__sample-grade readme-badge__sample-grade--${modifier}`}>{known ? `grade ${grade}` : "not graded"}</span>
-    </span>
+    <svg className="readme-badge__sample" width={width} height={20} viewBox={`0 0 ${width} 20`} role="img" aria-label={`Sample badge: ${BADGE_ALT}, ${message}`}>
+      <rect width={LABEL_WIDTH} height={20} fill="#555" />
+      <rect x={LABEL_WIDTH} width={VALUE_WIDTH} height={20} fill={SAMPLE_COLORS[known ? grade.toLowerCase() : "unknown"]} />
+      <g fill="#fff" fontFamily="Verdana, 'DejaVu Sans', sans-serif" fontSize={11} textAnchor="middle">
+        <text x={LABEL_WIDTH / 2} y={14}>
+          {BADGE_ALT}
+        </text>
+        <text x={LABEL_WIDTH + VALUE_WIDTH / 2} y={14}>
+          {message}
+        </text>
+      </g>
+    </svg>
   );
 }
 
