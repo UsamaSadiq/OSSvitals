@@ -87,7 +87,7 @@ def _settings(labels):
 
 def test_empty_labels_turn_the_list_off_without_a_search(monkeypatch):
     monkeypatch.setattr(invites, "collect", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("searched")))
-    assert collect_maintenance._activity_invites("necoz-oss", ["a"], _settings(())) is None
+    assert collect_maintenance._activity_invites("necoz", "necoz-oss", ["a"], _settings(())) is None
 
 
 def test_a_failed_search_leaves_the_list_out(monkeypatch, capsys):
@@ -95,7 +95,7 @@ def test_a_failed_search_leaves_the_list_out(monkeypatch, capsys):
         raise RuntimeError("gh api graphql failed")
 
     monkeypatch.setattr(invites, "collect", broken)
-    assert collect_maintenance._activity_invites("necoz-oss", ["a"], _settings(LABELS)) is None
+    assert collect_maintenance._activity_invites("necoz", "necoz-oss", ["a"], _settings(LABELS)) is None
     assert "newcomer issues left out" in capsys.readouterr().out
 
 
@@ -124,3 +124,11 @@ def test_the_search_link_matches_the_listed_labels():
     assert url.startswith("https://github.com/search?type=issues&q=org%3Anecoz-oss+is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22%2C%22help+wanted%22")
     run, _ = run_returning(issue(1))
     assert invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)["search_url"] == url
+
+
+def test_a_redacted_repo_is_never_searched(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(collect_maintenance, "redact_for_org", lambda value, org: value.replace("client-acme", "[redacted]"))
+    monkeypatch.setattr(invites, "collect", lambda owner, repos, *rest: seen.setdefault("repos", repos))
+    collect_maintenance._activity_invites("necoz", "o", ["public", "client-acme"], _settings(LABELS))
+    assert seen["repos"] == ["public"]

@@ -19,9 +19,9 @@ query($q: String!) {
         number title url createdAt
         repository { nameWithOwner }
         author { __typename login }
-        labels(first: 20) { nodes { name } }
+        labels(first: 50) { nodes { name } }
         assignees { totalCount }
-        comments(first: 30) { nodes { authorAssociation author { __typename login } } }
+        comments(last: 30) { nodes { authorAssociation author { __typename login } } }
       }
     }
   }
