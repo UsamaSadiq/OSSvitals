@@ -81,19 +81,22 @@ def invite(node: dict[str, Any], wanted: Sequence[str], automation: Automation, 
 
 
 def _search(query: str, run: Run) -> tuple[list[dict[str, Any]], int]:
-    """Every page GitHub serves, up to the 1,000 results its search API returns at most."""
-    nodes: list[dict[str, Any]] = []
+    """Every page GitHub serves, up to the 1,000 results its search API returns at most. Cursors are positions, so an
+    issue opened mid-read pushes one onto the next page again: each URL is kept once."""
+    by_url: dict[str, dict[str, Any]] = {}
     after: str | None = None
     count = 0
     for _ in range(PAGE_LIMIT):
         found = (run(QUERY, {"q": query, **({"after": after} if after else {})}).get("search")) or {}
-        nodes += [node for node in found.get("nodes") or [] if node]
+        for node in found.get("nodes") or []:
+            if node:
+                by_url.setdefault(str(node.get("url")), node)
         count = int(found.get("issueCount") or 0)
         info = found.get("pageInfo") or {}
-        if not info.get("hasNextPage"):
-            break
         after = info.get("endCursor")
-    return nodes, count
+        if not info.get("hasNextPage") or not after:
+            break
+    return list(by_url.values()), count
 
 
 def collect(

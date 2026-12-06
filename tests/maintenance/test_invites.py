@@ -165,3 +165,14 @@ def test_the_collector_keeps_the_published_file_when_github_fails(tmp_path, neco
 
 def test_invites_never_run_on_a_merge_run():
     assert "invites" not in collect_maintenance.MERGEABLE
+
+
+def test_an_issue_repeated_across_pages_is_kept_once():
+    pages = {None: ([issue(1), issue(2)], True, "c1"), "c1": ([issue(2), issue(3)], True, None)}
+
+    def run(query, variables):
+        nodes, more, cursor = pages[variables.get("after")]
+        return {"search": {"issueCount": 3, "pageInfo": {"hasNextPage": more, "endCursor": cursor}, "nodes": nodes}}
+
+    found = invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)
+    assert [item["number"] for item in found["issues"]] == [1, 2, 3]
