@@ -5,14 +5,18 @@ on:
     paths:
       - web/**
       - scripts/data_branch_export.sh
+      - scripts/list_tenants.py
       - dashboard/config/tenants.json
+      - dashboard/config/*/org_branding.yaml
       - .github/workflows/deploy-web.yml
   push:
     branches: [main]
     paths:
       - web/**
       - scripts/data_branch_export.sh
+      - scripts/list_tenants.py
       - dashboard/config/tenants.json
+      - dashboard/config/*/org_branding.yaml
       - .github/workflows/deploy-web.yml
   # Daily redeploy so the bundled fallback copy of the data never lags the data branch by more than a day.
   schedule:
@@ -58,3 +62,59 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: web
           command: deploy
+
+  own-sites:
+    runs-on: ubuntu-latest
+    outputs:
+      orgs: ${{ steps.list.outputs.orgs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - id: list
+        run: echo "orgs=$(python scripts/list_tenants.py --own-site)" >> "$GITHUB_OUTPUT"
+
+  # A public tenant with a share card gets its own build (VITE_DEFAULT_ORG), so the link previews crawlers read from
+  # index.html are its own, and its own Worker on its host; the shared Worker above serves the rest.
+  deploy-own-site:
+    needs: [deploy, own-sites]
+    if: needs.own-sites.outputs.orgs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        org: ${{ fromJSON(needs.own-sites.outputs.orgs) }}
+    env:
+      ORG: ${{ matrix.org }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Fetch data
+        working-directory: .
+        run: scripts/data_branch_export.sh web/public/data
+      - run: npm run validate-data -- --allow-optional
+      - run: VITE_DEFAULT_ORG="$ORG" VITE_SITE_ORIGIN="https://$ORG.ossvitals.org" npm run build
+        env:
+          VITE_DATA_BASE: https://data.ossvitals.org
+      # The share card comes from the views bundled above; without them the build would quietly keep the generic one.
+      - run: grep -q "property=\"og:image\" content=\"https://$ORG.ossvitals.org/brand/" dist/index.html
+      - run: scripts/tenant-wrangler.sh "ossvitals-$ORG" "$ORG.ossvitals.org" > wrangler.tenant.json
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          wranglerVersion: "4.146.0"
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: web
+          command: deploy --config wrangler.tenant.json

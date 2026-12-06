@@ -8,7 +8,7 @@ import pytest
 from jsonschema import ValidationError
 
 from dashboard.lib.schema import validate_config_data
-from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_of_kind, orgs_with, visibility_of
+from scripts.list_tenants import DRAFT, PRIVATE, PUBLIC, is_private, load_index, orgs_of_kind, orgs_with, orgs_with_own_site, visibility_of
 
 ROOT = Path(__file__).resolve().parents[1]
 WRANGLER = ROOT / "web" / "wrangler.json"
@@ -56,9 +56,15 @@ def test_every_site_is_the_orgs_own_subdomain():
     assert all(urlparse(tenant["site"]).hostname == f"{org}.ossvitals.org" for org, tenant in load_index().items())
 
 
+def _own_site(index):
+    own = set(orgs_with_own_site(index))
+    return [tenant for org, tenant in index.items() if org in own]
+
+
 def test_public_sites_are_routed_by_the_web_worker_and_private_ones_only_by_the_gate():
     index = load_index()
-    assert _hosts(_public(index)) <= _routes(WRANGLER)
+    shared = [tenant for tenant in _public(index) if tenant not in _own_site(index)]
+    assert _hosts(shared) <= _routes(WRANGLER)
     assert _hosts(_private(index)) <= _routes(GATE_WRANGLER)
     assert not _hosts(_private(index)) & _routes(WRANGLER)
     assert not _hosts(_public(index)) & _routes(GATE_WRANGLER)
@@ -153,3 +159,13 @@ def test_necoz_collects_from_the_necoz_oss_org_not_the_unrelated_user():
 
     assert get_config("data_source", "necoz")["github_org"] == "necoz-oss"
     assert load_index()["necoz"]["visibility"] == "draft"
+
+
+def test_a_tenant_with_its_own_build_is_left_off_the_shared_worker():
+    """deploy-web.yml deploys it to its own Worker; two Workers cannot hold one custom domain."""
+    assert not _hosts(_own_site(load_index())) & _routes(WRANGLER)
+
+
+def test_only_public_tenants_with_a_share_card_get_their_own_build():
+    index = {"a": {"kind": "health", "site": "x"}, "b": {"kind": "health", "site": "y"}, "c": {"kind": "health", "site": "z", "visibility": "draft"}}
+    assert orgs_with_own_site(index, share_card=lambda org: org != "a") == ["b"]

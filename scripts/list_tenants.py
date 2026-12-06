@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Print tenant orgs as a JSON array, for a workflow matrix: one kind's public tenants (optionally only the health
-tenants whose snapshot this repository collects), or every private or draft tenant."""
+tenants whose snapshot this repository collects, or only those deployed from their own build), or every private or
+draft tenant."""
 from __future__ import annotations
 
 import argparse
@@ -55,12 +56,27 @@ def orgs_collecting_snapshots(index: dict[str, Any], health_settings: HealthSett
     return [org for org in orgs_of_kind(index, "health") if collects_snapshot(org, health_settings)]
 
 
+def has_share_card(org: str) -> bool:
+    branding = read_config_file(CONFIG_DIR / org / "org_branding.yaml") or {}
+    return bool((branding.get("share") or {}).get("image"))
+
+
+def orgs_with_own_site(index: dict[str, Any], share_card: Callable[[str], bool] = has_share_card) -> list[str]:
+    """Public tenants deployed from their own single-tenant build, so link previews carry their share card; the
+    shared web Worker must not route their hosts."""
+    return [org for org in orgs_with(index) if share_card(org)]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", choices=["health", "fleet"])
     parser.add_argument("--visibility", choices=[PUBLIC, PRIVATE, DRAFT], default=PUBLIC)
     parser.add_argument("--snapshot", action="store_true", help="Only public health tenants with snapshot.collect on.")
+    parser.add_argument("--own-site", action="store_true", help="Only public tenants with a share card, deployed from their own build.")
     args = parser.parse_args()
+    if args.own_site:
+        print(json.dumps(orgs_with_own_site(load_index())))
+        return 0
     if args.snapshot and (args.kind or args.visibility != PUBLIC):
         parser.error("--snapshot lists public health tenants only; drop --kind and --visibility")
     if args.snapshot:
