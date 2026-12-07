@@ -58,7 +58,7 @@ describe("loadView", () => {
   it("caches per org", async () => {
     const fetchImpl = fetchReturning(metaFixture());
     await loadView("meta", "openedx", fetchImpl);
-    await loadView("meta", "edly", fetchImpl);
+    await loadView("meta", "acme", fetchImpl);
 
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });

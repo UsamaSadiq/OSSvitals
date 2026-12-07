@@ -23,8 +23,8 @@ describe("parseOrg", () => {
   });
 
   it("accepts a tenant slug and rejects anything else", () => {
-    expect(parseOrg("edly")).toBe("edly");
-    expect(() => parseOrg("Edly Org")).toThrow("ORG");
+    expect(parseOrg("acme")).toBe("acme");
+    expect(() => parseOrg("Acme Org")).toThrow("ORG");
     expect(() => parseOrg("")).toThrow("ORG");
   });
 });

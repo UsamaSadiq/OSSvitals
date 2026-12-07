@@ -5,12 +5,12 @@ import { audienceVar, cacheControlFor, handle, type GateDeps, type GateEnv } fro
 import { privateTenantsByHost } from "../src/tenants.ts";
 
 const TEAM = "https://example-team.cloudflareaccess.com";
-const AUD = "edly-aud";
-const HOST = "https://edly.ossvitals.org";
+const AUD = "acme-aud";
+const HOST = "https://acme.ossvitals.org";
 
 const tenants = privateTenantsByHost({
   openedx: { site: "https://openedx.ossvitals.org" },
-  edly: { site: HOST, visibility: "private", access: { email_domains: ["arbisoft.com", "edly.io"] } },
+  acme: { site: HOST, visibility: "private", access: { email_domains: ["example.com", "example.org"] } },
   other: { site: "https://other.ossvitals.org", visibility: "private", access: { email_domains: ["other.com"] } },
 });
 
@@ -48,9 +48,9 @@ function bucket(objects: Record<string, FakeObject>): R2Bucket {
 function env(overrides: Partial<GateEnv> = {}): GateEnv {
   return {
     ASSETS: { fetch: async () => new Response("<html>app</html>", { headers: { "Content-Type": "text/html" } }) } as unknown as Fetcher,
-    DATA: bucket({ "edly/views/meta.json": { body: '{"ok":true}', etag: "v1" }, "other/views/meta.json": { body: "{}", etag: "o1" } }),
+    DATA: bucket({ "acme/views/meta.json": { body: '{"ok":true}', etag: "v1" }, "other/views/meta.json": { body: "{}", etag: "o1" } }),
     ACCESS_TEAM_DOMAIN: TEAM,
-    [audienceVar("edly")]: AUD,
+    [audienceVar("acme")]: AUD,
     ...overrides,
   };
 }
@@ -65,59 +65,59 @@ async function signedIn(email: string, options?: Parameters<typeof token>[1]): P
 
 describe("gate", () => {
   it("serves the app and the host's own data to an allowed, signed-in email", async () => {
-    const page = await get("/apps", await signedIn("someone@arbisoft.com"));
+    const page = await get("/apps", await signedIn("someone@example.com"));
     expect(page.status).toBe(200);
     expect(await page.text()).toContain("app");
-    const data = await get("/data/edly/views/meta.json", await signedIn("Someone@Edly.io"));
+    const data = await get("/data/acme/views/meta.json", await signedIn("Someone@Example.org"));
     expect(data.status).toBe(200);
     expect(await data.json()).toEqual({ ok: true });
     expect(data.headers.get("ETag")).toBe('"v1"');
   });
 
   it("answers a revalidation with 304", async () => {
-    const response = await get("/data/edly/views/meta.json", { ...(await signedIn("a@arbisoft.com")), "If-None-Match": '"v1"' });
+    const response = await get("/data/acme/views/meta.json", { ...(await signedIn("a@example.com")), "If-None-Match": '"v1"' });
     expect(response.status).toBe(304);
   });
 
   it("rejects a request without a token, with a forged or expired one, or for another application", async () => {
     expect((await get("/")).status).toBe(401);
     expect((await get("/", { "Cf-Access-Jwt-Assertion": "not-a-jwt" })).status).toBe(401);
-    expect((await get("/", await signedIn("a@arbisoft.com", { expires: "-1m" }))).status).toBe(401);
-    expect((await get("/", await signedIn("a@arbisoft.com", { audience: "another-app" }))).status).toBe(401);
-    expect((await get("/", await signedIn("a@arbisoft.com", { issuer: "https://evil.cloudflareaccess.com" }))).status).toBe(401);
+    expect((await get("/", await signedIn("a@example.com", { expires: "-1m" }))).status).toBe(401);
+    expect((await get("/", await signedIn("a@example.com", { audience: "another-app" }))).status).toBe(401);
+    expect((await get("/", await signedIn("a@example.com", { issuer: "https://evil.cloudflareaccess.com" }))).status).toBe(401);
   });
 
   it("rejects an email outside the tenant's domains, including look-alike subdomains", async () => {
     expect((await get("/", await signedIn("a@gmail.com"))).status).toBe(403);
-    expect((await get("/", await signedIn("a@mail.arbisoft.com"))).status).toBe(403);
-    expect((await get("/", await signedIn("a@arbisoft.com.evil.io"))).status).toBe(403);
+    expect((await get("/", await signedIn("a@mail.example.com"))).status).toBe(403);
+    expect((await get("/", await signedIn("a@example.com.evil.io"))).status).toBe(403);
   });
 
   it("never serves another private tenant's data from this host", async () => {
-    const response = await get("/data/other/views/meta.json", await signedIn("a@arbisoft.com"));
+    const response = await get("/data/other/views/meta.json", await signedIn("a@example.com"));
     expect(response.status).toBe(403);
   });
 
   it("serves only view and maintenance JSON from the bucket", async () => {
-    const headers = await signedIn("a@arbisoft.com");
-    expect((await get("/data/edly/feeds/kev.json", headers)).status).toBe(404);
-    expect((await get("/data/edly/views/../../other/views/meta.json", headers)).status).toBe(403);
-    expect((await get("/data/edly/views/missing.json", headers)).status).toBe(404);
+    const headers = await signedIn("a@example.com");
+    expect((await get("/data/acme/feeds/kev.json", headers)).status).toBe(404);
+    expect((await get("/data/acme/views/../../other/views/meta.json", headers)).status).toBe(403);
+    expect((await get("/data/acme/views/missing.json", headers)).status).toBe(404);
   });
 
   it("fails closed when sign-in is not configured for the tenant", async () => {
-    const headers = await signedIn("a@arbisoft.com");
+    const headers = await signedIn("a@example.com");
     expect((await get("/", headers, env({ ACCESS_TEAM_DOMAIN: undefined }))).status).toBe(503);
-    expect((await get("/", headers, env({ [audienceVar("edly")]: undefined }))).status).toBe(503);
+    expect((await get("/", headers, env({ [audienceVar("acme")]: undefined }))).status).toBe(503);
   });
 
   it("serves nothing for a host that is not a private tenant", async () => {
-    const response = await get("/", await signedIn("a@arbisoft.com"), env(), "https://openedx.ossvitals.org");
+    const response = await get("/", await signedIn("a@example.com"), env(), "https://openedx.ossvitals.org");
     expect(response.status).toBe(404);
   });
 
   it("marks every response private and unindexed, and rejects writes", async () => {
-    const response = await get("/", await signedIn("a@arbisoft.com"));
+    const response = await get("/", await signedIn("a@example.com"));
     expect(response.headers.get("Cache-Control")).toBe("private, no-cache");
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     expect(response.headers.get("Content-Security-Policy")).not.toContain("data.ossvitals.org");
@@ -136,7 +136,7 @@ describe("failure handling", () => {
   it("answers 503 and logs when the Access key set cannot be fetched", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const unreachable: GateDeps = { tenants, keysFor: () => async () => { throw new TypeError("fetch failed"); } };
-    const response = await handle(new Request(`${HOST}/`, { headers: await signedIn("a@arbisoft.com") }), env(), unreachable);
+    const response = await handle(new Request(`${HOST}/`, { headers: await signedIn("a@example.com") }), env(), unreachable);
     expect(response.status).toBe(503);
     expect(logged).toHaveBeenCalled();
     secured(response);
@@ -144,7 +144,7 @@ describe("failure handling", () => {
   });
 
   it("keeps a token with the wrong signature or audience at 401", async () => {
-    const wrongAudience = await signedIn("a@arbisoft.com", { audience: "other" });
+    const wrongAudience = await signedIn("a@example.com", { audience: "other" });
     expect((await get("/", wrongAudience)).status).toBe(401);
     expect((await get("/", { "Cf-Access-Jwt-Assertion": "garbage" })).status).toBe(401);
   });
@@ -152,7 +152,7 @@ describe("failure handling", () => {
   it("returns a secured 500 when routing rejects", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const broken = env({ ASSETS: { fetch: async () => { throw new Error("boom"); } } as unknown as Fetcher });
-    const response = await get("/", await signedIn("a@arbisoft.com"), broken);
+    const response = await get("/", await signedIn("a@example.com"), broken);
     expect(response.status).toBe(500);
     secured(response);
     logged.mockRestore();
@@ -166,11 +166,11 @@ describe("caching", () => {
     expect(cacheControlFor("/assets/index-DXVZt4pB.js", 404)).toBe("private, no-cache");
     expect(cacheControlFor("/assets/logo.svg", 200)).toBe("private, no-cache");
     expect(cacheControlFor("/index.html", 200)).toBe("private, no-cache");
-    expect(cacheControlFor("/data/edly/views/meta.json", 200)).toBe("private, no-cache");
+    expect(cacheControlFor("/data/acme/views/meta.json", 200)).toBe("private, no-cache");
   });
 
   it("applies the immutable policy to a hashed asset response", async () => {
-    const response = await get("/assets/index-DXVZt4pB.js", await signedIn("a@arbisoft.com"));
+    const response = await get("/assets/index-DXVZt4pB.js", await signedIn("a@example.com"));
     expect(response.headers.get("Cache-Control")).toBe("private, max-age=31536000, immutable");
   });
 });
@@ -184,14 +184,14 @@ describe("revalidationHeaders", () => {
 
 describe("dataKey", () => {
   it("maps a data path to the org's key", () => {
-    expect(dataKey("/data/edly/maintenance/summary.json", "edly")).toEqual({ kind: "key", key: "edly/maintenance/summary.json" });
+    expect(dataKey("/data/acme/maintenance/summary.json", "acme")).toEqual({ kind: "key", key: "acme/maintenance/summary.json" });
   });
 });
 
 describe("emailDomainAllowed", () => {
   it("matches the exact domain after the last @", () => {
-    expect(emailDomainAllowed("a@edly.io", ["edly.io"])).toBe(true);
-    expect(emailDomainAllowed("a@x.edly.io", ["edly.io"])).toBe(false);
-    expect(emailDomainAllowed("edly.io", ["edly.io"])).toBe(false);
+    expect(emailDomainAllowed("a@example.org", ["example.org"])).toBe(true);
+    expect(emailDomainAllowed("a@x.example.org", ["example.org"])).toBe(false);
+    expect(emailDomainAllowed("example.org", ["example.org"])).toBe(false);
   });
 });
