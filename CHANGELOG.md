@@ -64,7 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgrades page: repository names in every table link to the repo on GitHub, and the Redundant PRs tab is hidden when no redundant PRs were found.
 
 ### Fixed
-- Necoz showed "Page not found" at `/first_issues`: its `health.yaml` page list, which replaces the default one, predates the Good First Issues page. The page is listed, and a test fails when a health tenant turns on a collector but leaves out the page that shows it.
+- Necoz showed "Page not found" at `/first_issues`: its `health.yaml` page list, which replaces the default one, predates the Good First Issues page. The page is listed.
 - Activity says how many people open pull requests rather than "who opens them", which the aggregates-only data never shows; repository status help no longer hides in a hover-only tooltip; the Pull requests legend draws both series as lines.
 - Overview: when the top and bottom five share repositories (a small org) one "Ranked by score" list replaces them; "Grades over time" waits for a second snapshot and ticks small repository axes at whole numbers.
 - Repo Detail: a category with one or two measured checks shows "0 of 1 pass" instead of a percentage.
