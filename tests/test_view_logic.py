@@ -174,8 +174,8 @@ def test_scoring_columns_maps_columns_to_weight_share():
 
 
 def test_other_orgs_get_their_own_caches():
-    assert data._cache_file("edly") != data._cache_file(DEFAULT_ORG)
-    assert trends._history_cache("edly") != trends._history_cache(DEFAULT_ORG)
+    assert data._cache_file("acme") != data._cache_file(DEFAULT_ORG)
+    assert trends._history_cache("acme") != trends._history_cache(DEFAULT_ORG)
 
 
 def test_catalog_groups_follow_config_order_and_collect_the_rest():

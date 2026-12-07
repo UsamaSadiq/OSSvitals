@@ -30,7 +30,7 @@ on:
         type: string
     secrets:
       OWNER_TOKENS:
-        description: 'JSON object of GitHub owner to read-only token, e.g. {"edly-io": "...", "PakistanX": "..."}.'
+        description: 'JSON object of GitHub owner to read-only token, e.g. {"acme-org": "...", "acme-partner": "..."}.'
         required: true
       CLOUDFLARE_API_TOKEN:
         required: true

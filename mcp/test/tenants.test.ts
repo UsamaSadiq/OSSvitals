@@ -5,7 +5,7 @@ describe("publicTenants", () => {
     const all = {
       openedx: { kind: "health", site: "https://openedx.ossvitals.org" },
       moneta: { kind: "fleet", site: "https://moneta.ossvitals.org", visibility: "public" },
-      edly: { kind: "fleet", site: "https://edly.ossvitals.org", visibility: "private" },
+      globex: { kind: "fleet", site: "https://globex.ossvitals.org", visibility: "private" },
       acme: { kind: "health", site: "https://acme.ossvitals.org", visibility: "draft" },
     } as const;
     expect(Object.keys(publicTenants(all))).toEqual(["openedx", "moneta"]);

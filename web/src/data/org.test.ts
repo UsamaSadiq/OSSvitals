@@ -5,8 +5,8 @@ describe("resolveOrg", () => {
   it.each([
     ["openedx.ossvitals.org", "openedx"],
     ["next.ossvitals.org", "openedx"],
-    ["edly.ossvitals.org", "edly"],
-    ["EDLY.OSSVitals.org", "edly"],
+    ["acme.ossvitals.org", "acme"],
+    ["ACME.OSSVitals.org", "acme"],
     ["necoz-preview.ossvitals.org", "necoz"],
   ])("maps %s to %s", (hostname, org) => {
     expect(resolveOrg(hostname)).toBe(org);
@@ -16,7 +16,7 @@ describe("resolveOrg", () => {
     "falls back to the default org for %s",
     (hostname) => {
       expect(resolveOrg(hostname)).toBe("openedx");
-      expect(resolveOrg(hostname, "edly")).toBe("edly");
+      expect(resolveOrg(hostname, "acme")).toBe("acme");
     },
   );
 });

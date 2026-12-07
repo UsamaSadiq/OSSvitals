@@ -127,7 +127,7 @@ def test_the_schema_requires_sign_in_rules_exactly_for_private_tenants(tenant):
 
 
 def test_the_schema_accepts_a_private_tenant_with_email_domains():
-    validate_config_data("tenants", {"p": {**PRIVATE_SITE, "access": {"email_domains": ["arbisoft.com", "edly.io"]}}}, strict=True)
+    validate_config_data("tenants", {"p": {**PRIVATE_SITE, "access": {"email_domains": ["example.com", "example.org"]}}}, strict=True)
 
 
 def test_only_public_health_tenants_with_collection_on_are_listed_for_snapshots():
