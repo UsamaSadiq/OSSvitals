@@ -1,8 +1,7 @@
 name: Deploy sites
 
-# Static pages for ossvitals.org: the landing page and the placeholder for
-# dashboards that are not public yet. Each is an assets-only Cloudflare Worker,
-# so requests run no code and stay within the free plan.
+# Static pages for ossvitals.org: the landing page. Each site is an assets-only
+# Cloudflare Worker, so requests run no code and stay within the free plan.
 
 on:
   push:
@@ -25,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        site: [landing, placeholder]
+        site: [landing]
     steps:
       - uses: actions/checkout@v4
       - uses: cloudflare/wrangler-action@v4
