@@ -43,8 +43,8 @@ A tenant is a GitHub organization with its own folder under `dashboard/config/<t
 The quickest way to get a dashboard for a public GitHub organization is to [request one](https://github.com/UsamaSadiq/OSSvitals/issues/new?template=new-dashboard.yml). It is free, needs no access to your repositories, and you review a private preview before anything is public.
 
 To run your own copy instead, fork this repository. Before you do, note:
-- OSSvitals is licensed under AGPL-3.0-or-later. If you run a modified copy as a public site, you must offer its users the source of your version.
-- The tenant names, logos, artwork, colours and slogans in this repository (under `dashboard/config/<org>/` and `web/public/brand/<org>/`) belong to those organizations and are used here with their permission. They are not yours to reuse: replace them with your own.
+- OSSvitals is licensed under AGPL-3.0-or-later. If you run a modified copy as a public site, you must offer its users the source of your version. The dashboard footer's source link (`footer.source_url`) is where it does that, so point it at your fork.
+- The tenant names, logos, artwork, colours and slogans in this repository (under `dashboard/config/<org>/` and `web/public/brand/<org>/`) belong to their owners. Some are used with the organization's agreement, others as unofficial references. Either way they are not yours to reuse: remove them and use your own.
 - A copy you run is yours. It is not affiliated with or endorsed by this project or any tenant organization, and must not present itself as ossvitals.org or one of its dashboards.
 - It comes without warranty or support. Issues here are for this project and its hosted dashboards.
 - What your dashboard publishes about people is your responsibility. [docs/PRIVACY.md](docs/PRIVACY.md) describes the approach this project takes.
@@ -59,9 +59,9 @@ pip install -r requirements.txt -r requirements-collectors.txt
 ```
 
 1. Copy `dashboard/config/necoz/` to `dashboard/config/<org>/`. Necoz is a health tenant that collects its own snapshot, so it is the simplest one to start from. Then edit:
-   - `data_source.yaml`: set `github_org` and `site_url`, and in every URL replace `UsamaSadiq/OSSvitals` with your fork and `necoz` with `<org>`.
-   - `org_branding.yaml`: names, tagline and wording. Delete Necoz's `logo`, `artwork`, `share`, `voice`, `repo_icons` and `theme` blocks, or point them at your own files. A link-preview card can be drawn with `scripts/render_share_card.py`.
-   - `health.yaml`: the pages to show, the page the site opens on (`home`) and the optional collectors.
+   - `data_source.yaml`: set `github_org` and `site_url`. Replace `UsamaSadiq/OSSvitals` with your fork and `necoz` with `<org>` in every URL and in `history_repo` and `history_path`.
+   - `org_branding.yaml`: rewrite the names, tagline and wording, and the `provenance` and `footer` blocks, which name Necoz's maintainers and link to this repository. Delete Necoz's `logo`, `artwork`, `share`, `voice`, `repo_icons` and `theme` blocks, or point them at your own files. A link-preview card can be drawn with `scripts/render_share_card.py`.
+   - `health.yaml`: the pages to show, the page the site opens on (`home`) and the optional collectors. A collector's page appears only when it is in `pages`.
    - `scoring.yaml`: the tenant's own metric; see [Adding a tenant](docs/RUNBOOK.md#adding-a-tenant).
 2. Add the org to `dashboard/config/tenants.json` as a draft: `"<org>": {"kind": "health", "site": "https://<org>.<your-domain>", "visibility": "draft"}`.
 3. Collect the data, build the views and serve the site:
@@ -75,19 +75,17 @@ pip install -r requirements.txt -r requirements-collectors.txt
    cd web && VITE_DEFAULT_ORG=<org> npm run dev
    ```
 
-   The site is then at http://localhost:5173. `collect_maintenance.py` feeds the Activity and Good First Issues pages, and you can skip it if `health.yaml` leaves them off.
+   The site is then at http://localhost:5173. `collect_maintenance.py` feeds the pages in the Community and Maintenance sections of the nav; without it they show no data.
 
 ### Host it
-The workflows in `.github/workflows/` run the same steps daily on GitHub Actions, publish the data to an orphan `data` branch and deploy to Cloudflare, all within free tiers. They are written for ossvitals.org, so a fork needs these changes first:
-- Enable Actions on your fork. GitHub keeps a fork's workflows, schedules included, off until you do.
-- Add the repository secrets `CLOUDFLARE_API_TOKEN` (Workers and R2 edit) and `CLOUDFLARE_ACCOUNT_ID`. `GITHUB_TOKEN` is provided by Actions.
-- Add your domain to Cloudflare and replace `ossvitals.org` in `.github/workflows/`, `web/src/data/org.ts`, `web/vite.config.ts`, `web/index.html`, the `wrangler.json` files under `web/`, `mcp/` and `sites/`, and the landing page in `sites/landing/`.
-- Replace `UsamaSadiq/OSSvitals` with your fork in `web/src/data/org.ts`, `web/src/kinds/fleet/paths.ts`, `web/src/layout/siteMeta.tsx`, `scripts/check_freshness.py` and `events/wrangler.json`.
-- Create an R2 bucket for the published data (`BUCKET` in `sync-data.yml`) on a `data.` subdomain of your domain, and point `VITE_DATA_BASE` in `deploy-web.yml` and `VIEWS_BASE` in `mcp/wrangler.json` at it.
-- Set the existing tenants (`openedx`, `moneta`, `necoz`) to `"visibility": "draft"` in `tenants.json`, so your fork neither collects nor deploys them. Some tests assume they are public; adjust or remove those tests.
-- When the preview looks right, publish your tenant by following [Draft tenants](docs/RUNBOOK.md#draft-tenants).
-
-The events watcher (`events/`), the private-tenant gate (`gate/`) and the private fleet workflow are optional. [docs/RUNBOOK.md](docs/RUNBOOK.md) covers each one, and fleet tenants as well as health ones.
+The workflows in `.github/workflows/` run the same steps daily on GitHub Actions, publish the data to a `data` branch and deploy to Cloudflare, all within free tiers. They are written for ossvitals.org and its tenants. This part has not been run end to end on a fork, so expect to adjust it. Do these before your first push to `main`, since a push starts the deploy workflows:
+1. **Remove the other tenants.** Delete their `dashboard/config/<org>/` folders, their `tenants.json` entries, `web/public/brand/<org>/`, their landing-page cards in `sites/landing/`, and `sites/placeholder/`. A tenant left as a draft is still bundled into the site, artwork included.
+2. **Remove the parts you don't run.** The events watcher, the private-tenant gate and the private fleet runner deploy or run on their own (`deploy-events.yml`, `deploy-gate.yml`, `collect-private-fleet.yml`) and need Cloudflare resources and secrets of their own. Delete those workflows, or set them up first by following [docs/RUNBOOK.md](docs/RUNBOOK.md).
+3. **Use your domain and repository.** Add your domain to Cloudflare. Replace `ossvitals.org` and `UsamaSadiq/OSSvitals` in every file that names them, which you can list with `git grep -l -e ossvitals.org -e UsamaSadiq/OSSvitals -- ':!*.md'`. That covers the workflows, the `wrangler.json` files, `web/public/_headers` (its Content-Security-Policy must allow your data host), the web app, the collectors' User-Agent and the tests. The tests in `tests/`, `web/src` and `mcp/test` assert these hosts and the removed tenants, and the deploy workflows run them, so update them in the same change.
+4. **Create the data bucket.** Create an R2 bucket for the published data (`BUCKET` in `sync-data.yml`), allow cross-origin reads with `scripts/r2_cors.json`, connect it to a `data.` subdomain, and point `VITE_DATA_BASE` in `deploy-web.yml` and `VIEWS_BASE` in `mcp/wrangler.json` at it. [Setting it up](docs/RUNBOOK.md#setting-it-up) has the commands.
+5. **Create the `data` branch.** A fork copies only `main`, and the collectors clone `data`: `git switch --orphan data && git commit --allow-empty -m "chore: start the data branch" && git push origin data`.
+6. **Enable Actions and add secrets.** Enable Actions on your fork (GitHub keeps a fork's workflows, schedules included, off until you do) and add the repository secrets `CLOUDFLARE_API_TOKEN` (Workers and R2 edit) and `CLOUDFLARE_ACCOUNT_ID`. `GITHUB_TOKEN` is provided by Actions.
+7. **Publish your tenant** by following [Draft tenants](docs/RUNBOOK.md#draft-tenants). Until one tenant is public, `deploy-web.yml` has no data to export and fails.
 
 ## Contributing
 Contributions are accepted under AGPL-3.0-or-later with a DCO sign-off. See [CONTRIBUTING.md](CONTRIBUTING.md).
