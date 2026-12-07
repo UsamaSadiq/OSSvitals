@@ -184,3 +184,11 @@ def test_a_page_not_everyone_can_open_is_not_a_home(home):
 def test_every_maintainer_only_page_is_unfit_as_a_home():
     maintainer_only = set(re.findall(r'path: "(/[^"]*)"[^}]*maintainerOnly: true', CATALOG.read_text(encoding="utf-8")))
     assert maintainer_only and maintainer_only <= UNFIT_HOMES
+
+
+def test_every_health_tenant_shows_the_page_of_each_collector_it_turns_on():
+    for org in orgs_of_kind(load_index(), "health"):
+        values = load_settings(org)
+        on = set(enabled_collectors(values))
+        hidden = [page for page, collector in values["page_collectors"].items() if collector in on and page not in values["pages"]]
+        assert not hidden, f"{org} collects data for {hidden} but leaves the page out of health.yaml pages"
