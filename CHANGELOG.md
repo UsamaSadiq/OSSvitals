@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- The `sites/placeholder` "Coming soon" site and its `deploy-sites.yml` matrix entry. Its Worker, `ossvitals-placeholder`, is deleted with `npx wrangler delete`, since removing a route does not release a custom domain.
+
 ### Added
 - Necoz is public at https://necoz.ossvitals.org, deployed from its own build to its own Worker `ossvitals-necoz` with its share card, and listed on the landing page, the README and the MCP server. Its maintainer reviewed the preview and approved publishing.
 - The data-freshness check skips a source a tenant's `data_source.yaml` does not name instead of raising, which stopped the report for every tenant; Necoz names its scores and maintenance URLs.
