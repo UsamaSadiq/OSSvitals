@@ -442,7 +442,7 @@ export const componentsSchema = view({
         score_letter: grade.nullable().optional(),
         score_composite: nullableNumber.optional(),
         finding_count: int,
-        backstage_url: optionalHttpUrl,
+        file_url: optionalHttpUrl,
       }),
     )
     .optional(),
@@ -722,7 +722,7 @@ const catalogDetailSchema = z.object({
   description: z.string().nullable(),
   links: z.array(z.object({ title: z.string(), url: httpUrl })),
   relations: z.array(z.object({ label: z.string(), target: z.string(), suffix: z.string() })),
-  backstage_url: optionalHttpUrl,
+  file_url: optionalHttpUrl,
   findings: z.array(z.object({ severity: z.string(), label: z.string() })),
 });
 

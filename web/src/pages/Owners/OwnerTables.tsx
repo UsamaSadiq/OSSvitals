@@ -1,10 +1,9 @@
-import { useMemo } from "react";
 import { Link } from "react-router";
 import { DataTable, type Column } from "../../components/DataTable";
 import { GradePill, GRADE_ORDER, type Grade } from "../../components/GradePill";
 import { RepoLink } from "../../components/RepoName";
 import { formatCount, formatNumber, formatScore } from "../../format";
-import { useCatalogName } from "../../layout/siteMeta";
+import { catalogFileColumn } from "../../components/catalogFileColumn";
 import {
   groupLabel,
   OWNER_PARAM,
@@ -85,8 +84,7 @@ const OWNER_COLUMNS: Column<OwnerRecord>[] = [
   countColumn("at_risk", "At risk", (row) => row.at_risk),
 ];
 
-function ownerRepoColumns(catalogName: string): Column<OwnerRepo>[] {
-  return [
+const OWNER_REPO_COLUMNS: Column<OwnerRepo>[] = [
   ...scoredRepoColumns<OwnerRepo>(),
   {
     key: "score_activity",
@@ -97,20 +95,8 @@ function ownerRepoColumns(catalogName: string): Column<OwnerRepo>[] {
   },
   textColumn("lifecycle", "Lifecycle", (row) => row.lifecycle),
   textColumn("release", "Release", (row) => row.release),
-  {
-    key: "catalog_link",
-    header: catalogName,
-    cell: (row) =>
-      row.catalog_link ? (
-        <a href={row.catalog_link} target="_blank" rel="noreferrer">
-          Catalog
-        </a>
-      ) : (
-        ""
-      ),
-  },
+  catalogFileColumn<OwnerRepo>("catalog_link", (row) => row.catalog_link),
 ];
-}
 
 const HANDLE_COLUMNS = scoredRepoColumns<HandleRepo>();
 
@@ -147,12 +133,10 @@ export function OwnerSummaryTable({ rows }: { rows: readonly OwnerRecord[] }) {
 }
 
 export function OwnerReposTable({ owner, rows }: { owner: string; rows: readonly OwnerRepo[] }) {
-  const catalogName = useCatalogName();
-  const columns = useMemo(() => ownerRepoColumns(catalogName), [catalogName]);
   return (
     <DataTable
       caption={`Repositories owned by ${owner}`}
-      columns={columns}
+      columns={OWNER_REPO_COLUMNS}
       rows={rows}
       rowKey={(row) => row.repo_name}
     />

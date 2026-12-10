@@ -25,8 +25,6 @@ describe("toSiteMeta", () => {
         governanceBody: "the Open edX Maintenance Working Group",
       },
       catalog: {
-        name: "Backstage",
-        browseUrl: "https://backstage.openedx.org/catalog",
         membershipScope: "openedx org membership",
         specName: "OEP-55",
         specUrl: "https://open-edx-proposals.readthedocs.io/en/latest/processes/oep-0055-proc-project-maintainers.html",

@@ -16,7 +16,7 @@ from dashboard.lib.views_common import BuildContext, envelope, records
 CATALOG_KEY = catalog.CATALOG_FILE
 COMPONENT_FIELDS = [
     REPO_COL, "has_file", "type", "lifecycle", "owner", "release",
-    "score_letter", "score_composite", "finding_count", "backstage_url",
+    "score_letter", "score_composite", "finding_count", "file_url",
 ]
 UPGRADE_JOB_FIELDS = [
     REPO_COL, "state", "reason", "github.upgrade_job_runs_failed", "github.upgrade_job_runs_total",

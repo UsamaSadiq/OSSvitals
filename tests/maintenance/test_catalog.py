@@ -35,7 +35,7 @@ def test_record_reads_what_the_file_declares():
     assert entry["arch_interest_groups"] == ["feanil"]
     assert entry["release"] is None
     assert [link["title"] for link in entry["links"]] == ["XBlock Docs", "XBlock Tutorial"]
-    assert entry["backstage_url"] == "https://backstage.openedx.org/catalog/default/component/XBlock"
+    assert not any("backstage" in key for key in entry)
 
 
 def test_blank_annotations_become_empty_values():

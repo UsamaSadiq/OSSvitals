@@ -62,7 +62,7 @@ const CATALOG: NonNullable<RepoEntry["catalog"]> = {
   description: "The `alpha` service.",
   links: [{ title: "Docs", url: "https://docs.example.org" }],
   relations: [{ label: "Depends on", target: "component:beta", suffix: " (not in catalog)" }],
-  backstage_url: "https://backstage.openedx.org/catalog/default/component/alpha",
+  file_url: "https://github.com/openedx/alpha/blob/HEAD/catalog-info.yaml",
   findings: [
     { severity: "problem", label: "Owner not found" },
     { severity: "note", label: "No description" },
@@ -384,7 +384,10 @@ describe("Repo Detail page", () => {
     expect(within(catalog).getByText("alpha").tagName).toBe("CODE");
     expect(within(catalog).getByRole("link", { name: "Docs" })).toHaveAttribute("href", "https://docs.example.org");
     expect(within(catalog).getByText(/^Depends on:/)).toHaveTextContent("Depends on: component:beta (not in catalog)");
-    expect(within(catalog).getByRole("link", { name: "Open in Backstage" })).toBeInTheDocument();
+    expect(within(catalog).getByRole("link", { name: "View catalog-info.yaml on GitHub" })).toHaveAttribute(
+      "href",
+      "https://github.com/openedx/alpha/blob/HEAD/catalog-info.yaml",
+    );
     expect(within(catalog).getByText("Owner not found")).toHaveClass("badge--fail");
     expect(within(catalog).getByText("No description")).toHaveClass("badge--warn");
     expect(within(catalog).getByText(/collected 2026-10-03\. User owners are checked against GitHub/)).toBeInTheDocument();
@@ -392,12 +395,12 @@ describe("Repo Detail page", () => {
 
   it("renders a link without an unsafe url as plain text", async () => {
     setViews({
-      detail: detailView(repoEntry({ catalog: { ...CATALOG, links: [{ title: "Docs", url: null }], backstage_url: null } })),
+      detail: detailView(repoEntry({ catalog: { ...CATALOG, links: [{ title: "Docs", url: null }], file_url: null } })),
     });
     renderRoute(PATH);
     const catalog = await screen.findByRole("region", { name: "Catalog" });
     expect(within(catalog).getByText("Docs").closest("a")).toBeNull();
-    expect(within(catalog).queryByRole("link", { name: "Open in Backstage" })).toBeNull();
+    expect(within(catalog).queryByRole("link", { name: "View catalog-info.yaml on GitHub" })).toBeNull();
   });
 
   it("shows the owner as plain code when it has no owner key", async () => {

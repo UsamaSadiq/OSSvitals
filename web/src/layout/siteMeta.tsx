@@ -110,7 +110,3 @@ export function usePageListed(path: string): boolean {
 export function useGovernanceBody(): string {
   return useSiteMeta().provenance.governanceBody ?? "the maintainers";
 }
-
-export function useCatalogName(): string {
-  return useSiteMeta().catalog.name ?? "Catalog";
-}

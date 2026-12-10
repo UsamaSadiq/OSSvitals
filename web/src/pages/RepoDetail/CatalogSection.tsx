@@ -1,9 +1,10 @@
 import { Link } from "react-router";
+import { CATALOG_FILE_HEADER } from "../../components/catalogFileColumn";
 import { CodeText } from "../../components/CodeText";
 import { EmptyState } from "../../components/EmptyState";
 import { ownerPath } from "../../components/ownerPath";
 import { membershipNote, missingFileNote } from "../../layout/catalogCopy";
-import { useCatalogName, useSiteMeta, type CatalogMeta } from "../../layout/siteMeta";
+import { useSiteMeta, type CatalogMeta } from "../../layout/siteMeta";
 import type { RepoDetail } from "./repoDetailData";
 import { StatusChip } from "./StatusChip";
 
@@ -41,7 +42,6 @@ function Facts({ entry }: { entry: CatalogDetail }) {
 }
 
 function About({ entry }: { entry: CatalogDetail }) {
-  const catalogName = useCatalogName();
   const hasList = entry.links.length > 0 || entry.relations.length > 0;
   return (
     <div>
@@ -71,10 +71,10 @@ function About({ entry }: { entry: CatalogDetail }) {
           ))}
         </ul>
       )}
-      {entry.backstage_url && (
+      {entry.file_url && (
         <p>
-          <a href={entry.backstage_url} target="_blank" rel="noreferrer">
-            Open in {catalogName}
+          <a href={entry.file_url} target="_blank" rel="noreferrer">
+            View {CATALOG_FILE_HEADER} on GitHub
           </a>
         </p>
       )}

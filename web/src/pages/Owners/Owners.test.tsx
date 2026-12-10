@@ -57,7 +57,7 @@ function ownersFixture(overrides: Partial<OwnersView> = {}): OwnersView {
           score_activity: 30.77,
           lifecycle: "production",
           release: null,
-          catalog_link: "https://backstage.openedx.org/catalog/default/component/weak",
+          catalog_link: "https://github.com/openedx/weak/blob/HEAD/catalog-info.yaml",
         },
         {
           repo_name: "openedx/strong",
@@ -66,7 +66,7 @@ function ownersFixture(overrides: Partial<OwnersView> = {}): OwnersView {
           score_activity: null,
           lifecycle: "experimental",
           release: "teak",
-          catalog_link: "https://backstage.openedx.org/catalog/default/component/strong",
+          catalog_link: "https://github.com/openedx/strong/blob/HEAD/catalog-info.yaml",
         },
       ],
       "solo-dev": [],
@@ -106,7 +106,7 @@ function tabNames(): (string | null)[] {
 function linkTexts(table: HTMLElement): (string | null)[] {
   return within(table)
     .getAllByRole("link")
-    .filter((link) => link.textContent !== "Catalog")
+    .filter((link) => link.textContent !== "View file")
     .map((link) => link.textContent);
 }
 
@@ -182,9 +182,9 @@ describe("Owners page", () => {
       "href",
       "/repo_detail?repo=openedx%2Fweak",
     );
-    expect(within(repos).getAllByRole("link", { name: "Catalog" })[0]).toHaveAttribute(
+    expect(within(repos).getAllByRole("link", { name: "View file" })[0]).toHaveAttribute(
       "href",
-      "https://backstage.openedx.org/catalog/default/component/weak",
+      "https://github.com/openedx/weak/blob/HEAD/catalog-info.yaml",
     );
     expect(within(repos).getByText("30.8")).toBeInTheDocument();
     expect(within(repos).getByText("teak")).toBeInTheDocument();

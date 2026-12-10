@@ -2,7 +2,6 @@
 rules:
   stewardship_risk:
     unmaintained_group: "openedx-unmaintained"
-    catalog_url_template: "https://backstage.openedx.org/catalog/default/component/{name}"
     # Repos whose catalog-info owner cannot act on the repo, checked 2026-09-24.
     # Counted as needing a maintainer until the owner is fixed upstream.
     owner_overrides:

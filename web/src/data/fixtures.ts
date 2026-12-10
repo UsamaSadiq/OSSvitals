@@ -31,8 +31,6 @@ export function metaFixture(overrides: Partial<MetaView> = {}): MetaView {
         governance_body: "the Open edX Maintenance Working Group",
       },
       catalog: {
-        name: "Backstage",
-        browse_url: "https://backstage.openedx.org/catalog",
         membership_scope: "openedx org membership",
         spec_name: "OEP-55",
         spec_url: "https://open-edx-proposals.readthedocs.io/en/latest/processes/oep-0055-proc-project-maintainers.html",

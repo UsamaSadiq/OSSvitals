@@ -16,6 +16,19 @@ PROBLEM = "problem"
 RELATIONS = {"depends_on": "Depends on", "subcomponent_of": "Part of", "dependency_of": "Dependency of"}
 RELATION_STATUS = {"known": "In catalog", "not_in_catalog": "Not in catalog", "placeholder": "Template placeholder"}
 GRADE_COLUMNS = ["score_letter", "score_composite"]
+FILE_URL = "https://github.com/{repo}/blob/HEAD/catalog-info.yaml"
+
+
+def file_url(entry: dict[str, Any]) -> str | None:
+    """The repo's catalog-info.yaml on GitHub, or None when it has none."""
+    return FILE_URL.format(repo=entry[REPO_COL]) if entry.get("has_file") else None
+
+
+def file_urls(payload: dict[str, Any] | None) -> dict[str, str]:
+    """``file_url`` for every repo of the snapshot that has the file."""
+    if payload is None:
+        return {}
+    return {entry[REPO_COL]: url for entry in payload["records"] if (url := file_url(entry))}
 
 
 def legend(payload: dict[str, Any]) -> dict[str, dict[str, str]]:
@@ -69,7 +82,11 @@ def components_frame(payload: dict[str, Any], scored: pd.DataFrame) -> pd.DataFr
     grades = scored[[REPO_COL, *GRADE_COLUMNS]] if set(GRADE_COLUMNS) <= set(scored.columns) else None
     if grades is not None:
         frame = frame.merge(grades, on=REPO_COL, how="left")
-    return frame.assign(finding_count=frame["findings"].apply(len))
+    urls = file_urls(payload)
+    return frame.assign(
+        finding_count=frame["findings"].apply(len),
+        file_url=frame[REPO_COL].map(urls.get),
+    )
 
 
 def relation_rows(payload: dict[str, Any]) -> list[dict[str, str]]:
