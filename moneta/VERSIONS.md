@@ -1,6 +1,6 @@
 # Versions
 
-Generated 2026-12-09. Generated from public GitHub data. "Latest release" is the newest stable tag we cut from the production branch; it is what source is published, not what any server is running.
+Generated 2026-12-10. Generated from public GitHub data. "Latest release" is the newest stable tag we cut from the production branch; it is what source is published, not what any server is running.
 
 | App | Latest release | Upstream release | Licence | Status |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ Generated 2026-12-09. Generated from public GitHub data. "Latest release" is the
 | erpnext | v26.11.3 | v16.63.0 | GPL-3.0 | critical |
 | frappe | v16.53.0 | v16.65.0 | MIT | critical |
 | hrms | – | v16.60.3 | GPL-3.0 | lagging |
-| mautic | v26.11.3 | 7.2.4 | GPL-3.0-or-later | in-sync |
+| mautic | v26.11.3 | 7.3.0 | GPL-3.0-or-later | lagging |
 | open-notebook | v1.8.5 | v1.16.0 | MIT | in-sync |
 | outline | v26.12.0 | v1.13.0 | BUSL-1.1 | in-sync |
 | outline-mcp-server | v26.12.1 | – | MIT | in-sync |
