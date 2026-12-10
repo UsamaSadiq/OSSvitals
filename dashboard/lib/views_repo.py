@@ -53,6 +53,10 @@ def build_repo_detail(ctx: BuildContext) -> dict[str, Any]:
         "scores, checks, catalog-info.yaml snapshot and open remediation PRs",
         catalog_available=payload is not None,
         catalog_collected_at=payload["metadata"].get("generated_at") if payload else None,
+        catalog_only={
+            entry[REPO_COL]: entries[entry[REPO_COL]]
+            for entry in catalog.unscored_entries(payload, set(scored[REPO_COL].astype(str)))
+        },
         fix_prs_collected_at=fix_payload["metadata"].get("generated_at") if fix_payload else None,
         repos={
             str(row[REPO_COL]): _repo_entry(

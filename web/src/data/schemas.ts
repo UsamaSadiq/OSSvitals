@@ -298,6 +298,13 @@ const ownerRepoSchema = z.looseObject({
   catalog_link: httpUrl,
 });
 
+const unscoredOwnerRepoSchema = z.looseObject({
+  repo_name: z.string(),
+  lifecycle: optionalText,
+  release: optionalText,
+  catalog_link: httpUrl,
+});
+
 const groupRowSchema = z.looseObject({ repo_count: int, avg_score: z.number(), d_or_f: int });
 
 export const ownersSchema = view({
@@ -310,13 +317,15 @@ export const ownersSchema = view({
       owner_type: z.string(),
       owner_key: z.string(),
       repo_count: int,
-      avg_score: z.number(),
+      avg_score: z.number().nullable(),
       d_or_f: int,
       at_risk: int,
+      unscored_count: int.default(0),
     }),
   ),
   grade_mix: z.record(z.string(), z.object({ A: int, B: int, C: int, D: int, F: int })),
   repos: z.record(z.string(), z.array(ownerRepoSchema)),
+  unscored_repos: z.record(z.string(), z.array(unscoredOwnerRepoSchema)).default({}),
 });
 
 export const checksSchema = view({
@@ -442,7 +451,7 @@ export const componentsSchema = view({
         score_letter: grade.nullable().optional(),
         score_composite: nullableNumber.optional(),
         finding_count: int,
-        backstage_url: optionalHttpUrl,
+        file_url: optionalHttpUrl,
       }),
     )
     .optional(),
@@ -722,7 +731,7 @@ const catalogDetailSchema = z.object({
   description: z.string().nullable(),
   links: z.array(z.object({ title: z.string(), url: httpUrl })),
   relations: z.array(z.object({ label: z.string(), target: z.string(), suffix: z.string() })),
-  backstage_url: optionalHttpUrl,
+  file_url: optionalHttpUrl,
   findings: z.array(z.object({ severity: z.string(), label: z.string() })),
 });
 
@@ -740,6 +749,7 @@ export type FixPr = z.infer<typeof fixPrSchema>;
 export const repoDetailSchema = view({
   catalog_available: z.boolean(),
   catalog_collected_at: isoString.nullable(),
+  catalog_only: z.record(z.string(), catalogDetailSchema).default({}),
   fix_prs_collected_at: isoString.nullable().default(null),
   repos: z.record(
     z.string(),

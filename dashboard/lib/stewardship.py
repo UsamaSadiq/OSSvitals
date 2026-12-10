@@ -39,7 +39,6 @@ DEFAULT_RULE: dict[str, Any] = {
     "score_drop_points": 5,
     "excluded_lifecycles": ["deprecated"],
     "owner_overrides": {},
-    "catalog_url_template": "",
 }
 
 
@@ -125,12 +124,6 @@ def _reasons(activity: object, days: int | None, delta: float, rule: dict[str, A
     return reasons
 
 
-def catalog_url(repo_name: str, template: str) -> str:
-    if not template:
-        return ""
-    return template.format(name=repo_name.rsplit("/", 1)[-1])
-
-
 def at_risk_repos(
     scored: pd.DataFrame,
     baseline: pd.DataFrame | None,
@@ -180,7 +173,6 @@ def at_risk_repos(
                 "days_since_push": days,
                 "delta": deltas.loc[index],
                 "reasons": "; ".join(reasons),
-                "catalog_link": catalog_url(repo, rule["catalog_url_template"]),
             }
         )
     return _ordered(pd.DataFrame(rows))

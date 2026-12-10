@@ -11,7 +11,6 @@ from dashboard.lib import stewardship
 NOW = datetime(2026, 9, 24, tzinfo=timezone.utc)
 OPENEDX_RULE = {
     "unmaintained_group": "openedx-unmaintained",
-    "catalog_url_template": "https://backstage.openedx.org/catalog/default/component/{name}",
 }
 
 
@@ -94,14 +93,6 @@ def test_repo_missing_from_baseline_has_no_delta():
     result = _at_risk(scored, baseline, now=NOW)
 
     assert pd.isna(result.loc[0, "delta"])
-
-
-def test_catalog_link_uses_repo_basename():
-    scored = pd.DataFrame([_needs_maintainer("openedx/edx-ora2", activity=10.0)])
-
-    link = _at_risk(scored, None, now=NOW).loc[0, "catalog_link"]
-
-    assert link == "https://backstage.openedx.org/catalog/default/component/edx-ora2"
 
 
 def test_production_or_release_filter():
@@ -198,7 +189,3 @@ def test_method_change_does_not_read_as_a_score_drop():
 def test_blank_unmaintained_group_matches_no_owner():
     row = pd.Series({"repo_name": "o/x", "ownership.owner": "group:a", "ownership.owner_name": ""})
     assert stewardship.owner_status(row, unmaintained_group="") != stewardship.NEEDS_MAINTAINER
-
-
-def test_catalog_url_is_blank_without_template():
-    assert stewardship.catalog_url("o/x", "") == ""

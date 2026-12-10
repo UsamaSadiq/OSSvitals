@@ -9,7 +9,7 @@ import { useView } from "../../data/useView";
 import { formatNumber, refreshedNote } from "../../format";
 import { membershipNote } from "../../layout/catalogCopy";
 import { usePageTitle } from "../../layout/pageTitle";
-import { useSiteMeta } from "../../layout/siteMeta";
+import { useSiteMeta, type CatalogMeta } from "../../layout/siteMeta";
 import { SiteFreshnessBanner } from "../../layout/SiteFreshnessBanner";
 import { ComponentsTable } from "./ComponentTables";
 import { FindingCards } from "./FindingCards";
@@ -31,14 +31,19 @@ import "./componentsPage.css";
 
 const EMPTY_SUMMARY: Summary = { repos: 0, with_file: 0, with_problem: 0 };
 
+function CatalogReader({ catalog }: { catalog: CatalogMeta }) {
+  if (!catalog.name) return null;
+  const reader = catalog.browseUrl ? <a href={catalog.browseUrl}>{catalog.name}</a> : catalog.name;
+  return <>: the same files {reader} reads</>;
+}
+
 function Intro() {
   const { catalog } = useSiteMeta();
-  const reader = catalog.name ?? "a service catalog";
   return (
     <p className="page-lede">
-      What each repository declares in its <code>catalog-info.yaml</code>: the same files{" "}
-      {catalog.browseUrl ? <a href={catalog.browseUrl}>{reader}</a> : reader} reads, joined here with health grades,
-      and checked for entries that are missing or half-filled.
+      What each repository declares in its <code>catalog-info.yaml</code>
+      <CatalogReader catalog={catalog} />, joined here with health grades, and checked for entries that are missing or
+      half-filled.
     </p>
   );
 }
@@ -58,7 +63,7 @@ function SummaryTiles({ summary }: { summary: Summary }) {
 }
 
 function CatalogIssues({ findings }: { findings: readonly FindingRow[] }) {
-  const catalogName = useSiteMeta().catalog.name ?? "the catalog";
+  const catalogName = useSiteMeta().catalog.name ?? "catalog tools";
   return (
     <section className="components-section" aria-labelledby="catalog-issues-heading">
       <h2 id="catalog-issues-heading">Catalog issues</h2>

@@ -36,9 +36,9 @@ describe("org copy without configuration", () => {
     expect(membershipNote({})).toBe(
       "User owners are checked against GitHub; group owners are not, since that needs organization membership.",
     );
-    expect(missingFileNote({})).toBe("The catalog does not list it and its owner is unknown.");
-    expect(missingFileNote({ name: "Backstage", specName: "OEP-55" })).toBe(
-      "Backstage does not list it and its owner is unknown. OEP-55 describes the file.",
+    expect(missingFileNote({})).toBe("Its owner is unknown.");
+    expect(missingFileNote({ name: "Example Catalog", specName: "OEP-55" })).toBe(
+      "Example Catalog does not list it and its owner is unknown. OEP-55 describes the file.",
     );
   });
 

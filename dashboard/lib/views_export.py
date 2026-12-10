@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 import pandas as pd
 
-from dashboard.lib import activity, badges
+from dashboard.lib import activity, badges, catalog
 from dashboard.lib.activity import SIGNALS, org_total_values, unmeasured_columns
 from dashboard.lib.attention import needing_attention
 from dashboard.lib.bulletin import generate_weekly_bulletin
@@ -42,6 +42,7 @@ from dashboard.lib.ownership import (
     owner_summary,
     ownership_coverage,
     repos_for_owner,
+    unscored_repos_for_owner,
 )
 from dashboard.lib.proposed_scoring import grade_changes, grade_migration, swap_rows
 from dashboard.lib.redaction import DEFAULT_REPLACEMENT, compile_patterns, redact
@@ -56,7 +57,6 @@ from dashboard.lib.stewardship import (
     OWNER_COL,
     RELEASE_COL,
     at_risk_repos,
-    catalog_url,
     changed_metrics,
     has_column_data,
     production_or_release,
@@ -275,6 +275,12 @@ def _at_risk(ctx: BuildContext) -> tuple[pd.DataFrame, Snapshot | None, frozense
     return risky, baseline, skip
 
 
+def _catalog_links(ctx: BuildContext, frame: pd.DataFrame) -> pd.Series:
+    """Each repo's catalog-info.yaml on GitHub, blank for a repo without one."""
+    urls = catalog.file_urls(ctx.maintenance.get(catalog.CATALOG_FILE))
+    return frame[REPO_COL].map(lambda repo: urls.get(repo, ""))
+
+
 def build_at_risk(ctx: BuildContext) -> dict[str, Any]:
     scored = ctx.data.scored
     presence = {
@@ -285,7 +291,9 @@ def build_at_risk(ctx: BuildContext) -> dict[str, Any]:
         return envelope(ctx, "stewardship_risk rule", enabled=False, **presence, records=[])
     risky, baseline, skip = _at_risk(ctx)
     if not risky.empty:
-        risky = risky.assign(production_or_release=production_or_release(risky))
+        risky = risky.assign(
+            production_or_release=production_or_release(risky), catalog_link=_catalog_links(ctx, risky)
+        )
     return envelope(
         ctx,
         "stewardship_risk rule",
@@ -302,10 +310,13 @@ def build_owners(ctx: BuildContext) -> dict[str, Any]:
     rule = {**DEFAULT_RULE, **_stewardship_rule(ctx)}
     risky, _, _ = _at_risk(ctx)
     at_risk = set(risky.get(REPO_COL, []))
-    summary = owner_summary(scored, unmaintained_group=rule["unmaintained_group"], at_risk_repos=at_risk)
+    unscored = catalog.unscored_frame(ctx.maintenance.get(catalog.CATALOG_FILE), set(scored[REPO_COL]))
+    summary = owner_summary(
+        scored, unmaintained_group=rule["unmaintained_group"], at_risk_repos=at_risk, unscored=unscored
+    )
     keys = sorted(summary[OWNER_KEY]) if not summary.empty else []
     owned = {key: repos_for_owner(scored, key) for key in keys}
-    template = rule["catalog_url_template"]
+    unscored_owned = {key: unscored_repos_for_owner(unscored, key) for key in keys}
     return envelope(
         ctx,
         "catalog-info.yaml owners",
@@ -318,8 +329,13 @@ def build_owners(ctx: BuildContext) -> dict[str, Any]:
         records=records(summary),
         grade_mix={key: grade_mix(frame) for key, frame in owned.items()},
         repos={
-            key: records(frame.assign(catalog_link=frame[REPO_COL].map(lambda repo: catalog_url(repo, template))))
+            key: records(frame.assign(catalog_link=_catalog_links(ctx, frame)))
             for key, frame in owned.items()
+        },
+        unscored_repos={
+            key: records(frame.assign(catalog_link=_catalog_links(ctx, frame)))
+            for key, frame in unscored_owned.items()
+            if not frame.empty
         },
     )
 

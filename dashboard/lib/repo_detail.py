@@ -155,7 +155,7 @@ def catalog_detail(entry: dict[str, Any], findings_legend: dict[str, dict[str, s
         "description": entry.get("description") or None,
         "links": [{"title": link["title"], "url": link["url"]} for link in entry.get("links") or []],
         "relations": relation_lines(entry),
-        "backstage_url": entry.get("backstage_url") or None,
+        "file_url": catalog.file_url(entry),
         "findings": [
             {"severity": severity, "label": label}
             for severity, label in catalog.finding_labels(entry, findings_legend)

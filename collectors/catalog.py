@@ -1,6 +1,6 @@
 """Catalog snapshot: what each repo's ``catalog-info.yaml`` declares, and where it is off.
 
-Backstage (backstage.openedx.org) reads the same files. This snapshot adds what a
+Service catalogs read the same files. This snapshot adds what a
 catalog cannot show on its own: which repos have no file, which entries a
 maintainer left half-filled, and relations that point at nothing. Findings are
 codes; ``FINDINGS`` carries their labels and is published with the records so
@@ -12,8 +12,6 @@ from typing import Any, Callable
 
 import yaml
 
-BACKSTAGE_COMPONENT_URL = "https://backstage.openedx.org/catalog/default/component/{name}"
-
 PROBLEM = "problem"
 NOTE = "note"
 
@@ -23,7 +21,7 @@ FINDINGS: dict[str, dict[str, str]] = {
     "not_a_component": {"label": "Entity kind is not Component", "severity": PROBLEM},
     "owner_missing": {"label": "No owner set", "severity": PROBLEM},
     "owner_unprefixed": {
-        "label": "Owner has no group: or user: prefix, so Backstage reads it as a group",
+        "label": "Owner has no group: or user: prefix, so it is read as a group",
         "severity": PROBLEM,
     },
     "owner_user_not_found": {"label": "Owner user does not exist on GitHub", "severity": PROBLEM},
@@ -116,7 +114,6 @@ def record(repo_name: str, text: str | None) -> dict[str, Any]:
             if isinstance(link, dict) and _text(link.get("url"))
         ],
         **{field: _list(spec.get(source)) for field, source in RELATION_FIELDS.items()},
-        "backstage_url": BACKSTAGE_COMPONENT_URL.format(name=name) if name else None,
     }
 
 

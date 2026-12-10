@@ -1,18 +1,19 @@
-import { useMemo } from "react";
 import { Link } from "react-router";
 import { DataTable, type Column } from "../../components/DataTable";
 import { GradePill, GRADE_ORDER, type Grade } from "../../components/GradePill";
 import { RepoLink } from "../../components/RepoName";
 import { formatCount, formatNumber, formatScore } from "../../format";
-import { useCatalogName } from "../../layout/siteMeta";
+import { catalogFileColumn } from "../../components/catalogFileColumn";
 import {
   groupLabel,
   OWNER_PARAM,
+  ownedRepoCount,
   type GroupName,
   type GroupRow,
   type HandleRepo,
   type OwnerRecord,
   type OwnerRepo,
+  type UnscoredOwnerRepo,
 } from "./ownerText";
 
 interface ScoredRepo {
@@ -37,9 +38,9 @@ function countColumn<Row>(key: string, header: string, value: (row: Row) => numb
   return { key, header, cell: (row) => formatNumber(value(row)), sortValue: value, numeric: true };
 }
 
-function averageColumn<Row>(value: (row: Row) => number): Column<Row> {
+function averageColumn<Row>(value: (row: Row) => number | null): Column<Row> {
   const cell = (row: Row) => oneDecimal(value(row));
-  return { key: "avg_score", header: "Average score", cell, sortValue: value, numeric: true };
+  return { key: "avg_score", header: "Average score", cell, sortValue: (row) => missingLast(value(row)), numeric: true };
 }
 
 function textColumn<Row>(key: string, header: string, value: (row: Row) => string | null | undefined): Column<Row> {
@@ -79,14 +80,13 @@ const OWNER_COLUMNS: Column<OwnerRecord>[] = [
     sortValue: (row) => row.owner,
   },
   textColumn("owner_type", "Type", (row) => row.owner_type),
-  countColumn("repo_count", "Repositories", (row) => row.repo_count),
+  countColumn("repo_count", "Repositories", ownedRepoCount),
   averageColumn((row) => row.avg_score),
   countColumn("d_or_f", "Grade D or F", (row) => row.d_or_f),
   countColumn("at_risk", "At risk", (row) => row.at_risk),
 ];
 
-function ownerRepoColumns(catalogName: string): Column<OwnerRepo>[] {
-  return [
+const OWNER_REPO_COLUMNS: Column<OwnerRepo>[] = [
   ...scoredRepoColumns<OwnerRepo>(),
   {
     key: "score_activity",
@@ -97,20 +97,16 @@ function ownerRepoColumns(catalogName: string): Column<OwnerRepo>[] {
   },
   textColumn("lifecycle", "Lifecycle", (row) => row.lifecycle),
   textColumn("release", "Release", (row) => row.release),
-  {
-    key: "catalog_link",
-    header: catalogName,
-    cell: (row) =>
-      row.catalog_link ? (
-        <a href={row.catalog_link} target="_blank" rel="noreferrer">
-          Catalog
-        </a>
-      ) : (
-        ""
-      ),
-  },
+  catalogFileColumn<OwnerRepo>("catalog_link", (row) => row.catalog_link),
 ];
-}
+
+const UNSCORED_REPO_COLUMNS: Column<UnscoredOwnerRepo>[] = [
+  { key: "repo_name", header: "Repository", cell: (row) => <RepoLink name={row.repo_name} />, sortValue: (row) => row.repo_name },
+  textColumn("lifecycle", "Lifecycle", (row) => row.lifecycle),
+  textColumn("release", "Release", (row) => row.release),
+  catalogFileColumn<UnscoredOwnerRepo>("catalog_link", (row) => row.catalog_link),
+];
+
 
 const HANDLE_COLUMNS = scoredRepoColumns<HandleRepo>();
 
@@ -147,12 +143,10 @@ export function OwnerSummaryTable({ rows }: { rows: readonly OwnerRecord[] }) {
 }
 
 export function OwnerReposTable({ owner, rows }: { owner: string; rows: readonly OwnerRepo[] }) {
-  const catalogName = useCatalogName();
-  const columns = useMemo(() => ownerRepoColumns(catalogName), [catalogName]);
   return (
     <DataTable
       caption={`Repositories owned by ${owner}`}
-      columns={columns}
+      columns={OWNER_REPO_COLUMNS}
       rows={rows}
       rowKey={(row) => row.repo_name}
     />
@@ -178,6 +172,17 @@ export function HandleReposTable({ rows }: { rows: readonly HandleRepo[] }) {
       caption="Repositories matching the handle"
       headingLevel={2}
       columns={HANDLE_COLUMNS}
+      rows={rows}
+      rowKey={(row) => row.repo_name}
+    />
+  );
+}
+
+export function UnscoredReposTable({ owner, rows }: { owner: string; rows: readonly UnscoredOwnerRepo[] }) {
+  return (
+    <DataTable
+      caption={`Catalogued repositories owned by ${owner} that are not scored`}
+      columns={UNSCORED_REPO_COLUMNS}
       rows={rows}
       rowKey={(row) => row.repo_name}
     />

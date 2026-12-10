@@ -135,7 +135,7 @@ def load_history(days: int | None = None, org: str = DEFAULT_ORG) -> list[Snapsh
 
 
 def load_my_repos(handle: str) -> pd.DataFrame:
-    """Filter snapshot by ownership columns for a GitHub handle."""
+    """Rows whose ownership fields name ``handle``, matched exactly as ``owner_handles`` lists them."""
     df = load_snapshot()
     if df.empty:
         return df
@@ -144,25 +144,7 @@ def load_my_repos(handle: str) -> pd.DataFrame:
     if not handle_value:
         return pd.DataFrame()
 
-    mask = pd.Series(False, index=df.index)
-
-    if REPO_COL in df.columns:
-        owner_series = df[REPO_COL].astype(str).str.split("/", n=1).str[0]
-        mask = mask | owner_series.map(lambda value: _normalize_handle(value) == handle_value)
-
-    owner_cols = [
-        "owner",
-        "maintainers",
-        "ownership.owner",
-        "ownership.owner_name",
-        "ownership.squad",
-        "ownership.theme",
-    ]
-    for col in owner_cols:
-        if col in df.columns:
-            mask = mask | df[col].map(lambda value: _value_matches_handle(value, handle_value))
-
-    return df[mask]
+    return df[df.apply(lambda row: handle_value in owner_handles(row), axis=1)]
 
 
 OWNER_HANDLE_COLUMNS = [
@@ -173,6 +155,10 @@ OWNER_HANDLE_COLUMNS = [
     "ownership.squad",
     "ownership.theme",
 ]
+# A catalog-info.yaml owner is an entity reference such as ``group:default/axim-admins``:
+# the kind and namespace name no one, so only the name after them counts as a handle.
+ENTITY_REF_PREFIX = re.compile(r"(?<![a-z0-9_.-])(?:user|group):(?:[a-z0-9_.-]+/)?")
+HANDLE_SEPARATOR = re.compile(r"[^a-z0-9_.-]+")
 
 
 def _value_handles(value: object) -> set[str]:
@@ -181,35 +167,25 @@ def _value_handles(value: object) -> set[str]:
     text = _normalize_handle(value)
     if not text:
         return set()
-    tokens = {token.lstrip("@") for token in re.split(r"[^a-zA-Z0-9_.-]+", text) if token}
-    return {text} | tokens
+    names = ENTITY_REF_PREFIX.sub(" ", text)
+    return {text} | {token for token in HANDLE_SEPARATOR.split(names) if token}
 
 
 def owner_handles(row: pd.Series) -> list[str]:
-    """Every handle that ``load_my_repos`` would match this row on, normalised."""
-    handles = {_normalize_handle(str(row.get(REPO_COL, "")).split("/", 1)[0])}
+    """Every handle the row's ownership fields name, normalised.
+
+    The repository's own org is not one: it would match every repository of the tenant.
+    """
+    handles: set[str] = set()
     for column in OWNER_HANDLE_COLUMNS:
         if column in row.index:
             handles |= _value_handles(row[column])
-    return sorted(handle for handle in handles if handle)
+    return sorted(handles)
 
 
 def _normalize_handle(value: object) -> str:
     normalized = str(value or "").strip().lower()
     return normalized.lstrip("@")
-
-
-def _value_matches_handle(value: object, handle: str) -> bool:
-    if not handle:
-        return False
-    text = _normalize_handle(value)
-    if not text:
-        return False
-    if text == handle:
-        return True
-
-    tokens = [token.lstrip("@") for token in re.split(r"[^a-zA-Z0-9_.-]+", text) if token]
-    return handle in tokens
 
 
 OWNERSHIP_COLUMNS = [

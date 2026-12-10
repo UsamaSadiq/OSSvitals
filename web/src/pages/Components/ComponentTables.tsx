@@ -1,9 +1,8 @@
-import { useMemo } from "react";
 import { DataTable, type Column } from "../../components/DataTable";
 import { GradePill, GRADE_ORDER, isGrade } from "../../components/GradePill";
 import { RepoLink, RepoName } from "../../components/RepoName";
 import { formatNumber } from "../../format";
-import { useCatalogName } from "../../layout/siteMeta";
+import { catalogFileColumn } from "../../components/catalogFileColumn";
 import { releaseLabel, type ComponentRow, type FindingRepo } from "./componentRows";
 
 interface RepoRow {
@@ -43,8 +42,7 @@ const FINDING_COLUMNS: Column<FindingRepo>[] = [
   textColumn("owner", "Owner", (row) => row.owner ?? ""),
 ];
 
-function componentColumns(catalogName: string): Column<ComponentRow>[] {
-  return [
+const COMPONENT_COLUMNS: Column<ComponentRow>[] = [
   repoColumn(),
   textColumn("type", "Type", (row) => row.type ?? ""),
   textColumn("lifecycle", "Lifecycle", (row) => row.lifecycle ?? ""),
@@ -58,13 +56,8 @@ function componentColumns(catalogName: string): Column<ComponentRow>[] {
     sortValue: (row) => row.finding_count,
     numeric: true,
   },
-  {
-    key: "backstage_url",
-    header: catalogName,
-    cell: (row) => (row.backstage_url ? <a href={row.backstage_url}>{catalogName}</a> : ""),
-  },
+  catalogFileColumn<ComponentRow>("file_url", (row) => row.file_url),
 ];
-}
 
 export function FindingReposTable({ label, repos }: { label: string; repos: readonly FindingRepo[] }) {
   return (
@@ -79,12 +72,10 @@ export function FindingReposTable({ label, repos }: { label: string; repos: read
 }
 
 export function ComponentsTable({ rows }: { rows: readonly ComponentRow[] }) {
-  const catalogName = useCatalogName();
-  const columns = useMemo(() => componentColumns(catalogName), [catalogName]);
   return (
     <DataTable
       caption="Declared components"
-      columns={columns}
+      columns={COMPONENT_COLUMNS}
       rows={rows}
       rowKey={(row) => row.repo_name}
       emptyMessage="No components match these filters."

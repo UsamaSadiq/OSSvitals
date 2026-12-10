@@ -235,7 +235,7 @@ def test_repos_carry_category_stats_and_owner_handles(built):
     _, files = built
     record = files["repos.json"]["records"][0]
     assert all(len(stats) == 3 for stats in record["category_stats"].values())
-    assert record["repo_name"].split("/")[0] in record["owner_handles"]
+    assert not any(row["repo_name"].split("/")[0] in row["owner_handles"] for row in files["repos.json"]["records"])
 
 
 def test_meta_lists_activity_signals_with_a_format_kind(built):
@@ -374,7 +374,7 @@ def test_meta_exports_org_copy_for_the_web_app(built):
     branding = meta["branding"]
     assert branding["site_title"] == "Open edX Repo Health"
     assert branding["provenance"]["governance_body"] == "the Open edX Maintenance Working Group"
-    assert branding["catalog"]["name"] == "Backstage"
+    assert not {"name", "browse_url"} & set(branding["catalog"])
     assert meta["github_org"] == "openedx"
     assert meta["unmaintained_group"] == "openedx-unmaintained"
 
@@ -491,3 +491,49 @@ def test_first_issues_carry_the_records_and_sections(built):
     view = build_first_issues(ctx)
     assert view["available"] is True and view["collected_at"] == meta["generated_at"]
     assert view["labels"] == ["good first issue"] and view["issues"] == [{"repo": "o/a", "number": 1}]
+
+
+def test_views_link_catalog_files_on_github_never_backstage(built):
+    _, files = built
+    for name in ["meta.json", "components.json", "repo_detail.json", "owners.json", "at_risk.json"]:
+        assert "backstage.openedx.org" not in json.dumps(files[name]), name
+    catalogs = [entry["catalog"] for entry in files["repo_detail.json"]["repos"].values() if entry["catalog"]]
+    detail = next(catalog for catalog in catalogs if catalog["has_file"])
+    assert detail["file_url"].startswith("https://github.com/openedx/")
+    assert detail["file_url"].endswith("/blob/HEAD/catalog-info.yaml")
+    components = files["components.json"]["components"]
+    assert all(bool(row["file_url"]) == row["has_file"] for row in components)
+
+
+def test_owner_and_at_risk_catalog_links_point_at_the_file_or_stay_blank():
+    from types import SimpleNamespace
+
+    from dashboard.lib.views_export import _catalog_links
+
+    payload = {"records": [{"repo_name": "openedx/a", "has_file": True}, {"repo_name": "openedx/b", "has_file": False}]}
+    ctx = SimpleNamespace(maintenance={"catalog.json": payload})
+    frame = pd.DataFrame({"repo_name": ["openedx/a", "openedx/b", "openedx/c"]})
+
+    links = list(_catalog_links(ctx, frame))
+
+    assert links == ["https://github.com/openedx/a/blob/HEAD/catalog-info.yaml", "", ""]
+    assert list(_catalog_links(SimpleNamespace(maintenance={}), frame)) == ["", "", ""]
+
+
+def test_catalogued_repos_without_a_score_get_a_catalog_entry_and_count_for_their_owner(built):
+    data, files = built
+    payload = json.loads((FIXTURE_DIR / "maintenance" / "catalog.json").read_text(encoding="utf-8"))
+    scored = set(data.scored["repo_name"])
+    unscored = [entry for entry in payload["records"] if entry.get("has_file") and entry["repo_name"] not in scored]
+    assert unscored, "the fixture needs a catalogued repo without a score"
+
+    detail = files["repo_detail.json"]
+    assert set(detail["catalog_only"]) == {entry["repo_name"] for entry in unscored}
+    assert not set(detail["catalog_only"]) & set(detail["repos"])
+    assert all(entry["file_url"] for entry in detail["catalog_only"].values())
+
+    owners = files["owners.json"]
+    owned = [entry for entry in unscored if entry.get("owner_name")]
+    assert sum(record["unscored_count"] for record in owners["records"]) == len(owned)
+    listed = {row["repo_name"] for rows in owners["unscored_repos"].values() for row in rows}
+    assert listed == {entry["repo_name"] for entry in owned}

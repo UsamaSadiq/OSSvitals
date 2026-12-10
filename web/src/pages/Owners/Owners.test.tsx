@@ -30,6 +30,7 @@ function ownerRecord(owner: string, overrides: Partial<OwnerRecord> = {}): Owner
     avg_score: 61.25,
     d_or_f: 1,
     at_risk: 0,
+    unscored_count: 0,
     ...overrides,
   };
 }
@@ -57,7 +58,7 @@ function ownersFixture(overrides: Partial<OwnersView> = {}): OwnersView {
           score_activity: 30.77,
           lifecycle: "production",
           release: null,
-          catalog_link: "https://backstage.openedx.org/catalog/default/component/weak",
+          catalog_link: "https://github.com/openedx/weak/blob/HEAD/catalog-info.yaml",
         },
         {
           repo_name: "openedx/strong",
@@ -66,11 +67,12 @@ function ownersFixture(overrides: Partial<OwnersView> = {}): OwnersView {
           score_activity: null,
           lifecycle: "experimental",
           release: "teak",
-          catalog_link: "https://backstage.openedx.org/catalog/default/component/strong",
+          catalog_link: "https://github.com/openedx/strong/blob/HEAD/catalog-info.yaml",
         },
       ],
       "solo-dev": [],
     },
+    unscored_repos: {},
     ...overrides,
   };
 }
@@ -106,7 +108,7 @@ function tabNames(): (string | null)[] {
 function linkTexts(table: HTMLElement): (string | null)[] {
   return within(table)
     .getAllByRole("link")
-    .filter((link) => link.textContent !== "Catalog")
+    .filter((link) => link.textContent !== "View file")
     .map((link) => link.textContent);
 }
 
@@ -182,12 +184,37 @@ describe("Owners page", () => {
       "href",
       "/repo_detail?repo=openedx%2Fweak",
     );
-    expect(within(repos).getAllByRole("link", { name: "Catalog" })[0]).toHaveAttribute(
+    expect(within(repos).getAllByRole("link", { name: "View file" })[0]).toHaveAttribute(
       "href",
-      "https://backstage.openedx.org/catalog/default/component/weak",
+      "https://github.com/openedx/weak/blob/HEAD/catalog-info.yaml",
     );
     expect(within(repos).getByText("30.8")).toBeInTheDocument();
     expect(within(repos).getByText("teak")).toBeInTheDocument();
+  });
+
+  it("lists catalogued repositories that are not scored, even for an owner with no scored ones", async () => {
+    setViews(
+      ownersFixture({
+        records: [ownerRecord("wg-admins", { repo_count: 0, avg_score: null, d_or_f: 0, unscored_count: 2 })],
+        grade_mix: { "wg-admins": { A: 0, B: 0, C: 0, D: 0, F: 0 } },
+        repos: { "wg-admins": [] },
+        unscored_repos: {
+          "wg-admins": [
+            { repo_name: "openedx/wg-data", lifecycle: "production", release: null, catalog_link: "https://github.com/openedx/wg-data/blob/HEAD/catalog-info.yaml" },
+            { repo_name: "openedx/wg-devops", lifecycle: "production", release: null, catalog_link: "https://github.com/openedx/wg-devops/blob/HEAD/catalog-info.yaml" },
+          ],
+        },
+      }),
+    );
+    renderRoute("/ownership_views?owner=wg-admins");
+
+    const panel = (await screen.findByRole("heading", { level: 2, name: "wg-admins" })).closest("section") as HTMLElement;
+    expect(within(panel).getByText("Team · 2 repositories (2 not scored)")).toBeInTheDocument();
+    expect(within(panel).getByRole("group", { name: "Average score" })).toHaveTextContent("n/a");
+    expect(within(panel).queryByRole("table", { name: "Repositories owned by wg-admins" })).not.toBeInTheDocument();
+    const unscored = within(panel).getByRole("table", { name: "Catalogued repositories owned by wg-admins that are not scored" });
+    expect(linkTexts(unscored)).toEqual(["openedx/wg-data", "openedx/wg-devops"]);
+    expect(within(unscored).getByRole("link", { name: "openedx/wg-data" })).toHaveAttribute("href", "/repo_detail?repo=openedx%2Fwg-data");
   });
 
   it("omits the at-risk link when the owner has none", async () => {
@@ -259,11 +286,11 @@ describe("Owners page", () => {
 
     expect(
       screen.getByText(
-        "Matches GitHub handle against repo owner from repo_name and ownership/maintainer fields when available.",
+        "Matches a GitHub user or team name against each repository's owner and maintainer fields.",
       ),
     ).toBeInTheDocument();
     const input = screen.getByRole("textbox", { name: "GitHub handle" });
-    expect(input).toHaveAttribute("placeholder", "e.g. openedx");
+    expect(input).toHaveAttribute("placeholder", "e.g. a GitHub username or team name");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
     await userEvent.type(input, "@Alice ");
@@ -277,7 +304,7 @@ describe("Owners page", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "GitHub handle" }), "nobody");
     const state = screen.getByText("No repositories matched that handle.");
     expect(state.closest(".empty-state")).toHaveTextContent(
-      "Ownership fields are largely unpopulated, so most repositories cannot be matched to anyone yet.",
+      "Only repositories whose owner fields name this user or team match. Team members are not resolved, so try your team name too.",
     );
   });
 

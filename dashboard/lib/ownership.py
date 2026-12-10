@@ -46,33 +46,77 @@ def _with_keys(df: pd.DataFrame) -> pd.DataFrame:
     return keyed[keyed[OWNER_KEY] != ""]
 
 
-def owner_summary(df: pd.DataFrame, *, unmaintained_group: str, at_risk_repos: set[str]) -> pd.DataFrame:
-    """One row per owner, most repos first, index reset so row positions are stable."""
+SUMMARY_COLUMNS = ["owner", "owner_type", "repo_count", "avg_score", "d_or_f", "at_risk", "unscored_count", OWNER_KEY]
+
+
+def _owner_row(
+    key: str,
+    scored: pd.DataFrame,
+    unscored: pd.DataFrame,
+    *,
+    unmaintained_group: str,
+    at_risk_repos: set[str],
+) -> dict[str, object]:
+    first = (scored if not scored.empty else unscored).iloc[0]
+    return {
+        "owner": str(first[OWNER_NAME_COL]).strip(),
+        "owner_type": owner_type(
+            str(first[OWNER_NAME_COL]),
+            str(first.get(OWNER_KIND_COL, "") or "").strip().lower(),
+            unmaintained_group=unmaintained_group,
+        ),
+        "repo_count": len(scored),
+        "avg_score": round(float(scored["score_composite"].mean()), 1) if not scored.empty else None,
+        "d_or_f": int(scored["score_letter"].isin(["D", "F"]).sum()) if not scored.empty else 0,
+        "at_risk": int(scored[REPO_COL].isin(at_risk_repos).sum()),
+        "unscored_count": len(unscored),
+        OWNER_KEY: key,
+    }
+
+
+def owner_summary(
+    df: pd.DataFrame,
+    *,
+    unmaintained_group: str,
+    at_risk_repos: set[str],
+    unscored: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """One row per owner, most repos first, index reset so row positions are stable.
+
+    ``unscored`` holds catalogued repos with no score: they are counted per owner but
+    kept out of the score columns, and an owner of only such repos has no average.
+    """
     keyed = _with_keys(df)
-    if keyed.empty:
-        return pd.DataFrame(columns=["owner", "owner_type", "repo_count", "avg_score", "d_or_f", "at_risk", OWNER_KEY])
-    rows = []
-    for key, group in keyed.groupby(OWNER_KEY, sort=False):
-        first = group.iloc[0]
-        rows.append(
-            {
-                "owner": str(first[OWNER_NAME_COL]).strip(),
-                "owner_type": owner_type(
-                    str(first[OWNER_NAME_COL]),
-                    str(first.get(OWNER_KIND_COL, "") or "").strip().lower(),
-                    unmaintained_group=unmaintained_group,
-                ),
-                "repo_count": len(group),
-                "avg_score": round(float(group["score_composite"].mean()), 1),
-                "d_or_f": int(group["score_letter"].isin(["D", "F"]).sum()),
-                "at_risk": int(group[REPO_COL].isin(at_risk_repos).sum()),
-                OWNER_KEY: key,
-            }
+    extra = _with_keys(unscored if unscored is not None else pd.DataFrame())
+    keys = list(dict.fromkeys([*keyed[OWNER_KEY], *extra[OWNER_KEY]]))
+    if not keys:
+        return pd.DataFrame(columns=SUMMARY_COLUMNS)
+    rows = [
+        _owner_row(
+            key,
+            keyed[keyed[OWNER_KEY] == key],
+            extra[extra[OWNER_KEY] == key],
+            unmaintained_group=unmaintained_group,
+            at_risk_repos=at_risk_repos,
         )
-    summary = pd.DataFrame(rows)
+        for key in keys
+    ]
+    summary = pd.DataFrame(rows, columns=SUMMARY_COLUMNS)
     return summary.sort_values(
         ["repo_count", "avg_score", OWNER_KEY], ascending=[False, False, True], kind="mergesort"
     ).reset_index(drop=True)
+
+
+def unscored_repos_for_owner(unscored: pd.DataFrame, key: str) -> pd.DataFrame:
+    """The owner's catalogued repositories that have no score, by name."""
+    keyed = _with_keys(unscored)
+    owned = keyed[keyed[OWNER_KEY] == owner_key(key)]
+    return (
+        owned[[REPO_COL, LIFECYCLE_COL, RELEASE_COL]]
+        .rename(columns={LIFECYCLE_COL: "lifecycle", RELEASE_COL: "release"})
+        .sort_values(REPO_COL, kind="mergesort")
+        .reset_index(drop=True)
+    )
 
 
 def repos_for_owner(df: pd.DataFrame, key: str) -> pd.DataFrame:

@@ -32,7 +32,7 @@ function row(repo_name: string, overrides: Partial<Row> = {}): Row {
     days_since_push: 125,
     delta: 3.5294117647,
     reasons: "activity score below 40",
-    catalog_link: `https://backstage.openedx.org/catalog/default/component/${repo_name.split("/")[1]}`,
+    catalog_link: `https://github.com/${repo_name}/blob/HEAD/catalog-info.yaml`,
     production_or_release: true,
     ...overrides,
   };
@@ -62,7 +62,7 @@ function repoNames(): (string | null)[] {
   const table = screen.getByRole("table", { name: "Repositories at risk" });
   return within(table)
     .getAllByRole("link")
-    .filter((link) => link.textContent !== "Catalog")
+    .filter((link) => link.textContent !== "View file")
     .map((link) => link.textContent);
 }
 
@@ -143,12 +143,12 @@ describe("At Risk page", () => {
       "Days since push",
       "Change",
       "Why flagged",
-      "Backstage",
+      "catalog-info.yaml",
     ]);
     expect(within(table).getByRole("link", { name: "openedx/prod" })).toHaveAttribute("href", "/repo_detail?repo=openedx%2Fprod");
-    expect(within(table).getByRole("link", { name: "Catalog" })).toHaveAttribute(
+    expect(within(table).getByRole("link", { name: "View file" })).toHaveAttribute(
       "href",
-      "https://backstage.openedx.org/catalog/default/component/prod",
+      "https://github.com/openedx/prod/blob/HEAD/catalog-info.yaml",
     );
     expect(within(table).getByText("+3.5")).toBeInTheDocument();
     expect(within(table).getByText("46.8")).toBeInTheDocument();
@@ -200,8 +200,8 @@ describe("at-risk helpers", () => {
     expect(csv).toBe(
       [
         "repo_name,owner_status,owner,lifecycle,release,score_composite,score_letter,score_activity,days_since_push,delta,reasons,catalog_link",
-        'openedx/prod,needs maintainer,"alice, bob",production,,46.83,C,28.46,125,3.5294117647,"no push in 125 days; ""falling""",https://backstage.openedx.org/catalog/default/component/prod',
-        "openedx/none,needs maintainer,,production,,46.83,C,,125,,activity score below 40,https://backstage.openedx.org/catalog/default/component/none",
+        'openedx/prod,needs maintainer,"alice, bob",production,,46.83,C,28.46,125,3.5294117647,"no push in 125 days; ""falling""",https://github.com/openedx/prod/blob/HEAD/catalog-info.yaml',
+        "openedx/none,needs maintainer,,production,,46.83,C,,125,,activity score below 40,https://github.com/openedx/none/blob/HEAD/catalog-info.yaml",
         "",
       ].join("\n"),
     );

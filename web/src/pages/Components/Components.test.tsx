@@ -28,7 +28,7 @@ function component(repo: string, overrides: Partial<ComponentRow> = {}): Compone
     score_letter: "B",
     score_composite: 65,
     finding_count: 0,
-    backstage_url: `https://backstage.openedx.org/catalog/default/component/${repo}`,
+    file_url: `https://github.com/openedx/${repo}/blob/HEAD/catalog-info.yaml`,
     ...overrides,
   };
 }
@@ -96,10 +96,10 @@ describe("Components page", () => {
     expect(banner).toHaveTextContent(
       "It is published daily by the collect-maintenance workflow; check back after its next run.",
     );
-    expect(screen.getByRole("link", { name: "Backstage" })).toHaveAttribute(
-      "href",
-      "https://backstage.openedx.org/catalog",
+    expect(document.querySelector(".page-lede")).toHaveTextContent(
+      "What each repository declares in its catalog-info.yaml, joined here with health grades, and checked for entries that are missing or half-filled.",
     );
+    expect(screen.queryByRole("link", { name: "Backstage" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Catalog issues" })).not.toBeInTheDocument();
   });
 
@@ -126,7 +126,7 @@ describe("Components page", () => {
 
     await screen.findByRole("heading", { name: "Catalog issues" });
     expect(
-      screen.getByText("Problems stop Backstage or this dashboard from reading the entry correctly; notes are worth a look."),
+      screen.getByText("Problems stop catalog tools or this dashboard from reading the entry correctly; notes are worth a look."),
     ).toBeInTheDocument();
     const cards = [...document.querySelectorAll<HTMLElement>(".finding-card")];
     expect(cards.map((card) => card.querySelector("summary")?.textContent)).toEqual([
@@ -167,9 +167,9 @@ describe("Components page", () => {
     const [, first, , third] = within(table).getAllByRole("row") as HTMLElement[];
     expect(within(first!).getByText("main")).toBeInTheDocument();
     expect(within(first!).getByText("2")).toBeInTheDocument();
-    expect(within(first!).getByRole("link", { name: "Backstage" })).toHaveAttribute(
+    expect(within(first!).getByRole("link", { name: "View file" })).toHaveAttribute(
       "href",
-      "https://backstage.openedx.org/catalog/default/component/edx-platform",
+      "https://github.com/openedx/edx-platform/blob/HEAD/catalog-info.yaml",
     );
     expect(within(third!).getByText("no")).toBeInTheDocument();
   });

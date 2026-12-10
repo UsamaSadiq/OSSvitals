@@ -3,19 +3,47 @@ import pandas as pd
 from dashboard.lib import data
 
 
-def test_load_my_repos_matches_repo_owner(monkeypatch):
+def test_load_my_repos_does_not_match_the_repo_org(monkeypatch):
     frame = pd.DataFrame(
         {
             "repo_name": ["openedx/edx-platform", "example/other"],
-            "ownership.theme": ["", ""],
-            "ownership.squad": ["", ""],
+            "ownership.owner": ["group:axim-engineering", "user:alice"],
         }
     )
     monkeypatch.setattr(data, "load_snapshot", lambda: frame)
 
-    result = data.load_my_repos("openedx")
-    assert len(result) == 1
-    assert result.iloc[0]["repo_name"] == "openedx/edx-platform"
+    assert data.load_my_repos("openedx").empty
+    assert data.load_my_repos("example").empty
+
+
+def test_owner_handles_drop_the_org_and_entity_ref_kind_and_namespace():
+    row = pd.Series(
+        {
+            "repo_name": "openedx/frontend-platform",
+            "ownership.owner": "group:default/committers-frontend",
+            "ownership.owner_name": "committers-frontend",
+        }
+    )
+
+    handles = data.owner_handles(row)
+
+    assert "committers-frontend" in handles
+    assert not {"openedx", "group", "user", "default"} & set(handles)
+
+
+def test_load_my_repos_finds_only_the_handles_own_repos(monkeypatch):
+    frame = pd.DataFrame(
+        {
+            "repo_name": ["openedx/a", "openedx/b", "openedx/c"],
+            "ownership.owner": ["user:Agrendalath", "group:committers-frontend", "group:axim-engineering"],
+        }
+    )
+    monkeypatch.setattr(data, "load_snapshot", lambda: frame)
+
+    assert list(data.load_my_repos("agrendalath")["repo_name"]) == ["openedx/a"]
+    assert list(data.load_my_repos("committers-frontend")["repo_name"]) == ["openedx/b"]
+    assert data.load_my_repos("group").empty
+    assert data.load_my_repos("user").empty
 
 
 def test_load_my_repos_matches_maintainers_token(monkeypatch):

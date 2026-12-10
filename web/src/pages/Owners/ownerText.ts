@@ -3,6 +3,7 @@ import type { OwnersView, ReposView } from "../../data/schemas";
 
 export type OwnerRecord = OwnersView["records"][number];
 export type OwnerRepo = OwnersView["repos"][string][number];
+export type UnscoredOwnerRepo = OwnersView["unscored_repos"][string][number];
 export type GradeMix = OwnersView["grade_mix"][string];
 export type GroupName = keyof OwnersView["groups"];
 export type GroupRow = NonNullable<OwnersView["groups"][GroupName]>[number];
@@ -23,7 +24,7 @@ export const LOW_COVERAGE_WARNING =
 export const LOW_COVERAGE_PERCENT = 20;
 
 export const MY_REPOS_CAPTION =
-  "Matches GitHub handle against repo owner from repo_name and ownership/maintainer fields when available.";
+  "Matches a GitHub user or team name against each repository's owner and maintainer fields.";
 
 // Python renders a float through repr, so whole numbers keep their ".0".
 export function pythonFloat(value: number): string {
@@ -43,7 +44,8 @@ export function capitalize(text: string): string {
 }
 
 export function ownerSubtitle(owner: OwnerRecord): string {
-  return `${capitalize(owner.owner_type)} · ${owner.repo_count} repositories`;
+  const unscored = owner.unscored_count > 0 ? ` (${owner.unscored_count} not scored)` : "";
+  return `${capitalize(owner.owner_type)} · ${ownedRepoCount(owner)} repositories${unscored}`;
 }
 
 export function gradeMixCaption(mix: GradeMix): string {
@@ -64,4 +66,8 @@ export function reposForHandle(records: readonly HandleRepo[], handle: string): 
   return records
     .filter((record) => record.owner_handles.includes(handle))
     .sort((a, b) => b.score_composite - a.score_composite || byCodePoint(a.repo_name, b.repo_name));
+}
+
+export function ownedRepoCount(owner: OwnerRecord): number {
+  return owner.repo_count + owner.unscored_count;
 }

@@ -3,10 +3,11 @@ import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { Loading } from "../../components/Loading";
 import { RepoLink, splitRepoName } from "../../components/RepoName";
-import type { ViewName } from "../../data/schemas";
+import type { RepoDetailView, ViewName } from "../../data/schemas";
 import { useView, type ViewState } from "../../data/useView";
 import { usePageTitle } from "../../layout/pageTitle";
 import { SiteFreshnessBanner } from "../../layout/SiteFreshnessBanner";
+import { CatalogSection } from "./CatalogSection";
 import { RepoBody } from "./RepoBody";
 import { RepoPicker, useSelectedRepo } from "./RepoPicker";
 import { containingRepos, rankRepos } from "./repoRanking";
@@ -52,8 +53,30 @@ function Suggestions({ repos }: { repos: readonly string[] }) {
   );
 }
 
-function NotScored({ repo, names }: { repo: string; names: readonly string[] }) {
+type CatalogOnly = RepoDetailView["catalog_only"];
+
+export function catalogOnlyEntry(catalogOnly: CatalogOnly, requested: string): { repo: string; entry: CatalogOnly[string] } | null {
+  const wanted = requested.toLowerCase();
+  const repo = Object.keys(catalogOnly).find((name) => name.toLowerCase() === wanted);
+  return repo === undefined ? null : { repo, entry: catalogOnly[repo]! };
+}
+
+function NotScored({ repo, names, detail }: { repo: string; names: readonly string[]; detail: RepoDetailView }) {
   const suggestions = useMemo(() => suggestedRepos(names, repo), [names, repo]);
+  const catalogued = catalogOnlyEntry(detail.catalog_only, repo);
+  if (catalogued) {
+    return (
+      <>
+        <EmptyState
+          kind="info"
+          title={`${catalogued.repo} is not scored in this snapshot.`}
+          body="The repo health checks have no row for it, so only what its catalog-info.yaml declares is shown."
+          action={{ label: "Open on GitHub", href: `https://github.com/${catalogued.repo}` }}
+        />
+        <CatalogSection available entry={catalogued.entry} collectedAt={detail.catalog_collected_at} />
+      </>
+    );
+  }
   return (
     <>
       <EmptyState
@@ -84,7 +107,7 @@ function RepoDetailContent() {
       {record && entry && shown ? (
         <RepoBody repo={shown} record={record} detail={entry} detailView={detail.data} />
       ) : selected !== null && isUnscoredFullName(names, selected) ? (
-        <NotScored repo={selected} names={names} />
+        <NotScored repo={selected} names={names} detail={detail.data} />
       ) : (
         <EmptyState
           kind="info"

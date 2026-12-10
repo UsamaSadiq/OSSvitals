@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Repositories that have a `catalog-info.yaml` but no score (for Open edX, the `wg-*` working-group repos, `.github`, `edx-repo-health` and `webhook-test-repo`) now have a catalog page and an owner. `repo_detail.json` carries their catalog entries under `catalog_only`, and Repo Detail shows that entry under the "not scored" notice, matching the name case-insensitively. `owners.json` counts them per owner (`unscored_count`) and lists them under `unscored_repos`, outside the score columns, so an owner with only such repositories is listed with no average. The Owners page counts them under Repositories and lists them in a table of their own.
+
+### Fixed
+- My repos and the MCP `owner` filter no longer match every repository on the tenant's org name, or on `group` and `user`: `owner_handles` stops adding the repository's org and drops the kind and namespace of a `catalog-info.yaml` owner reference (`group:default/axim-admins` gives `axim-admins`). `load_my_repos` matches through `owner_handles`, so both agree. The My repos placeholder no longer suggests the org name, and its empty state says team members are not resolved.
+- No more links to backstage.openedx.org, which Open edX is retiring. Repo Detail, Components, Owners and At Risk link each repository's `catalog-info.yaml` on GitHub instead, and only when it has one: the dashboard builds `file_url` (components and repo detail) and `catalog_link` (owners and at risk) from the catalog snapshot, so the views stop carrying a `backstage_url` from older snapshots. The collector no longer publishes `backstage_url`, the `owner_unprefixed` label no longer names Backstage, and the `catalog_url_template` rule setting and the Open edX branding's catalog `name` and `browse_url` are gone. Without a catalog name, the copy that named one reads without it.
+
 ### Removed
 - The `sites/placeholder` "Coming soon" site and its `deploy-sites.yml` matrix entry. Its Worker, `ossvitals-placeholder`, is deleted with `npx wrangler delete`, since removing a route does not release a custom domain.
 
