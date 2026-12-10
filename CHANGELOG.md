@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- My repos and the MCP `owner` filter no longer match every repository on the tenant's org name, or on `group` and `user`: `owner_handles` stops adding the repository's org and drops the kind and namespace of a `catalog-info.yaml` owner reference (`group:default/axim-admins` gives `axim-admins`). `load_my_repos` matches through `owner_handles`, so both agree. The My repos placeholder no longer suggests the org name, and its empty state says team members are not resolved.
+
 ### Removed
 - The `sites/placeholder` "Coming soon" site and its `deploy-sites.yml` matrix entry. Its Worker, `ossvitals-placeholder`, is deleted with `npx wrangler delete`, since removing a route does not release a custom domain.
 

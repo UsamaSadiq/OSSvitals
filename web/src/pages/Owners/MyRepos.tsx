@@ -20,7 +20,7 @@ function HandleResults({ handle }: { handle: string }) {
       <EmptyState
         kind="info"
         title="No repositories matched that handle."
-        body="Ownership fields are largely unpopulated, so most repositories cannot be matched to anyone yet."
+        body="Only repositories whose owner fields name this user or team match. Team members are not resolved, so try your team name too."
       />
     );
   }
@@ -29,7 +29,6 @@ function HandleResults({ handle }: { handle: string }) {
 
 function HandleSearch() {
   const id = useId();
-  const { githubOrg } = useSiteMeta();
   const [handle, setHandle] = useState("");
   return (
     <>
@@ -40,7 +39,7 @@ function HandleSearch() {
           id={id}
           type="text"
           value={handle}
-          placeholder={`e.g. ${githubOrg ?? "my-org"}`}
+          placeholder="e.g. a GitHub username or team name"
           onChange={(event) => setHandle(event.target.value)}
         />
       </div>

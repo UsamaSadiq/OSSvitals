@@ -23,7 +23,7 @@ export const LOW_COVERAGE_WARNING =
 export const LOW_COVERAGE_PERCENT = 20;
 
 export const MY_REPOS_CAPTION =
-  "Matches GitHub handle against repo owner from repo_name and ownership/maintainer fields when available.";
+  "Matches a GitHub user or team name against each repository's owner and maintainer fields.";
 
 // Python renders a float through repr, so whole numbers keep their ".0".
 export function pythonFloat(value: number): string {

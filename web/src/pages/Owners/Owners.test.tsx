@@ -259,11 +259,11 @@ describe("Owners page", () => {
 
     expect(
       screen.getByText(
-        "Matches GitHub handle against repo owner from repo_name and ownership/maintainer fields when available.",
+        "Matches a GitHub user or team name against each repository's owner and maintainer fields.",
       ),
     ).toBeInTheDocument();
     const input = screen.getByRole("textbox", { name: "GitHub handle" });
-    expect(input).toHaveAttribute("placeholder", "e.g. openedx");
+    expect(input).toHaveAttribute("placeholder", "e.g. a GitHub username or team name");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
 
     await userEvent.type(input, "@Alice ");
@@ -277,7 +277,7 @@ describe("Owners page", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "GitHub handle" }), "nobody");
     const state = screen.getByText("No repositories matched that handle.");
     expect(state.closest(".empty-state")).toHaveTextContent(
-      "Ownership fields are largely unpopulated, so most repositories cannot be matched to anyone yet.",
+      "Only repositories whose owner fields name this user or team match. Team members are not resolved, so try your team name too.",
     );
   });
 

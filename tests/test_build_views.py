@@ -235,7 +235,7 @@ def test_repos_carry_category_stats_and_owner_handles(built):
     _, files = built
     record = files["repos.json"]["records"][0]
     assert all(len(stats) == 3 for stats in record["category_stats"].values())
-    assert record["repo_name"].split("/")[0] in record["owner_handles"]
+    assert not any(row["repo_name"].split("/")[0] in row["owner_handles"] for row in files["repos.json"]["records"])
 
 
 def test_meta_lists_activity_signals_with_a_format_kind(built):
