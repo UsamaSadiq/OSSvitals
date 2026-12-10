@@ -62,6 +62,8 @@ def test_catalog_detail_defaults_and_owner_link():
     assert (detail["type"], detail["lifecycle"], detail["release"], detail["interest"]) == (
         "not set", "not set", "no", "none listed",
     )
+    assert detail["file_url"] is None
+    assert catalog_detail({**entry, "repo_name": "o/x"}, {})["file_url"] == "https://github.com/o/x/blob/HEAD/catalog-info.yaml"
     assert owner_key_for_link({"owner_name": "x", "owner_kind": "unprefixed"}) is None
 
 

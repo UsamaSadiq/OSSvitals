@@ -21,7 +21,8 @@ FILE_URL = "https://github.com/{repo}/blob/HEAD/catalog-info.yaml"
 
 def file_url(entry: dict[str, Any]) -> str | None:
     """The repo's catalog-info.yaml on GitHub, or None when it has none."""
-    return FILE_URL.format(repo=entry[REPO_COL]) if entry.get("has_file") else None
+    repo = entry.get(REPO_COL)
+    return FILE_URL.format(repo=repo) if repo and entry.get("has_file") else None
 
 
 def file_urls(payload: dict[str, Any] | None) -> dict[str, str]:
