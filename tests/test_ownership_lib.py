@@ -119,3 +119,27 @@ def test_group_summary_buckets_blank_values_and_ranks_by_size():
         {"ownership.theme": "Unassigned", "repo_count": 1, "avg_score": 10.0, "d_or_f": 1},
     ]
     assert group_summary(frame, "missing").empty
+
+
+def test_unscored_repos_count_for_their_owner_without_touching_the_scores():
+    unscored = pd.DataFrame(
+        {
+            "repo_name": ["openedx/wg-data", "openedx/wg-devops"],
+            "ownership.owner_name": ["axim-engineering", "axim-admins"],
+            "ownership.owner_kind": ["group", "group"],
+            "ownership.lifecycle": ["production", "production"],
+            "ownership.release": [None, None],
+        }
+    )
+    summary = ownership.owner_summary(FRAME, unmaintained_group="", at_risk_repos=set(), unscored=unscored)
+    scored_only = ownership.owner_summary(FRAME, unmaintained_group="", at_risk_repos=set())
+
+    by_key = summary.set_index("owner_key")
+    before = scored_only.set_index("owner_key")
+    assert by_key.loc["axim-engineering", "unscored_count"] == 1
+    assert by_key.loc["axim-engineering", "repo_count"] == before.loc["axim-engineering", "repo_count"]
+    assert by_key.loc["axim-engineering", "avg_score"] == before.loc["axim-engineering", "avg_score"]
+    assert by_key.loc["axim-admins", "repo_count"] == 0
+    assert pd.isna(by_key.loc["axim-admins", "avg_score"])
+    assert by_key.loc["axim-admins", "owner_type"] == "team"
+    assert list(ownership.unscored_repos_for_owner(unscored, "AXIM-admins")["repo_name"]) == ["openedx/wg-devops"]

@@ -93,6 +93,7 @@ function detailView(entry: RepoEntry = repoEntry(), catalogAvailable = true): Re
     metadata: metadata("repo_detail"),
     catalog_available: catalogAvailable,
     catalog_collected_at: "2026-10-03T14:00:01.000711+00:00",
+    catalog_only: {},
     fix_prs_collected_at: null,
     repos: { [REPO]: entry, "openedx/beta": repoEntry({ catalog: null }) },
   };
@@ -956,5 +957,17 @@ describe("unscored repositories", () => {
     renderRoute("/repo_detail?repo=alp");
     expect(await screen.findByRole("heading", { level: 2, name: REPO })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Repository" })).toHaveValue("alp");
+  });
+
+  it("shows the catalog entry of a catalogued repository that is not scored", async () => {
+    const detail = { ...detailView(), catalog_only: { "openedx/wg-data": { ...CATALOG, description: "Data working group" } } };
+    setViews({ detail });
+    renderRoute("/repo_detail?repo=openedx%2FWG-Data");
+
+    expect(await screen.findByText("openedx/wg-data is not scored in this snapshot.")).toBeInTheDocument();
+    const catalog = screen.getByRole("region", { name: "Catalog" });
+    expect(within(catalog).getByText("Data working group")).toBeInTheDocument();
+    expect(within(catalog).getByRole("link", { name: "group:rg-mobile" })).toHaveAttribute("href", "/ownership_views?owner=rg-mobile");
+    expect(screen.queryByRole("navigation", { name: "Similar scored repositories" })).not.toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@ import type { OwnersView, ReposView } from "../../data/schemas";
 
 export type OwnerRecord = OwnersView["records"][number];
 export type OwnerRepo = OwnersView["repos"][string][number];
+export type UnscoredOwnerRepo = OwnersView["unscored_repos"][string][number];
 export type GradeMix = OwnersView["grade_mix"][string];
 export type GroupName = keyof OwnersView["groups"];
 export type GroupRow = NonNullable<OwnersView["groups"][GroupName]>[number];
@@ -43,7 +44,8 @@ export function capitalize(text: string): string {
 }
 
 export function ownerSubtitle(owner: OwnerRecord): string {
-  return `${capitalize(owner.owner_type)} · ${owner.repo_count} repositories`;
+  const unscored = owner.unscored_count > 0 ? ` (${owner.unscored_count} not scored)` : "";
+  return `${capitalize(owner.owner_type)} · ${ownedRepoCount(owner)} repositories${unscored}`;
 }
 
 export function gradeMixCaption(mix: GradeMix): string {
@@ -64,4 +66,8 @@ export function reposForHandle(records: readonly HandleRepo[], handle: string): 
   return records
     .filter((record) => record.owner_handles.includes(handle))
     .sort((a, b) => b.score_composite - a.score_composite || byCodePoint(a.repo_name, b.repo_name));
+}
+
+export function ownedRepoCount(owner: OwnerRecord): number {
+  return owner.repo_count + owner.unscored_count;
 }

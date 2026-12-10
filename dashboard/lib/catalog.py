@@ -31,6 +31,30 @@ def file_urls(payload: dict[str, Any] | None) -> dict[str, str]:
     return {entry[REPO_COL]: url for entry in payload["records"] if (url := file_url(entry))}
 
 
+def unscored_entries(payload: dict[str, Any] | None, scored_repos: set[str]) -> list[dict[str, Any]]:
+    """Records of repos that have a catalog-info.yaml but no row in the scored snapshot."""
+    if payload is None:
+        return []
+    return [entry for entry in payload["records"] if entry.get("has_file") and entry[REPO_COL] not in scored_repos]
+
+
+UNSCORED_OWNERSHIP_COLUMNS = {
+    "owner_name": "ownership.owner_name",
+    "owner_kind": "ownership.owner_kind",
+    "lifecycle": "ownership.lifecycle",
+    "release": "ownership.release",
+}
+
+
+def unscored_frame(payload: dict[str, Any] | None, scored_repos: set[str]) -> pd.DataFrame:
+    """``unscored_entries`` with their catalog fields under the scored snapshot's ``ownership.*`` names."""
+    rows = [
+        {REPO_COL: entry[REPO_COL], **{name: entry.get(field) for field, name in UNSCORED_OWNERSHIP_COLUMNS.items()}}
+        for entry in unscored_entries(payload, scored_repos)
+    ]
+    return pd.DataFrame(rows, columns=[REPO_COL, *UNSCORED_OWNERSHIP_COLUMNS.values()])
+
+
 def legend(payload: dict[str, Any]) -> dict[str, dict[str, str]]:
     return payload["metadata"].get("findings") or {}
 

@@ -30,6 +30,7 @@ function ownerRecord(owner: string, overrides: Partial<OwnerRecord> = {}): Owner
     avg_score: 61.25,
     d_or_f: 1,
     at_risk: 0,
+    unscored_count: 0,
     ...overrides,
   };
 }
@@ -71,6 +72,7 @@ function ownersFixture(overrides: Partial<OwnersView> = {}): OwnersView {
       ],
       "solo-dev": [],
     },
+    unscored_repos: {},
     ...overrides,
   };
 }
@@ -188,6 +190,31 @@ describe("Owners page", () => {
     );
     expect(within(repos).getByText("30.8")).toBeInTheDocument();
     expect(within(repos).getByText("teak")).toBeInTheDocument();
+  });
+
+  it("lists catalogued repositories that are not scored, even for an owner with no scored ones", async () => {
+    setViews(
+      ownersFixture({
+        records: [ownerRecord("wg-admins", { repo_count: 0, avg_score: null, d_or_f: 0, unscored_count: 2 })],
+        grade_mix: { "wg-admins": { A: 0, B: 0, C: 0, D: 0, F: 0 } },
+        repos: { "wg-admins": [] },
+        unscored_repos: {
+          "wg-admins": [
+            { repo_name: "openedx/wg-data", lifecycle: "production", release: null, catalog_link: "https://github.com/openedx/wg-data/blob/HEAD/catalog-info.yaml" },
+            { repo_name: "openedx/wg-devops", lifecycle: "production", release: null, catalog_link: "https://github.com/openedx/wg-devops/blob/HEAD/catalog-info.yaml" },
+          ],
+        },
+      }),
+    );
+    renderRoute("/ownership_views?owner=wg-admins");
+
+    const panel = (await screen.findByRole("heading", { level: 2, name: "wg-admins" })).closest("section") as HTMLElement;
+    expect(within(panel).getByText("Team · 2 repositories (2 not scored)")).toBeInTheDocument();
+    expect(within(panel).getByRole("group", { name: "Average score" })).toHaveTextContent("n/a");
+    expect(within(panel).queryByRole("table", { name: "Repositories owned by wg-admins" })).not.toBeInTheDocument();
+    const unscored = within(panel).getByRole("table", { name: "Catalogued repositories owned by wg-admins that are not scored" });
+    expect(linkTexts(unscored)).toEqual(["openedx/wg-data", "openedx/wg-devops"]);
+    expect(within(unscored).getByRole("link", { name: "openedx/wg-data" })).toHaveAttribute("href", "/repo_detail?repo=openedx%2Fwg-data");
   });
 
   it("omits the at-risk link when the owner has none", async () => {

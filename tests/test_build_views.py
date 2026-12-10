@@ -518,3 +518,22 @@ def test_owner_and_at_risk_catalog_links_point_at_the_file_or_stay_blank():
 
     assert links == ["https://github.com/openedx/a/blob/HEAD/catalog-info.yaml", "", ""]
     assert list(_catalog_links(SimpleNamespace(maintenance={}), frame)) == ["", "", ""]
+
+
+def test_catalogued_repos_without_a_score_get_a_catalog_entry_and_count_for_their_owner(built):
+    data, files = built
+    payload = json.loads((FIXTURE_DIR / "maintenance" / "catalog.json").read_text(encoding="utf-8"))
+    scored = set(data.scored["repo_name"])
+    unscored = [entry for entry in payload["records"] if entry.get("has_file") and entry["repo_name"] not in scored]
+    assert unscored, "the fixture needs a catalogued repo without a score"
+
+    detail = files["repo_detail.json"]
+    assert set(detail["catalog_only"]) == {entry["repo_name"] for entry in unscored}
+    assert not set(detail["catalog_only"]) & set(detail["repos"])
+    assert all(entry["file_url"] for entry in detail["catalog_only"].values())
+
+    owners = files["owners.json"]
+    owned = [entry for entry in unscored if entry.get("owner_name")]
+    assert sum(record["unscored_count"] for record in owners["records"]) == len(owned)
+    listed = {row["repo_name"] for rows in owners["unscored_repos"].values() for row in rows}
+    assert listed == {entry["repo_name"] for entry in owned}

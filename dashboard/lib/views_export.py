@@ -42,6 +42,7 @@ from dashboard.lib.ownership import (
     owner_summary,
     ownership_coverage,
     repos_for_owner,
+    unscored_repos_for_owner,
 )
 from dashboard.lib.proposed_scoring import grade_changes, grade_migration, swap_rows
 from dashboard.lib.redaction import DEFAULT_REPLACEMENT, compile_patterns, redact
@@ -309,9 +310,13 @@ def build_owners(ctx: BuildContext) -> dict[str, Any]:
     rule = {**DEFAULT_RULE, **_stewardship_rule(ctx)}
     risky, _, _ = _at_risk(ctx)
     at_risk = set(risky.get(REPO_COL, []))
-    summary = owner_summary(scored, unmaintained_group=rule["unmaintained_group"], at_risk_repos=at_risk)
+    unscored = catalog.unscored_frame(ctx.maintenance.get(catalog.CATALOG_FILE), set(scored[REPO_COL]))
+    summary = owner_summary(
+        scored, unmaintained_group=rule["unmaintained_group"], at_risk_repos=at_risk, unscored=unscored
+    )
     keys = sorted(summary[OWNER_KEY]) if not summary.empty else []
     owned = {key: repos_for_owner(scored, key) for key in keys}
+    unscored_owned = {key: unscored_repos_for_owner(unscored, key) for key in keys}
     return envelope(
         ctx,
         "catalog-info.yaml owners",
@@ -326,6 +331,11 @@ def build_owners(ctx: BuildContext) -> dict[str, Any]:
         repos={
             key: records(frame.assign(catalog_link=_catalog_links(ctx, frame)))
             for key, frame in owned.items()
+        },
+        unscored_repos={
+            key: records(frame.assign(catalog_link=_catalog_links(ctx, frame)))
+            for key, frame in unscored_owned.items()
+            if not frame.empty
         },
     )
 
