@@ -1,11 +1,11 @@
 # Versions
 
-Generated 2026-12-10. Generated from public GitHub data. "Latest release" is the newest stable tag we cut from the production branch; it is what source is published, not what any server is running.
+Generated 2026-12-11. Generated from public GitHub data. "Latest release" is the newest stable tag we cut from the production branch; it is what source is published, not what any server is running.
 
 | App | Latest release | Upstream release | Licence | Status |
 |---|---|---|---|---|
 | buzz | v26.11.0 | desktop-v0.5.30 | Apache-2.0 | in-sync |
-| buzz-app | v0.7.3 | v1.0.14 | Apache-2.0 | stale |
+| buzz-app | v0.7.3 | v1.0.15 | Apache-2.0 | stale |
 | chatwoot | v26.11.3 | v4.20.3 | MIT | in-sync |
 | crm | – | v16.8.0 | AGPL-3.0 | lagging |
 | erpnext | v26.11.3 | v16.63.0 | GPL-3.0 | critical |
