@@ -11,7 +11,7 @@ import re
 import subprocess
 import time
 from functools import lru_cache
-from typing import Any
+from typing import Any, Collection, Iterable
 from urllib.parse import quote
 
 import requests
@@ -194,6 +194,42 @@ def org_repos(org: str, *, include_archived: bool = False) -> list[dict[str, Any
     return [repo for page in pages for repo in page if include_archived or not repo.get("archived")]
 
 
+def named_repos(owner: str, names: Iterable[str], *, include_archived: bool = False) -> list[dict[str, Any]]:
+    """The named repositories of ``owner``, a user or an org, one lookup each: the way to read a personal account,
+    whose other repositories must stay out. A missing name is left out, and so is a renamed one (GitHub answers with
+    the new name), with a warning, so the caller can name what to fix instead of tracking a repo nobody listed."""
+    found: list[dict[str, Any]] = []
+    for name in names:
+        repo = api_optional(f"repos/{segment(owner)}/{segment(name)}")
+        if repo is None:
+            continue
+        if str(repo.get("full_name", "")).lower() != f"{owner}/{name}".lower():
+            print(f"::warning::{owner}/{name} now redirects to {repo.get('full_name')}; update include_repos.")
+            continue
+        if include_archived or not repo.get("archived"):
+            found.append(repo)
+    return found
+
+
+def tenant_repos(owner: str, include_repos: Collection[str] = ()) -> list[dict[str, Any]]:
+    """The unarchived repositories a tenant reads: the ones its config names, or every repository of its org."""
+    return named_repos(owner, sorted(include_repos)) if include_repos else org_repos(owner)
+
+
+def search_scope(owner: str, repos: Collection[str] = ()) -> str:
+    """Search qualifiers for a tenant: one ``repo:`` per named repository, else the whole org. GitHub does not count
+    qualifiers towards its 256-character query limit."""
+    if repos:
+        return " ".join(f"repo:{owner}/{name}" for name in sorted(repos))
+    return f"org:{owner}"
+
+
+def _owner_flags(owner: str, repos: Collection[str]) -> list[str]:
+    if repos:
+        return [flag for name in sorted(repos) for flag in ("--repo", f"{owner}/{name}")]
+    return ["--owner", owner]
+
+
 def labelled_issues(full_name: str, label: str) -> list[dict[str, Any]]:
     """Every issue, open or closed, with ``label``; pull requests left out."""
     pages = gh_json("api", f"repos/{quoted_path(full_name)}/issues?labels={segment(label)}&state=all&per_page=100", "--paginate", "--slurp")
@@ -259,18 +295,18 @@ def raw_text(full_name: str, ref: str, path: str) -> str | None:
     raise RuntimeError(f"raw fetch of {full_name}/{ref}/{path} failed")
 
 
-def search_open_prs(org: str, term: str) -> list[dict[str, Any]]:
+def search_open_prs(org: str, term: str, repos: Collection[str] = ()) -> list[dict[str, Any]]:
     time.sleep(SEARCH_PAUSE_SECONDS)
     return gh_json(
-        "search", "prs", "--owner", org, "--state", "open", "--limit", "1000",
+        "search", "prs", *_owner_flags(org, repos), "--state", "open", "--limit", "1000",
         "--json", "repository,title,url,createdAt", "--", f"{term} in:title",
     ) or []
 
 
-def search_open_prs_by_author(org: str, author: str, title: str) -> list[dict[str, Any]]:
+def search_open_prs_by_author(org: str, author: str, title: str, repos: Collection[str] = ()) -> list[dict[str, Any]]:
     time.sleep(SEARCH_PAUSE_SECONDS)
     return gh_json(
-        "search", "prs", "--owner", org, "--state", "open", "--author", author, "--limit", "1000",
+        "search", "prs", *_owner_flags(org, repos), "--state", "open", "--author", author, "--limit", "1000",
         "--json", "repository,title,url,number,createdAt", "--", f"{_search_words(title)} in:title",
     ) or []
 
@@ -283,9 +319,9 @@ MARKER_PR_QUERY = (
 MARKER_PAGE_LIMIT = 10
 
 
-def search_open_prs_by_body(org: str, search: str) -> list[dict[str, Any]]:
-    """Open PRs in ``org`` matching a body search, with draft state and base/head repos."""
-    query = f"{search} org:{org}"
+def search_open_prs_by_body(org: str, search: str, repos: Collection[str] = ()) -> list[dict[str, Any]]:
+    """Open PRs in ``org`` (or only its named ``repos``) matching a body search, with draft state and base/head repos."""
+    query = f"{search} {search_scope(org, repos)}"
     nodes: list[dict[str, Any]] = []
     after: str | None = None
     for _ in range(MARKER_PAGE_LIMIT):

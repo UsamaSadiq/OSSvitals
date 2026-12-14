@@ -6,6 +6,7 @@ from urllib.parse import quote_plus
 from typing import Any, Callable, Sequence
 
 from collectors.activity.pulls import is_maintainer_reply, login_of
+from collectors.github import search_scope
 from collectors.health.automation import Automation
 from collectors.health.source import gh_graphql
 from collectors.health.timing import parse_github_dt
@@ -43,13 +44,14 @@ def without_handles(title: str) -> str:
     return HANDLE.sub("@…", title)
 
 
-def search_query(owner: str, labels: Sequence[str]) -> str:
+def search_query(owner: str, labels: Sequence[str], repos: Sequence[str] = ()) -> str:
+    """The whole org's issues, or only the named ``repos`` of a tenant that lists them (a personal account always does)."""
     quoted = ",".join(f'"{label}"' for label in labels)
-    return f"org:{owner} is:issue is:open label:{quoted} sort:created-desc"
+    return f"{search_scope(owner, repos)} is:issue is:open label:{quoted} sort:created-desc"
 
 
-def search_url(owner: str, labels: Sequence[str]) -> str:
-    return f"https://github.com/search?type=issues&q={quote_plus(search_query(owner, labels))}"
+def search_url(owner: str, labels: Sequence[str], repos: Sequence[str] = ()) -> str:
+    return f"https://github.com/search?type=issues&q={quote_plus(search_query(owner, labels, repos))}"
 
 
 def _matched_labels(node: dict[str, Any], wanted: Sequence[str]) -> list[str]:
@@ -106,14 +108,18 @@ def collect(
     automation: Automation,
     maintainers: frozenset[str],
     run: Run = gh_graphql,
+    search_repos: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Newest first, kept to the repos the dashboard tracks; ``truncated`` when the org has more than were read."""
+    """Newest first, kept to the repos the dashboard tracks; ``truncated`` when the org has more than were read.
+    ``search_repos`` narrows the search itself to those repos, for a tenant that names its repos: an empty list
+    searches nothing, since the whole-org search it would fall back to may not even exist for a personal account."""
     tracked = {f"{owner}/{name}".lower() for name in repos}
-    nodes, count = _search(search_query(owner, labels), run)
+    scoped = sorted(search_repos or ())
+    nodes, count = ([], 0) if search_repos is not None and not scoped else _search(search_query(owner, labels, scoped), run)
     parsed = (invite(node, labels, automation, maintainers) for node in nodes)
     return {
         "labels": list(labels),
         "issues": [item for item in parsed if item is not None and item["repo"].lower() in tracked],
         "truncated": count > len(nodes),
-        "search_url": search_url(owner, labels),
+        "search_url": search_url(owner, labels, scoped),
     }

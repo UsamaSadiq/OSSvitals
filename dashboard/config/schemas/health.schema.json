@@ -114,6 +114,7 @@
       "required": [
         "collect",
         "exclude_repos",
+        "include_repos",
         "include_forks",
         "include_archived",
         "young_repo_days",
@@ -130,6 +131,14 @@
           "items": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "include_repos": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+$"
           }
         },
         "include_forks": {

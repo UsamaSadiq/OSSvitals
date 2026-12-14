@@ -52,6 +52,10 @@ page_collectors:
 snapshot:
   collect: false
   exclude_repos: [".github"]
+  # Only these repositories, by name without the owner. Empty tracks every public repository of the org. Required
+  # when github_org is a personal account, whose other repositories must stay out: the collectors refuse a user
+  # account without it, and stop when a named repository is missing (renamed, deleted or made private).
+  include_repos: []
   include_forks: false
   include_archived: false
   # A repo younger than this with no release tag yet is left unmeasured instead of scored as never releasing.

@@ -136,15 +136,15 @@ def _collect(tmp_path):
 def test_the_collector_publishes_records_and_sections(tmp_path, necoz_org, monkeypatch):
     seen = {}
 
-    def fake(owner, repos, labels, automation, maintainers):
-        seen.update(repos=repos, labels=labels)
+    def fake(owner, repos, labels, automation, maintainers, search_repos=None):
+        seen.update(repos=repos, labels=labels, search_repos=search_repos)
         return {"labels": list(labels), "issues": [invites.invite(issue(1), labels, AUTOMATION, frozenset())], "truncated": False, "search_url": "https://github.com/search?q=x"}
 
     monkeypatch.setattr(collect_maintenance.invite_issues, "collect", fake)
     monkeypatch.setattr(collect_maintenance, "redact_for_org", lambda value, org: value.replace("client-acme", "[redacted]"))
     assert _collect(tmp_path) == 0
     published = json.loads((tmp_path / collect_maintenance.INVITES_FILE).read_text(encoding="utf-8"))
-    assert seen == {"repos": ["a"], "labels": LABELS}
+    assert seen == {"repos": ["a"], "labels": LABELS, "search_repos": None}
     assert [row["number"] for row in published["records"]] == [1]
     assert published["metadata"]["labels"] == list(LABELS) and published["metadata"]["truncated"] is False
     assert published["metadata"]["collector_version"] == invites.VERSION
@@ -176,3 +176,40 @@ def test_an_issue_repeated_across_pages_is_kept_once():
 
     found = invites.collect("necoz-oss", ["a"], LABELS, AUTOMATION, frozenset(), run=run)
     assert [item["number"] for item in found["issues"]] == [1, 2, 3]
+
+
+def test_search_query_names_the_repos_of_a_tenant_that_lists_them():
+    query = invites.search_query("bee", LABELS, ["hive", "wax"])
+    assert query.startswith("repo:bee/hive repo:bee/wax is:issue") and "org:" not in query
+    assert "repo%3Abee%2Fhive" in invites.search_url("bee", LABELS, ["hive"])
+
+
+def test_named_repos_narrow_the_search_itself():
+    run, calls = run_returning(issue(repo="bee/hive"))
+    found = invites.collect("bee", ["hive"], LABELS, AUTOMATION, frozenset(), run=run, search_repos=["hive"])
+    assert calls[0]["q"].startswith("repo:bee/hive ")
+    assert [item["repo"] for item in found["issues"]] == ["bee/hive"]
+    assert "repo%3Abee%2Fhive" in found["search_url"]
+
+
+def test_an_empty_list_of_named_repos_searches_nothing():
+    run, calls = run_returning(issue(repo="bee/hive"))
+    found = invites.collect("bee", [], LABELS, AUTOMATION, frozenset(), run=run, search_repos=[])
+    assert calls == [] and found["issues"] == [] and found["truncated"] is False
+
+
+def test_the_collector_searches_only_named_repos_it_may_show(tmp_path, necoz_org, monkeypatch):
+    """A redacted repo stays out of the search too: the published search link would otherwise name it."""
+    seen = {}
+
+    def fake(owner, repos, labels, automation, maintainers, search_repos=None):
+        seen.update(repos=repos, search_repos=search_repos)
+        return {"labels": list(labels), "issues": [], "truncated": False, "search_url": "https://github.com/search?q=x"}
+
+    settings = collect_maintenance.load_settings("necoz")
+    named = {**settings, "snapshot": {**settings["snapshot"], "include_repos": ["a", "client-acme"]}}
+    monkeypatch.setattr(collect_maintenance, "load_settings", lambda org: named)
+    monkeypatch.setattr(collect_maintenance.invite_issues, "collect", fake)
+    monkeypatch.setattr(collect_maintenance, "redact_for_org", lambda value, org: value.replace("client-acme", "[redacted]"))
+    assert _collect(tmp_path) == 0
+    assert seen == {"repos": ["a"], "search_repos": ["a"]}
