@@ -184,3 +184,14 @@ def test_a_page_not_everyone_can_open_is_not_a_home(home):
 def test_every_maintainer_only_page_is_unfit_as_a_home():
     maintainer_only = set(re.findall(r'path: "(/[^"]*)"[^}]*maintainerOnly: true', CATALOG.read_text(encoding="utf-8")))
     assert maintainer_only and maintainer_only <= UNFIT_HOMES
+
+
+@pytest.mark.parametrize("name", ["bee/hive", "https://github.com/bee/hive", ""])
+def test_include_repos_takes_bare_repository_names(name):
+    with pytest.raises(ValidationError):
+        build_settings(_defaults(), {"snapshot": {"include_repos": [name]}})
+
+
+def test_include_repos_accepts_github_names():
+    names = ["BeeEngine-V2.5.0", "bee_ladybug", ".github"]
+    assert build_settings(_defaults(), {"snapshot": {"include_repos": names}})["snapshot"]["include_repos"] == names

@@ -94,6 +94,11 @@ Records = list[dict[str, Any]]
 class Target:
     org: str
     github_org: str
+    # The repositories health.yaml snapshot.include_repos names; empty means every repository of the org.
+    include_repos: frozenset[str] = frozenset()
+
+    def names(self, name: str) -> bool:
+        return not self.include_repos or name.lower() in {repo.lower() for repo in self.include_repos}
 
 
 @dataclass(frozen=True)
@@ -109,7 +114,11 @@ class Scope:
 
 
 def _target(org: str) -> Target:
-    return Target(org=org, github_org=get_config("data_source", org).get("github_org", org))
+    return Target(
+        org=org,
+        github_org=get_config("data_source", org).get("github_org", org),
+        include_repos=SnapshotSettings.from_config(load_settings(org)).include_repos,
+    )
 
 
 def _parse_args() -> argparse.Namespace:
@@ -164,7 +173,7 @@ def _publish(
 
 
 def _org_repos(scope: Scope, target: Target) -> list[dict]:
-    return [repo for repo in github.org_repos(target.github_org) if scope.includes(repo["name"])]
+    return [repo for repo in github.tenant_repos(target.github_org, target.include_repos) if scope.includes(repo["name"])]
 
 
 def collect_upgrade_jobs(out_dir: Path, scope: Scope, target: Target) -> int:
@@ -220,7 +229,7 @@ def collect_waves(out_dir: Path, scope: Scope, target: Target) -> int:
         return 1
     trees = _repo_trees(repos)
     for wave_id, wave in get_config("waves", target.org).get("waves", {}).items():
-        prs = [pr for term in wave["pull_requests"]["search_terms"] for pr in github.search_open_prs(target.github_org, term)]
+        prs = [pr for term in wave["pull_requests"]["search_terms"] for pr in github.search_open_prs(target.github_org, term, target.include_repos)]
         open_prs = waves.matching_prs(prs, wave)
         contents = _wave_contents(repos, trees, wave)
         fresh = [
@@ -270,7 +279,7 @@ def collect_campaigns(out_dir: Path, scope: Scope, target: Target) -> int:
         print("No repositories found; not writing campaigns.")
         return 1
     for campaign_id, campaign in get_config("campaigns", target.org).get("campaigns", {}).items():
-        prs = [pr for term in campaign["pull_requests"]["search_terms"] for pr in github.search_open_prs(target.github_org, term)]
+        prs = [pr for term in campaign["pull_requests"]["search_terms"] for pr in github.search_open_prs(target.github_org, term, target.include_repos)]
         open_prs = campaigns.matching_prs(prs, campaign)
         fresh = [
             campaigns.repo_status(name, repo_pins, campaign, open_prs.get(name), now=generated_at)
@@ -300,9 +309,12 @@ def collect_redundant_prs(out_dir: Path, scope: Scope, target: Target) -> int:
     found, checked = [], 0
     for campaign_id, campaign in get_config("campaign_supersession", target.org).get("campaigns", {}).items():
         bot_prs = [
-            pr for pr in github.search_open_prs_by_author(target.github_org, campaign["bot_author"], campaign["bot_title_prefix"])
+            pr for pr in github.search_open_prs_by_author(
+                target.github_org, campaign["bot_author"], campaign["bot_title_prefix"], target.include_repos
+            )
             if pr["title"].startswith(campaign["bot_title_prefix"])
-            and scope.includes(pr["repository"]["nameWithOwner"].split("/", 1)[1])
+            and scope.includes(name := pr["repository"]["nameWithOwner"].split("/", 1)[1])
+            and target.names(name)
         ]
         checked += len(bot_prs)
         for bot_pr in bot_prs:
@@ -384,8 +396,11 @@ def collect_catalog(out_dir: Path, scope: Scope, target: Target) -> int:
 
 def collect_fix_prs(out_dir: Path, scope: Scope, target: Target) -> int:
     generated_at = now_utc()
-    hits = github.search_open_prs_by_body(target.github_org, fix_prs.MARKER_SEARCH)
-    found = [entry for entry in fix_prs.records(hits) if scope.includes(entry["repo_name"].split("/", 1)[1])]
+    hits = github.search_open_prs_by_body(target.github_org, fix_prs.MARKER_SEARCH, target.include_repos)
+    found = [
+        entry for entry in fix_prs.records(hits)
+        if scope.includes(name := entry["repo_name"].split("/", 1)[1]) and target.names(name)
+    ]
     final = _publish(
         out_dir / FIX_PRS_FILE,
         found,
@@ -898,7 +913,9 @@ def collect_invites(out_dir: Path, scope: Scope, target: Target) -> int:
     try:
         repos = sorted(repo["name"] for repo in _org_repos(scope, target) if tracked.tracks(repo))
         shown = [name for name in repos if redact_for_org(f"{target.github_org}/{name}", target.org) == f"{target.github_org}/{name}"]
-        found = invite_issues.collect(target.github_org, shown, labels, tracked.automation, maintainers)
+        found = invite_issues.collect(
+            target.github_org, shown, labels, tracked.automation, maintainers, search_repos=shown if tracked.include_repos else None
+        )
     except Exception as error:  # noqa: BLE001 - any failure keeps the published file so the other collectors still publish
         print(f"::warning::Invites: {public_message(error)}; kept the published file.")
         return 0

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Callable, Protocol
+from typing import Any, Callable, Collection, Protocol
 
 from collectors import github
 from collectors.health import queries
@@ -15,6 +15,9 @@ class NotAnOrganization(ValueError):
     pass
 
 
+ListNamed = Callable[[str, Collection[str]], list[dict[str, Any]]]
+
+
 def gh_graphql(query: str, variables: dict[str, str]) -> dict[str, Any]:
     args = ["api", "graphql", "-f", f"query={query}"]
     for key, value in variables.items():
@@ -25,6 +28,7 @@ def gh_graphql(query: str, variables: dict[str, str]) -> dict[str, Any]:
 class Source(Protocol):
     def require_organization(self, login: str) -> None: ...
     def repositories(self, org: str) -> list[dict[str, Any]]: ...
+    def named_repositories(self, owner: str, names: Collection[str]) -> list[dict[str, Any]]: ...
     def repository(self, owner: str, name: str) -> dict[str, Any] | None: ...
     def text(self, owner: str, name: str, expression: str) -> str | None: ...
     def tree(self, owner: str, name: str, expression: str) -> frozenset[str]: ...
@@ -33,9 +37,12 @@ class Source(Protocol):
 
 
 class GitHubSource:
-    def __init__(self, run: Run = gh_graphql, list_repos: Callable[[str], list[dict[str, Any]]] | None = None) -> None:
+    def __init__(
+        self, run: Run = gh_graphql, list_repos: Callable[[str], list[dict[str, Any]]] | None = None, list_named: ListNamed | None = None
+    ) -> None:
         self._run = run
         self._list_repos = list_repos or (lambda org: github.org_repos(org, include_archived=True))
+        self._list_named = list_named or (lambda owner, names: github.named_repos(owner, sorted(names), include_archived=True))
 
     def require_organization(self, login: str) -> None:
         """A user account that happens to share a tenant's name must never be collected in its place."""
@@ -45,6 +52,9 @@ class GitHubSource:
 
     def repositories(self, org: str) -> list[dict[str, Any]]:
         return self._list_repos(org)
+
+    def named_repositories(self, owner: str, names: Collection[str]) -> list[dict[str, Any]]:
+        return self._list_named(owner, names)
 
     def repository(self, owner: str, name: str) -> dict[str, Any] | None:
         return self._run(queries.REPOSITORY, {"owner": owner, "name": name}).get("repository")

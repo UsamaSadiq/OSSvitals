@@ -15,6 +15,11 @@ logger = logging.getLogger(__name__)
 ORG_DEFAULTS_REPO = ".github"
 
 
+class MissingRepositories(ValueError):
+    """A repository the tenant names is gone. Collecting without it would drop it from the history and every view
+    while the config still promises it, so the run stops and says which name to fix."""
+
+
 def org_community_files(source: Source, org: str, repo_names: set[str]) -> frozenset[str]:
     """Community files an org's public .github repository provides as defaults for every repository without its own."""
     if ORG_DEFAULTS_REPO not in repo_names:
@@ -46,9 +51,22 @@ def _build_or_skip(builder: RowBuilder, org: str, name: str) -> dict[str, Any] |
     return row
 
 
+def listed_repositories(source: Source, github_org: str, settings: SnapshotSettings) -> list[dict[str, Any]]:
+    """Every repository of an org, or only the ones ``include_repos`` names. Naming them is what lets a personal
+    account in: its owner chose those repos, so a user that merely shares a tenant's name is never collected."""
+    if not settings.include_repos:
+        source.require_organization(github_org)
+        return source.repositories(github_org)
+    # The account's .github repository, when it has one, supplies community files to the named repos as it does for an org.
+    listed = source.named_repositories(github_org, settings.include_repos | {ORG_DEFAULTS_REPO})
+    missing = settings.missing_repos(listed)
+    if missing:
+        raise MissingRepositories(f"{github_org} has no public {', '.join(missing)}; fix snapshot.include_repos")
+    return listed
+
+
 def collect_org(source: Source, github_org: str, settings: SnapshotSettings, now: datetime) -> list[dict[str, Any]]:
-    source.require_organization(github_org)
-    listed = source.repositories(github_org)
+    listed = listed_repositories(source, github_org, settings)
     public_names = {repo["name"] for repo in listed if not repo.get("private")}
     tracked = sorted(repo["name"] for repo in listed if settings.tracks(repo))
     builder = RowBuilder(source, settings, now, link_checker(settings), org_community_files(source, github_org, public_names))

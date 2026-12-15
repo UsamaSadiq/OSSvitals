@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 import pandas as pd
 import pytest
 
-from collectors.health.collect import collect_org
+from collectors.health.collect import MissingRepositories, collect_org
 from collectors.health.settings import SnapshotSettings
 from collectors.health.snapshot import merged_history, write_snapshot
 from collectors.health.source import GitHubSource, NotAnOrganization
@@ -53,6 +53,11 @@ class FakeSource:
             {"name": "gone", "fork": False, "archived": False},
         ]
 
+    def named_repositories(self, owner, names):
+        self.named = sorted(names)
+        wanted = {name.lower() for name in names}
+        return [repo for repo in self.repositories(owner) if repo["name"].lower() in wanted]
+
     def repository(self, owner, name):
         if name == self.broken_repo:
             raise RuntimeError(self.repo_error)
@@ -95,6 +100,41 @@ def test_a_failing_signal_leaves_its_columns_blank_and_keeps_the_row():
 def test_a_user_account_is_refused():
     with pytest.raises(NotAnOrganization):
         collect_org(FakeSource(owner_type="User"), "acme", SETTINGS, NOW)
+
+
+def only(*names):
+    return SnapshotSettings.from_config({"snapshot": {"include_repos": list(names), "link_check": {"enabled": False}}})
+
+
+def test_a_user_account_is_collected_when_its_repos_are_named():
+    source = FakeSource(owner_type="User")
+    rows = collect_org(source, "acme", only("Kit"), NOW)
+    assert [row["repo_name"] for row in rows] == ["acme/kit"]
+    # Only the named repos are looked up, plus .github, whose community files still count as the account's defaults.
+    assert source.named == [".github", "Kit"]
+    assert rows[0]["exists.SECURITY.md"] is True
+
+
+def test_an_org_can_name_its_repos_too():
+    source = FakeSource()
+    assert [row["repo_name"] for row in collect_org(source, "acme", only("kit"), NOW)] == ["acme/kit"]
+    assert source.named == [".github", "kit"]
+
+
+def test_a_named_repo_that_is_missing_stops_the_run():
+    with pytest.raises(MissingRepositories, match="renamed-away, secret"):
+        collect_org(FakeSource(owner_type="User"), "acme", only("kit", "secret", "renamed-away"), NOW)
+
+
+def test_include_repos_matches_names_case_insensitively():
+    settings = only("BeeSchool")
+    assert settings.tracks({"name": "beeschool"})
+    assert not settings.tracks({"name": "BeeEngine"})
+    assert settings.missing_repos([{"name": "beeschool"}]) == []
+
+
+def test_an_empty_include_list_tracks_every_repo():
+    assert SnapshotSettings.from_config({"snapshot": {"include_repos": []}}).tracks({"name": "anything"})
 
 
 def test_github_source_checks_the_owner_type():

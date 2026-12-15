@@ -1,5 +1,5 @@
 name: Request a dashboard
-description: Ask for an OSSvitals dashboard for an open-source organization.
+description: Ask for an OSSvitals dashboard for an open-source organization or a personal account's projects.
 title: "[dashboard] "
 labels: ["enhancement"]
 body:
@@ -10,8 +10,8 @@ body:
   - type: input
     id: org
     attributes:
-      label: GitHub organization
-      description: Link to the organization, for example https://github.com/openedx.
+      label: GitHub organization or account
+      description: Link to the organization, for example https://github.com/openedx. A personal account works too, with the repositories listed below.
     validations:
       required: true
   - type: dropdown
@@ -28,7 +28,7 @@ body:
     id: scope
     attributes:
       label: Repositories in scope
-      description: All public repositories, a topic or team, or a list. Say which ones to leave out.
+      description: All public repositories, a topic or team, or a list. Say which ones to leave out. For a personal account, list the repositories by name.
     validations:
       required: true
   - type: input
