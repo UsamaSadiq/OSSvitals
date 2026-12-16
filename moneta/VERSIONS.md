@@ -10,7 +10,7 @@ Generated 2026-12-16. Generated from public GitHub data. "Latest release" is the
 | crm | – | v16.9.0 | AGPL-3.0 | lagging |
 | erpnext | v26.11.3 | v16.63.0 | GPL-3.0 | critical |
 | frappe | v16.53.0 | v16.66.0 | MIT | critical |
-| hrms | – | v16.60.3 | GPL-3.0 | lagging |
+| hrms | – | v16.61.0 | GPL-3.0 | lagging |
 | mautic | v26.11.3 | 7.3.0 | GPL-3.0-or-later | lagging |
 | open-notebook | v1.8.5 | v1.16.0 | MIT | in-sync |
 | outline | v26.12.0 | v1.13.0 | BUSL-1.1 | in-sync |
@@ -18,9 +18,9 @@ Generated 2026-12-16. Generated from public GitHub data. "Latest release" is the
 | penpot | v26.11.3 | 2.20.0 | MPL-2.0 | lagging |
 | plane | v26.12.0 | v1.5.2 | AGPL-3.0 | in-sync |
 | plane-mcp-server | v26.12.1 | v0.3.7 | MIT | in-sync |
-| presenton | 0.5.10 | v0.9.12-beta | Apache-2.0 | in-sync |
+| presenton | 0.5.10 | v0.9.13-beta | Apache-2.0 | in-sync |
 | raven | – | v3.2.0 | AGPL-3.0 | in-sync |
-| twenty | v26.11.4 | twenty/v2.70.0 | AGPL-3.0 | lagging |
+| twenty | v26.11.4 | twenty/v2.71.0 | AGPL-3.0 | lagging |
 | zammad | v26.12.0 | 7.3.1 | AGPL-3.0 | critical |
 | zammad-mcp-server | v26.12.0 | – | MIT | – |
 | zulip | v26.12.0 | 12.7 | Apache-2.0 | lagging |
