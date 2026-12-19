@@ -7,6 +7,9 @@ extracted_blocks:
   pattern: '^USE_EXTRACTED_([A-Z_]+)_BLOCK\s*=\s*(True|False)'
   package: xblocks-contrib
   acronyms: [HTML, LTI]
+  # Every block the page reports. Open edX deletes a block's toggle along with its built-in copy
+  # (the "slash-and-burn" PRs, from 2026-11), so a toggle missing from common.py counts as extracted.
+  tracked: [ANNOTATABLE, DISCUSSION, HTML, LTI, POLL_QUESTION, PROBLEM, VIDEO, WORD_CLOUD]
 legacy_frontend:
   roots: [lms, cms, common, xmodule, openedx]
   extensions: [js, jsx, underscore, html, scss]

@@ -39,6 +39,33 @@ def test_extracted_blocks_of_missing_file_is_empty(config):
     assert modularization.extracted_blocks(None, config["extracted_blocks"]["pattern"]) == []
 
 
+def test_tracked_toggle_missing_from_file_counts_as_extracted(config):
+    blocks = modularization.extracted_blocks(
+        COMMON_PY, config["extracted_blocks"]["pattern"], tracked=["VIDEO", "WORD_CLOUD", "PROBLEM"]
+    )
+
+    assert blocks == [
+        {"block": "Problem", "toggle": "PROBLEM", "status": modularization.EXTRACTED},
+        {"block": "Video", "toggle": "VIDEO", "status": modularization.BUILT_IN},
+        {"block": "Word Cloud", "toggle": "WORD_CLOUD", "status": modularization.EXTRACTED},
+    ]
+
+
+def test_file_with_every_toggle_removed_reports_all_tracked_blocks_extracted(config):
+    toggles = config["extracted_blocks"]
+    blocks = modularization.extracted_blocks("DEBUG = False\n", toggles["pattern"], toggles["acronyms"], toggles["tracked"])
+
+    assert len(blocks) == 8
+    assert {block["status"] for block in blocks} == {modularization.EXTRACTED}
+    assert modularization.summary(blocks) == {"blocks": 8, "extracted": 8, "percent_extracted": 100}
+
+
+def test_tracked_blocks_of_missing_file_is_empty(config):
+    toggles = config["extracted_blocks"]
+
+    assert modularization.extracted_blocks(None, toggles["pattern"], tracked=toggles["tracked"]) == []
+
+
 def test_legacy_frontend_counts_only_matching_roots_and_extensions(config):
     rules = config["legacy_frontend"]
     paths = [

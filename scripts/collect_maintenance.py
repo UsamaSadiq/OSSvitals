@@ -569,7 +569,7 @@ def collect_modularization(out_dir: Path, scope: Scope, target: Target) -> int:
     repo, ref = config["repo"], config["ref"]
     toggles, pins, frontend = config["extracted_blocks"], config["pins"], config["legacy_frontend"]
     blocks = modularization.extracted_blocks(
-        github.raw_text(repo, ref, toggles["path"]), toggles["pattern"], toggles.get("acronyms")
+        github.raw_text(repo, ref, toggles["path"]), toggles["pattern"], toggles.get("acronyms"), toggles.get("tracked")
     )
     current_paths = github.blob_paths(repo, ref)
     if not blocks or current_paths is None:

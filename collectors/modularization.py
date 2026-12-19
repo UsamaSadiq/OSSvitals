@@ -16,16 +16,25 @@ def block_label(toggle: str, acronyms: list[str]) -> str:
     return " ".join(word if word in acronyms else word.title() for word in toggle.split("_"))
 
 
-def extracted_blocks(text: str | None, pattern: str, acronyms: list[str] | None = None) -> list[dict[str, Any]]:
-    """One record per toggle the pattern matches; group 1 is the block name, group 2 is True or False."""
-    found = re.findall(pattern, text or "", flags=re.MULTILINE)
+def extracted_blocks(
+    text: str | None, pattern: str, acronyms: list[str] | None = None, tracked: list[str] | None = None
+) -> list[dict[str, Any]]:
+    """One record per toggle the pattern matches; group 1 is the block name, group 2 is True or False.
+
+    A ``tracked`` toggle the file no longer has counts as extracted: the platform drops a block's toggle
+    together with its built-in copy, so only the extracted block is left.
+    """
+    found = dict(re.findall(pattern, text or "", flags=re.MULTILINE))
+    if text is not None:
+        for name in tracked or []:
+            found.setdefault(name, "True")
     return [
         {
             "block": block_label(name, acronyms or []),
             "toggle": name,
-            "status": EXTRACTED if value == "True" else BUILT_IN,
+            "status": EXTRACTED if found[name] == "True" else BUILT_IN,
         }
-        for name, value in sorted(set(found))
+        for name in sorted(found)
     ]
 
 

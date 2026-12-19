@@ -12,7 +12,8 @@
         "path": {"type": "string"},
         "pattern": {"type": "string"},
         "package": {"type": "string"},
-        "acronyms": {"type": "array", "items": {"type": "string"}}
+        "acronyms": {"type": "array", "items": {"type": "string"}},
+        "tracked": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z_]+$"}, "uniqueItems": true}
       },
       "additionalProperties": false
     },
