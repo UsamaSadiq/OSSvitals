@@ -1,19 +1,19 @@
 # Versions
 
-Generated 2026-12-22. Generated from public GitHub data. "Latest release" is the newest stable tag we cut from the production branch; it is what source is published, not what any server is running.
+Generated 2026-12-23. Generated from public GitHub data. "Latest release" is the newest stable tag we cut from the production branch; it is what source is published, not what any server is running.
 
 | App | Latest release | Upstream release | Licence | Status |
 |---|---|---|---|---|
 | buzz | v26.11.0 | desktop-v0.5.30 | Apache-2.0 | in-sync |
-| buzz-app | v0.7.3 | v1.0.21 | Apache-2.0 | stale |
+| buzz-app | v0.7.3 | v1.0.22 | Apache-2.0 | critical |
 | chatwoot | v26.11.4 | v4.21.0 | MIT | lagging |
 | crm | – | v16.10.0 | AGPL-3.0 | lagging |
 | erpnext | v26.11.3 | v16.64.0 | GPL-3.0 | critical |
 | frappe | v16.53.0 | v16.68.0 | MIT | critical |
-| hrms | – | v16.61.0 | GPL-3.0 | lagging |
+| hrms | – | v16.62.0 | GPL-3.0 | lagging |
 | mautic | v26.11.3 | 7.3.0 | GPL-3.0-or-later | lagging |
 | open-notebook | v1.8.5 | v1.16.0 | MIT | in-sync |
-| outline | v26.12.0 | v1.14.1 | BUSL-1.1 | lagging |
+| outline | v26.12.0 | v1.14.1 | BUSL-1.1 | critical |
 | outline-mcp-server | v26.12.2 | – | MIT | in-sync |
 | penpot | v26.11.4 | 2.20.0 | MPL-2.0 | lagging |
 | plane | v26.12.0 | v1.5.3 | AGPL-3.0 | in-sync |
