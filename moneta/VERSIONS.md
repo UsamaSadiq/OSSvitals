@@ -1,6 +1,6 @@
 # Versions
 
-Generated 2026-12-28. Generated from public GitHub data. "Latest release" is the newest stable tag we cut from the production branch; it is what source is published, not what any server is running.
+Generated 2026-12-29. Generated from public GitHub data. "Latest release" is the newest stable tag we cut from the production branch; it is what source is published, not what any server is running.
 
 | App | Latest release | Upstream release | Licence | Status |
 |---|---|---|---|---|
@@ -15,12 +15,12 @@ Generated 2026-12-28. Generated from public GitHub data. "Latest release" is the
 | open-notebook | v1.8.5 | v1.16.0 | MIT | in-sync |
 | outline | v26.12.0 | v1.14.1 | BUSL-1.1 | critical |
 | outline-mcp-server | v26.12.2 | – | MIT | in-sync |
-| penpot | v26.11.4 | 2.20.0 | MPL-2.0 | lagging |
+| penpot | v26.11.4 | 2.19.6 | MPL-2.0 | critical |
 | plane | v26.12.0 | v1.5.3 | AGPL-3.0 | in-sync |
 | plane-mcp-server | v26.12.2 | v0.3.7 | MIT | in-sync |
 | presenton | 0.5.10 | v0.9.13-beta | Apache-2.0 | in-sync |
 | raven | – | v3.3.0 | AGPL-3.0 | lagging |
-| twenty | v26.11.4 | twenty/v2.75.0 | AGPL-3.0 | lagging |
+| twenty | v26.11.4 | twenty/v2.76.0 | AGPL-3.0 | lagging |
 | zammad | v26.12.0 | 7.3.1 | AGPL-3.0 | critical |
 | zammad-mcp-server | v26.12.0 | – | MIT | – |
-| zulip | v26.12.0 | 12.7 | Apache-2.0 | lagging |
+| zulip | v26.12.1 | 12.7 | Apache-2.0 | lagging |
